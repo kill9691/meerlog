@@ -1,0 +1,34 @@
+# Java / Gradle / Maven
+.gradle/
+build/
+target/
+out/
+*.class
+!gradle/wrapper/gradle-wrapper.jar
+
+# OTel agent (다운로드해서 사용)
+otel-agent.jar
+opentelemetry-javaagent.jar
+
+# Node / UI
+node_modules/
+dist/
+.vite/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets / local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Logs
+*.log
