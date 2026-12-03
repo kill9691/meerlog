@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: collector
+  main:
+    web-application-type: none
+
+collector:
+  server-url: ${SERVER_URL:http://localhost:8081}                  # 모니터링 서버 주소
+  host: ${HOST_NAME:${COMPUTERNAME:unknown}}                       # 이 PC를 구분할 이름
+  app: ${APP_NAME:demo-app}                                        # 로그를 남기는 앱 이름
+  log-file: ${LOG_FILE:../samples/demo-app/logs/app.log}           # 읽을 로그 파일
+  log-charset: ${LOG_CHARSET:UTF-8}                                # 로그 파일 인코딩 (UTF-8, MS949 등)

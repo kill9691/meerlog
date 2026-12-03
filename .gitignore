@@ -6,10 +6,6 @@ out/
 *.class
 !gradle/wrapper/gradle-wrapper.jar
 
-# OTel agent (다운로드해서 사용)
-otel-agent.jar
-opentelemetry-javaagent.jar
-
 # Node / UI
 node_modules/
 dist/

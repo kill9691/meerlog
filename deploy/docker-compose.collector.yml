@@ -1,0 +1,18 @@
+# 수집기 (앱이 있는 PC마다 하나씩)
+name: monitor-collector
+
+services:
+  collector:
+    image: monitor-collector
+    build:
+      context: ..
+      args: { MODULE: collector }
+    network_mode: host
+    environment:
+      SERVER_URL: http://localhost:8081              # 모니터링 서버(PC2) 주소
+      HOST_NAME: PC1                                 # 이 PC를 구분할 이름
+      APP_NAME: demo-app
+      LOG_FILE: /logs/app.log
+      TZ: Asia/Seoul
+    volumes:
+      - ../samples/demo-app/logs:/logs:ro            # 로그 파일이 있는 폴더

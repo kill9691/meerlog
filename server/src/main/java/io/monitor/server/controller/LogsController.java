@@ -1,0 +1,46 @@
+package io.monitor.server.controller;
+
+import io.monitor.server.dto.LogsDto;
+import io.monitor.server.service.LogsService;
+import io.monitor.server.vo.LogsVo;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/logs")
+public class LogsController {
+
+  private static final String DEFAULT_LIMIT = "50";
+  private static final int MAX_LIMIT = 500;
+
+  private final LogsService logsService;
+
+  public LogsController(final LogsService logsService) {
+    this.logsService = logsService;
+  }
+
+  @PostMapping
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void save(@RequestBody @Valid final LogsDto.Post.Req req) {
+    logsService.save(req);
+  }
+
+  @GetMapping
+  public List<LogsVo.Get.Log> findRecent(
+      @RequestParam(required = false) final String app,
+      @RequestParam(required = false) final String host,
+      @RequestParam(required = false) final String level,
+      @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(1) @Max(MAX_LIMIT) final int limit) {
+    return logsService.findRecent(new LogsDto.Get.Req(app, host, level, limit));
+  }
+}

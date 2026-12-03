@@ -1,0 +1,3 @@
+rootProject.name = 'monitoring'
+
+include 'collector', 'server', 'samples:demo-app'

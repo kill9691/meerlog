@@ -1,15 +1,7 @@
-services:
-  clickhouse:
-    image: clickhouse/clickhouse-server:24.8
-    environment:
-      CLICKHOUSE_USER: monitor
-      CLICKHOUSE_PASSWORD: monitor
-      CLICKHOUSE_DB: otel
-    ports: ["8123:8123", "9000:9000"]
-    volumes: [ch-data:/var/lib/clickhouse]
-    ulimits:
-      nofile: { soft: 262144, hard: 262144 }
+# 모니터링 서버 (PC2)
+name: monitor
 
+services:
   postgres:
     image: postgres:16
     environment:
@@ -19,11 +11,17 @@ services:
     ports: ["5432:5432"]
     volumes: [pg-data:/var/lib/postgresql/data]
 
-  collector:
-    image: otel/opentelemetry-collector-contrib:0.166.0
-    command: ["--config=/etc/otelcol/config.yaml"]
-    volumes: [./otel/collector.yaml:/etc/otelcol/config.yaml:ro]
-    ports: ["4317:4317", "4318:4318"]
-    depends_on: [clickhouse]
+  server:
+    image: monitor-server
+    build:
+      context: ..
+      args: { MODULE: server }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/monitor
+      DB_USER: monitor
+      DB_PASSWORD: monitor
+    ports: ["8081:8081"]
+    depends_on: [postgres]
 
-volumes: { ch-data: {}, pg-data: {} }
+volumes:
+  pg-data: {}
