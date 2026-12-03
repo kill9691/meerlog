@@ -8,28 +8,35 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class LogsService {
 
   private final LogsRepository logsRepository;
   private final LogPartitionRepository logPartitionRepository;
+  private final IssuesService issuesService;
+  private final TransactionTemplate transactionTemplate;
 
   public LogsService(
-      final LogsRepository logsRepository, final LogPartitionRepository logPartitionRepository) {
+      final LogsRepository logsRepository,
+      final LogPartitionRepository logPartitionRepository,
+      final IssuesService issuesService,
+      final TransactionTemplate transactionTemplate) {
     this.logsRepository = logsRepository;
     this.logPartitionRepository = logPartitionRepository;
+    this.issuesService = issuesService;
+    this.transactionTemplate = transactionTemplate;
   }
 
-  @Transactional
   public void save(final LogsDto.Post.Req req) {
-    req.logs().stream()
+    final LogsDto.Post.Req storable = req.withoutNul();
+    storable.logs().stream()
         .map(log -> LocalDate.ofInstant(log.time(), ZoneOffset.UTC))
         .distinct()
-        .sorted()
         .forEach(logPartitionRepository::createIfMissing);
-    logsRepository.insertAll(req);
+    transactionTemplate.executeWithoutResult(
+        status -> logsRepository.insertAll(storable, issuesService.groupErrors(storable)));
   }
 
   public List<LogsVo.Get.Log> findRecent(final LogsDto.Get.Req req) {

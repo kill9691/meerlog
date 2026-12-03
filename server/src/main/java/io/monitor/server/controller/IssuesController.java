@@ -1,0 +1,33 @@
+package io.monitor.server.controller;
+
+import io.monitor.server.dto.IssuesDto;
+import io.monitor.server.service.IssuesService;
+import io.monitor.server.vo.IssuesVo;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/issues")
+public class IssuesController {
+
+  private static final String DEFAULT_LIMIT = "50";
+  private static final int MAX_LIMIT = 500;
+
+  private final IssuesService issuesService;
+
+  public IssuesController(final IssuesService issuesService) {
+    this.issuesService = issuesService;
+  }
+
+  @GetMapping
+  public List<IssuesVo.Get.Issue> findRecent(
+      @RequestParam(required = false) final String app,
+      @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(1) @Max(MAX_LIMIT) final int limit) {
+    return issuesService.findRecent(new IssuesDto.Get.Req(app, limit));
+  }
+}

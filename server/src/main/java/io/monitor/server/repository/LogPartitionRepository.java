@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class LogPartitionRepository {
@@ -33,6 +34,7 @@ public class LogPartitionRepository {
     this.jdbcClient = jdbcClient;
   }
 
+  @Transactional
   public void createIfMissing(final LocalDate date) {
     final String name = PARTITION_NAME.format(date);
     if (exists(name)) {

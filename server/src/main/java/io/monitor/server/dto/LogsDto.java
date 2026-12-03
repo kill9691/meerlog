@@ -9,18 +9,32 @@ public interface LogsDto {
 
   interface Get {
 
-    record Req(String app, String host, String level, int hours, int limit) {}
+    record Req(String app, String host, String level, Long issueId, int hours, int limit) {}
   }
 
   interface Post {
 
-    record Req(
-        @NotNull String host, @NotNull String app, @NotNull List<@NotNull @Valid Log> logs) {}
+    record Req(@NotNull String host, @NotNull String app, @NotNull List<@NotNull @Valid Log> logs) {
+
+      public Req withoutNul() {
+        return new Req(
+            removeNul(host), removeNul(app), logs.stream().map(Log::withoutNul).toList());
+      }
+    }
 
     record Log(
         @NotNull Instant time,
         @NotNull String level,
         @NotNull String logger,
-        @NotNull String message) {}
+        @NotNull String message) {
+
+      private Log withoutNul() {
+        return new Log(time, removeNul(level), removeNul(logger), removeNul(message));
+      }
+    }
+
+    private static String removeNul(final String text) {
+      return text.replace("\0", "");
+    }
   }
 }

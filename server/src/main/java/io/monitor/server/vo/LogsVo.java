@@ -13,6 +13,7 @@ public interface LogsVo {
         String app,
         String level,
         String logger,
-        String message) {}
+        String message,
+        Long issueId) {}
   }
 }

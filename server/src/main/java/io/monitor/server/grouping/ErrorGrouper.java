@@ -1,0 +1,69 @@
+package io.monitor.server.grouping;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public final class ErrorGrouper {
+
+  private static final int MAX_TITLE_CHARS = 500;
+  private static final String UNTITLED = "(내용 없음)";
+
+  private static final Pattern EXCEPTION_LINE =
+      Pattern.compile("^(?<type>(?:[\\w$]+\\.)+[\\w$]+)(?::.*)?$");
+  private static final Pattern CHANGING_VALUE =
+      Pattern.compile(
+          "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|\\b[0-9a-fA-F]{8,}\\b|\\d+");
+
+  private ErrorGrouper() {}
+
+  public static ErrorGroup group(final String message) {
+    final List<String> lines = message.lines().toList();
+    final List<String> frames = StackFrames.mostRelevant(lines);
+    final Optional<Matcher> exception = findException(lines);
+    final String type = exception.map(line -> line.group("type")).orElse("");
+    final String title = exception.map(Matcher::group).orElseGet(() -> firstReadableLine(lines));
+    return new ErrorGroup(
+        sha256(type + "\n" + signature(message, frames)),
+        title.substring(0, Math.min(title.length(), MAX_TITLE_CHARS)),
+        frames.stream().findFirst().orElse(null));
+  }
+
+  private static Optional<Matcher> findException(final List<String> lines) {
+    return lines.stream()
+        .skip(1)
+        .takeWhile(line -> !StackFrames.isFrame(line))
+        .map(EXCEPTION_LINE::matcher)
+        .filter(Matcher::matches)
+        .findFirst();
+  }
+
+  private static String signature(final String message, final List<String> frames) {
+    if (frames.isEmpty()) {
+      return CHANGING_VALUE.matcher(message).replaceAll("?");
+    }
+    return String.join("\n", frames);
+  }
+
+  private static String firstReadableLine(final List<String> lines) {
+    return lines.stream()
+        .map(String::strip)
+        .filter(line -> line.codePoints().anyMatch(Character::isLetterOrDigit))
+        .findFirst()
+        .orElse(UNTITLED);
+  }
+
+  private static String sha256(final String text) {
+    try {
+      final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      return HexFormat.of().formatHex(digest.digest(text.getBytes(StandardCharsets.UTF_8)));
+    } catch (final NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+}
