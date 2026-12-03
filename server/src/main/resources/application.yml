@@ -10,3 +10,7 @@ spring:
     password: ${DB_PASSWORD:monitor}
   flyway:
     connect-retries: 10   # DB가 서버보다 늦게 뜨는 경우 대비
+
+monitor:
+  log-retention:
+    days: ${LOG_RETENTION_DAYS:30}   # 로그 보관 기간(일)

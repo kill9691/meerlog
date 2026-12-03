@@ -9,7 +9,7 @@ public interface LogsDto {
 
   interface Get {
 
-    record Req(String app, String host, String level, int limit) {}
+    record Req(String app, String host, String level, int hours, int limit) {}
   }
 
   interface Post {

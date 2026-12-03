@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/logs")
 public class LogsController {
 
+  private static final String DEFAULT_HOURS = "24";
   private static final String DEFAULT_LIMIT = "50";
   private static final int MAX_LIMIT = 500;
 
@@ -40,7 +41,8 @@ public class LogsController {
       @RequestParam(required = false) final String app,
       @RequestParam(required = false) final String host,
       @RequestParam(required = false) final String level,
+      @RequestParam(defaultValue = DEFAULT_HOURS) @Min(1) final int hours,
       @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(1) @Max(MAX_LIMIT) final int limit) {
-    return logsService.findRecent(new LogsDto.Get.Req(app, host, level, limit));
+    return logsService.findRecent(new LogsDto.Get.Req(app, host, level, hours, limit));
   }
 }

@@ -20,6 +20,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/monitor
       DB_USER: monitor
       DB_PASSWORD: monitor
+      LOG_RETENTION_DAYS: 30   # 로그 보관 기간(일)
     ports: ["8081:8081"]
     depends_on: [postgres]
 
