@@ -22,6 +22,17 @@ monitor:
     url: ${CH_URL:jdbc:clickhouse://localhost:8123/otel}
     username: ${CH_USER:monitor}
     password: ${CH_PASSWORD:monitor}
+  # 에러 그룹핑 (fingerprint)
+  grouping:
+    app-packages: ${MONITOR_APP_PACKAGES:com.example}   # 자사 패키지 prefix, 콤마 구분
+    max-frames: 5
+  # ClickHouse 폴링 → 이슈 집계
+  detector:
+    enabled: true
+    interval: 10s
+    lookback: 5m          # 늦게 도착한 로그 대비 재조회 구간
+    batch-size: 1000
+    initial-backfill: 1h  # 최초 기동 시 과거 몇 시간치부터 읽을지
 
 management:
   endpoints:

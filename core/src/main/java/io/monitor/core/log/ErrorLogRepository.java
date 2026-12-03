@@ -1,6 +1,7 @@
 package io.monitor.core.log;
 
 import io.monitor.core.clickhouse.ClickHouseConfig;
+import io.monitor.core.clickhouse.EpochNanos;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.jspecify.annotations.Nullable;
@@ -21,7 +22,8 @@ import java.util.List;
 @Repository
 public class ErrorLogRepository {
 
-    static final int ERROR_SEVERITY = 17;
+    /** OTel SeverityNumber ERROR(17) 이상 = 에러 */
+    public static final int ERROR_SEVERITY = 17;
 
     private static final String SELECT_ERRORS = """
             SELECT toUnixTimestamp64Nano(Timestamp)       AS ts_nanos,
@@ -51,8 +53,8 @@ public class ErrorLogRepository {
                 + "ORDER BY Timestamp DESC\nLIMIT :limit";
 
         var spec = clickHouse.sql(sql)
-                .param("fromNanos", toEpochNanos(from))
-                .param("toNanos", toEpochNanos(to))
+                .param("fromNanos", EpochNanos.of(from))
+                .param("toNanos", EpochNanos.of(to))
                 .param("minSeverity", ERROR_SEVERITY)
                 .param("limit", limit);
         if (serviceName != null) {
@@ -60,7 +62,7 @@ public class ErrorLogRepository {
         }
 
         return spec.query((rs, i) -> new ErrorLog(
-                fromEpochNanos(rs.getLong("ts_nanos")),
+                EpochNanos.toInstant(rs.getLong("ts_nanos")),
                 rs.getString("ServiceName"),
                 rs.getString("SeverityText"),
                 rs.getInt("SeverityNumber"),
@@ -70,14 +72,6 @@ public class ErrorLogRepository {
                 emptyToNull(rs.getString("TraceId")),
                 emptyToNull(rs.getString("SpanId"))
         )).list();
-    }
-
-    static long toEpochNanos(Instant t) {
-        return Math.addExact(Math.multiplyExact(t.getEpochSecond(), 1_000_000_000L), t.getNano());
-    }
-
-    static Instant fromEpochNanos(long nanos) {
-        return Instant.ofEpochSecond(Math.floorDiv(nanos, 1_000_000_000L), Math.floorMod(nanos, 1_000_000_000L));
     }
 
     private static String emptyToNull(String s) {

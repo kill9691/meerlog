@@ -1,4 +1,4 @@
-package io.monitor.core.log;
+package io.monitor.core.clickhouse;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,9 +11,9 @@ class EpochNanosTest {
     @Test
     void 나노초_왕복_변환() {
         Instant t = Instant.parse("2026-12-02T09:00:38.787263200Z");
-        long nanos = ErrorLogRepository.toEpochNanos(t);
+        long nanos = EpochNanos.of(t);
 
         assertThat(nanos).isEqualTo(1_796_202_038_787_263_200L);
-        assertThat(ErrorLogRepository.fromEpochNanos(nanos)).isEqualTo(t);
+        assertThat(EpochNanos.toInstant(nanos)).isEqualTo(t);
     }
 }
