@@ -1,0 +1,33 @@
+server:
+  port: 8081   # demo-app이 8080 사용
+
+spring:
+  application:
+    name: core
+  # 메타데이터 저장소 (이슈/룰/존/커서). JPA·Flyway는 이 DataSource만 사용
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:5432/monitor}
+    username: ${PG_USER:monitor}
+    password: ${PG_PASSWORD:monitor}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # 스키마 변경은 Flyway로만
+  flyway:
+    locations: classpath:db/migration
+
+monitor:
+  # 로그/메트릭 저장소 (OTel Collector가 적재)
+  clickhouse:
+    url: ${CH_URL:jdbc:clickhouse://localhost:8123/otel}
+    username: ${CH_USER:monitor}
+    password: ${CH_PASSWORD:monitor}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
