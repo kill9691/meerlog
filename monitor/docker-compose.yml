@@ -5,9 +5,7 @@ services:
   monitor:
     image: monitor
     container_name: monitor
-    build:
-      context: ..
-      target: monitor
+    build: .
     environment:
       LOG_RETENTION_DAYS: 30   # 로그 보관 기간(일)
     ports:

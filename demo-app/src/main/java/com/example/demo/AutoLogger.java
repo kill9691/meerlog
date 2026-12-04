@@ -14,12 +14,13 @@ import org.springframework.stereotype.Component;
 class AutoLogger {
 
   private static final Logger log = LoggerFactory.getLogger(AutoLogger.class);
-  private static final int MAX_LOGS_PER_SECOND = 3;
+  private static final int INTERVAL_MILLIS = 10_000;
+  private static final int MAX_LOGS_PER_INTERVAL = 3;
 
-  @Scheduled(fixedRate = 1000)
+  @Scheduled(fixedRate = INTERVAL_MILLIS)
   void logRandomly() {
     final ThreadLocalRandom random = ThreadLocalRandom.current();
-    final int count = random.nextInt(MAX_LOGS_PER_SECOND + 1);
+    final int count = random.nextInt(MAX_LOGS_PER_INTERVAL + 1);
     for (int i = 0; i < count; i++) {
       logOne(random.nextInt(100));
     }

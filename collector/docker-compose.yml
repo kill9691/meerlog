@@ -4,9 +4,7 @@ name: monitor-collector
 services:
   collector:
     image: monitor-collector
-    build:
-      context: ..
-      target: collector
+    build: .
     network_mode: host
     environment:
       SERVER_URL: http://localhost:8081              # 모니터링 서버(PC2) 주소
@@ -14,10 +12,10 @@ services:
       TZ: Asia/Seoul
     volumes:
       - type: bind                                   # 앱마다 이 4줄을 추가
-        source: ../samples/demo-app/logs/demo-app    # 앱의 로그 폴더 (C:/order/logs 형식도 가능)
+        source: ../demo-app/logs/demo-app            # 앱의 로그 폴더 (C:/order/logs 형식도 가능)
         target: /logs/demo-app                       # /logs/앱이름
         read_only: true
       - type: bind
-        source: ../samples/demo-app/logs/order-app
+        source: ../demo-app/logs/order-app
         target: /logs/order-app
         read_only: true
