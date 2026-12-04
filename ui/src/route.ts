@@ -15,7 +15,7 @@ export function useRoute() {
   const [path, search] = url.split('?');
   const [page, id] = path.slice(1).split('/');
   const query: Query = Object.fromEntries(new URLSearchParams(search));
-  return { page: page || 'issues', id, query };
+  return { page: page || 'dashboard', id, query };
 }
 
 export function navigate(url: string) {

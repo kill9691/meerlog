@@ -24,11 +24,18 @@ export type Log = {
   issueId: number | null;
 };
 
+export type LogCounts = {
+  slotSeconds: number;
+  firstSlot: number;
+  lastSlot: number;
+  counts: { app: string; level: string; slot: number; count: number }[];
+};
+
 export type Settings = { logRetentionDays: number };
 
 type Result<T> = { url: string; data?: T; status?: number; failed: boolean };
 
-export function useApi<T>(url: string, paused = false): Result<T> {
+export function useApi<T>(url: string, paused = false, refreshMillis = REFRESH_MILLIS): Result<T> {
   const [result, setResult] = useState<Result<T>>({ url, failed: false });
 
   useEffect(() => {
@@ -54,7 +61,7 @@ export function useApi<T>(url: string, paused = false): Result<T> {
         setResult((previous) => ({ ...previous, failed: true }));
       }
       if (!controller.signal.aborted) {
-        timer = window.setTimeout(load, REFRESH_MILLIS);
+        timer = window.setTimeout(load, refreshMillis);
       }
     }
 
@@ -63,7 +70,7 @@ export function useApi<T>(url: string, paused = false): Result<T> {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [url, paused]);
+  }, [url, paused, refreshMillis]);
 
   if (result.url !== url) {
     return { url, failed: false };

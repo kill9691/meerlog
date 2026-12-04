@@ -8,3 +8,5 @@ spring:
 logging:
   file:
     name: logs/demo-app/app.log
+  level:
+    com.example.demo: debug

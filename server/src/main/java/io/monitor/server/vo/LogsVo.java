@@ -7,6 +7,11 @@ public interface LogsVo {
 
   interface Get {
 
+    interface Counts {
+
+      record Count(String app, String level, long slot, long count) {}
+    }
+
     record Log(
         long id,
         Instant loggedAt,

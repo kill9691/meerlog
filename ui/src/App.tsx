@@ -1,3 +1,4 @@
+import { DashboardPage } from './pages/DashboardPage';
 import { IssuePage } from './pages/IssuePage';
 import { IssuesPage } from './pages/IssuesPage';
 import { LogsPage } from './pages/LogsPage';
@@ -5,6 +6,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { useRoute } from './route';
 
 const MENU = [
+  ['dashboard', '현황'],
   ['issues', '이슈'],
   ['logs', '로그'],
   ['settings', '설정'],
@@ -15,7 +17,7 @@ export function App() {
   return (
     <>
       <header>
-        <a className="brand" href="/issues">
+        <a className="brand" href="/">
           모니터링
         </a>
         <nav aria-label="주 메뉴">
@@ -35,6 +37,9 @@ export function App() {
 
 function CurrentPage() {
   const { page, id, query } = useRoute();
+  if (page === 'dashboard') {
+    return <DashboardPage />;
+  }
   if (page === 'logs') {
     return <LogsPage query={query} />;
   }

@@ -5,6 +5,8 @@ import io.monitor.server.entity.LogEntity;
 import io.monitor.server.repository.LogQueryRepository;
 import io.monitor.server.repository.LogRepository;
 import io.monitor.server.vo.LogsVo;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -14,6 +16,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class LogsService {
+
+  private static final int COUNT_SLOTS = 120;
+  private static final int COLLECT_DELAY_SECONDS = 3;
+  private static final Duration RECENT_APPS_PERIOD = Duration.ofDays(1);
 
   private final LogRepository logRepository;
   private final LogQueryRepository logQueryRepository;
@@ -42,6 +48,24 @@ public class LogsService {
 
   public List<LogsVo.Get.Log> findRecent(final LogsDto.Get.Req req) {
     return logQueryRepository.findRecent(req).stream().map(LogsVo.Get.Log::from).toList();
+  }
+
+  public LogsDto.Get.Counts.Res countRecent() {
+    final int slotSeconds = LogQueryRepository.SLOT_SECONDS;
+    final long lastSlot =
+        (Instant.now().getEpochSecond() - COLLECT_DELAY_SECONDS) / slotSeconds - 1;
+    final long firstSlot = lastSlot - COUNT_SLOTS + 1;
+    return new LogsDto.Get.Counts.Res(
+        slotSeconds,
+        firstSlot,
+        lastSlot,
+        logQueryRepository.countBySlot(
+            Instant.ofEpochSecond(firstSlot * slotSeconds),
+            Instant.ofEpochSecond((lastSlot + 1) * slotSeconds)));
+  }
+
+  public List<String> findRecentApps() {
+    return logQueryRepository.findApps(Instant.now().minus(RECENT_APPS_PERIOD));
   }
 
   private void saveWithIssues(final LogsDto.Post.Req req) {

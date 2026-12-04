@@ -11,6 +11,7 @@ services:
     environment:
       SPRING_APPLICATION_NAME: demo-app
       LOGGING_FILE_NAME: /logs/app.log
+      DEMO_AUTO_LOG: "true"
       TZ: Asia/Seoul
     volumes:
       - ../samples/demo-app/logs/demo-app:/logs
@@ -25,6 +26,7 @@ services:
     environment:
       SPRING_APPLICATION_NAME: order-app
       LOGGING_FILE_NAME: /logs/app.log
+      DEMO_AUTO_LOG: "true"
       TZ: Asia/Seoul
     volumes:
       - ../samples/demo-app/logs/order-app:/logs

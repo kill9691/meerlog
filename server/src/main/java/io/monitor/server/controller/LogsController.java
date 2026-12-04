@@ -54,4 +54,14 @@ public class LogsController {
         new LogsDto.Get.Req(
             app, host, level, keyword, issueId, hours, from, to, before, beforeId, limit));
   }
+
+  @GetMapping("/counts")
+  public LogsDto.Get.Counts.Res countRecent() {
+    return logsService.countRecent();
+  }
+
+  @GetMapping("/apps")
+  public List<String> findRecentApps() {
+    return logsService.findRecentApps();
+  }
 }

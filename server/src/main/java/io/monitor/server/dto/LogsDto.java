@@ -1,5 +1,6 @@
 package io.monitor.server.dto;
 
+import io.monitor.server.vo.LogsVo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
@@ -21,6 +22,12 @@ public interface LogsDto {
         Instant before,
         Long beforeId,
         int limit) {}
+
+    interface Counts {
+
+      record Res(
+          int slotSeconds, long firstSlot, long lastSlot, List<LogsVo.Get.Counts.Count> counts) {}
+    }
   }
 
   interface Post {

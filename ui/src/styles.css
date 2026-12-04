@@ -6,6 +6,10 @@
   --line: #d9e0e1;
   --hover: #edf3f3;
   --accent: #0a6668;
+  --level-error: #c22f2f;
+  --level-warn: #c98500;
+  --level-info: #009088;
+  --level-debug: #7a52cc;
   --error: #b02a20;
   --warn: #855300;
   --mono: ui-monospace, 'Cascadia Mono', Consolas, 'Malgun Gothic', monospace;
@@ -21,6 +25,10 @@
     --line: #2d393b;
     --hover: #212c2d;
     --accent: #62c4c1;
+    --level-error: #cc3d3d;
+    --level-warn: #bf8f00;
+    --level-info: #1fa8a2;
+    --level-debug: #8a6be0;
     --error: #ff9388;
     --warn: #e9b55c;
   }
@@ -348,6 +356,194 @@ button.link {
   border-radius: 999px;
   font-size: 13px;
   text-decoration: none;
+}
+
+.chart {
+  margin: 0 0 32px;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 36px;
+  margin-bottom: 12px;
+}
+
+.chart-head h2 {
+  margin: 0;
+}
+
+.chart-body {
+  padding: 24px 20px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 20px -8px;
+}
+
+.legend button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  background: none;
+  border-color: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.legend button:hover {
+  background: var(--hover);
+}
+
+.legend button[aria-pressed='false'] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.legend button[aria-pressed='false'] .line-key {
+  opacity: 0.25;
+}
+
+.chart .ERROR {
+  --level: var(--level-error);
+}
+
+.chart .WARN {
+  --level: var(--level-warn);
+}
+
+.chart .INFO {
+  --level: var(--level-info);
+}
+
+.chart .DEBUG {
+  --level: var(--level-debug);
+}
+
+.line-key {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  background: var(--level);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.plot {
+  position: relative;
+  height: 200px;
+  margin-left: 48px;
+}
+
+.plot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.plot polyline {
+  fill: none;
+  stroke: var(--level);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.grid-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+}
+
+.grid-line span {
+  position: absolute;
+  right: 100%;
+  padding-right: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 0;
+}
+
+.crosshair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--muted);
+  pointer-events: none;
+}
+
+.dot {
+  position: absolute;
+  left: -0.5px;
+  width: 8px;
+  height: 8px;
+  background: var(--level);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+  transform: translate(-50%, 50%);
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  z-index: 1;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.tooltip .line-key {
+  margin-right: 8px;
+}
+
+.crosshair[data-left='true'] .tooltip {
+  right: 12px;
+  left: auto;
+}
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0 48px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chart details {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chart details div {
+  max-height: 240px;
+  overflow: auto;
+}
+
+.chart td,
+.chart th {
+  padding: 2px 24px 2px 0;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
 }
 
 .settings label {
