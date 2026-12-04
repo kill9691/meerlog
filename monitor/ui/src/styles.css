@@ -389,7 +389,9 @@ button.link {
   margin-bottom: 20px;
 }
 
-.zoom button {
+.zoom button,
+.issues button,
+.collectors button {
   display: grid;
   place-items: center;
   width: 40px;
@@ -400,7 +402,9 @@ button.link {
   color: var(--text);
 }
 
-.zoom svg {
+.zoom svg,
+.issues svg,
+.collectors svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -640,6 +644,25 @@ button.link {
 
 .page-head h1 {
   margin: 0;
+}
+
+.issues li,
+.collectors li {
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+}
+
+.issues button,
+.collectors button {
+  flex: none;
+  margin-left: 8px;
+}
+
+.issues a,
+.collectors a {
+  flex: 1;
+  min-width: 0;
 }
 
 .collectors a {

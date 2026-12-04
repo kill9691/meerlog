@@ -15,7 +15,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class IssuesService {
@@ -54,6 +57,14 @@ public class IssuesService {
 
   public Optional<IssuesVo.Get.Issue> findById(final long id) {
     return issueRepository.findById(id).map(IssuesVo.Get.Issue::from);
+  }
+
+  @Transactional
+  public void hide(final long id) {
+    issueQueryRepository
+        .findForUpdate(id)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND))
+        .hide();
   }
 
   private long addEvents(final LogsDto.Post.Req req, final List<LogsDto.Post.Log> errors) {

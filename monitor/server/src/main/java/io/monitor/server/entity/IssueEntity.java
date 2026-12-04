@@ -30,9 +30,15 @@ public class IssueEntity {
   private Instant firstSeen;
   private Instant lastSeen;
   private String[] hosts;
+  private boolean hidden;
+
+  public void hide() {
+    hidden = true;
+  }
 
   public void addEvents(
       final String host, final int count, final Instant first, final Instant last) {
+    hidden = false;
     eventCount += count;
     if (first.isBefore(firstSeen)) {
       firstSeen = first;

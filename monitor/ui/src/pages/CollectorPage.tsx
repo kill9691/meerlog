@@ -3,7 +3,6 @@ import {
   type Collector,
   type CollectorValues,
   createCollector,
-  deleteCollector,
   updateCollector,
   useApi,
 } from '../api';
@@ -11,11 +10,9 @@ import { CollectorForm, newCollectorValues } from '../CollectorForm';
 import { InstallGuide } from '../InstallGuide';
 import { navigate } from '../route';
 import { Status } from '../Status';
+import { useCollectorDeletion } from '../useCollectorDeletion';
 
 const NEW_ID = 'new';
-const NOT_FOUND = 404;
-const DELETE_QUESTION =
-  '이 수집기 설정을 지울까요? PC에 설치된 수집기와 수집된 로그는 지워지지 않아요.';
 
 export function CollectorPage({ id }: { id: string }) {
   return (
@@ -63,36 +60,21 @@ function SavedCollector({ id }: { id: string }) {
 
 function CollectorEditor({ collector }: { collector: Collector }) {
   const [saved, setSaved] = useState(collector);
-  const [deleteProblem, setDeleteProblem] = useState('');
+  const { problem, confirmAndDelete } = useCollectorDeletion(() => navigate('/collectors'));
 
   async function update(values: CollectorValues) {
     await updateCollector(collector.id, values);
     setSaved({ ...values, id: collector.id });
   }
 
-  async function confirmAndDelete() {
-    if (!window.confirm(DELETE_QUESTION)) {
-      return;
-    }
-    try {
-      await deleteCollector(collector.id);
-    } catch (error) {
-      if (!(error instanceof Error) || error.cause !== NOT_FOUND) {
-        setDeleteProblem('지우지 못했어요. 잠시 후 다시 시도해 주세요.');
-        return;
-      }
-    }
-    navigate('/collectors');
-  }
-
   return (
     <>
       <h1>{saved.name}</h1>
       <CollectorForm initialValues={collector} onSave={update}>
-        <button type="button" className="plain danger" onClick={confirmAndDelete}>
+        <button type="button" className="plain danger" onClick={() => confirmAndDelete(saved)}>
           수집기 삭제
         </button>
-        <span role="alert">{deleteProblem}</span>
+        <span role="alert">{problem}</span>
       </CollectorForm>
       <InstallGuide collector={saved} />
     </>

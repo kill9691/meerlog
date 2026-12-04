@@ -24,17 +24,25 @@ public class IssueQueryRepository {
   public List<IssueEntity> findRecent(final IssuesDto.Get.Req req) {
     return jpaQueryFactory
         .selectFrom(issue)
-        .where(appEquals(req.app()))
+        .where(issue.hidden.isFalse(), appEquals(req.app()))
         .orderBy(issue.lastSeen.desc(), issue.id.desc())
         .limit(req.limit())
         .fetch();
   }
 
+  public Optional<IssueEntity> findForUpdate(final long id) {
+    return findForUpdate(issue.id.eq(id));
+  }
+
   public Optional<IssueEntity> findForUpdate(final String app, final String fingerprint) {
+    return findForUpdate(issue.app.eq(app).and(issue.fingerprint.eq(fingerprint)));
+  }
+
+  private Optional<IssueEntity> findForUpdate(final BooleanExpression condition) {
     return Optional.ofNullable(
         jpaQueryFactory
             .selectFrom(issue)
-            .where(issue.app.eq(app), issue.fingerprint.eq(fingerprint))
+            .where(condition)
             .setLockMode(LockModeType.PESSIMISTIC_WRITE)
             .fetchOne());
   }

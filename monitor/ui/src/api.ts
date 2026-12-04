@@ -111,6 +111,10 @@ export async function saveSettings(settings: Settings) {
   await send('PUT', '/api/settings', settings);
 }
 
+export async function hideIssue(id: number) {
+  await send('POST', `/api/issues/${id}/hide`);
+}
+
 export async function createCollector(values: CollectorValues): Promise<Collector> {
   const response = await send('POST', '/api/collectors', values);
   return response.json();

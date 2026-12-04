@@ -15,10 +15,12 @@ COPY server/build.gradle ./
 COPY server/src ./src
 RUN gradle bootJar --no-daemon -q
 
-FROM jre AS downloads
+FROM nginx AS downloads
 WORKDIR /downloads
-ADD --checksum=sha256:2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_linux_hotspot_25.0.5.1_2.tar.gz jre-linux-x64.tar.gz
-ADD --checksum=sha256:3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25 https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip jre-windows-x64.zip
+RUN curl -fsSL --retry 5 --retry-all-errors -o jre-linux-x64.tar.gz https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_linux_hotspot_25.0.5.1_2.tar.gz \
+  && echo "2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf  jre-linux-x64.tar.gz" | sha256sum -c
+RUN curl -fsSL --retry 5 --retry-all-errors -o jre-windows-x64.zip https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip \
+  && echo "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25  jre-windows-x64.zip" | sha256sum -c
 COPY --from=monitor-collector /app.jar collector.jar
 COPY collector.tar /tmp/collector.tar
 RUN gzip -c /tmp/collector.tar > collector.tar.gz && chmod 644 *

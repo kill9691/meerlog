@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { type LogCounts, useApi } from '../api';
 import { formatCount } from '../format';
+import { IconButton } from '../IconButton';
 import { type Line, LogChart, sum } from '../LogChart';
 import { toSearch } from '../route';
 import { Status } from '../Status';
@@ -19,7 +20,6 @@ const ZOOM_IN_PATH = `${ZOOM_OUT_PATH}M10.5 7.5v6`;
 const RESET_PATH = 'M4.6 4v5h5M4.6 9a8 8 0 1 1 .5 7';
 
 type Zoom = { seconds: number; endMillis?: number };
-type IconButtonProps = { label: string; path: string; disabled: boolean; onClick: () => void };
 type SectionProps = {
   title: string;
   data: LogCounts;
@@ -75,16 +75,6 @@ function resize({ seconds, endMillis }: Zoom, ratio: number): Zoom {
   const resizedEnd = endMillis + (resized - seconds) * 500;
   const collectedUntil = Date.now() - COLLECT_DELAY_MILLIS;
   return { seconds: resized, endMillis: Math.min(resizedEnd, collectedUntil) };
-}
-
-function IconButton({ label, path, disabled, onClick }: IconButtonProps) {
-  return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d={path} />
-      </svg>
-    </button>
-  );
 }
 
 function ChartSection({ title, data, app, onSelect, children }: SectionProps) {
