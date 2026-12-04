@@ -38,7 +38,9 @@ public class IssueEntity {
 
   public void addEvents(
       final String host, final int count, final Instant first, final Instant last) {
-    hidden = false;
+    if (hidden) {
+      restart(first, last);
+    }
     eventCount += count;
     if (first.isBefore(firstSeen)) {
       firstSeen = first;
@@ -49,5 +51,13 @@ public class IssueEntity {
     if (!Arrays.asList(hosts).contains(host)) {
       hosts = Stream.concat(Arrays.stream(hosts), Stream.of(host)).toArray(String[]::new);
     }
+  }
+
+  private void restart(final Instant first, final Instant last) {
+    hidden = false;
+    eventCount = 0;
+    firstSeen = first;
+    lastSeen = last;
+    hosts = new String[0];
   }
 }

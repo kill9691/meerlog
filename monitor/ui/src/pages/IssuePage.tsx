@@ -1,15 +1,14 @@
 import { type Issue, type Log, useApi } from '../api';
 import { formatCount, formatFullTime } from '../format';
 import { LogList } from '../LogList';
+import { toSearch } from '../route';
 import { Status } from '../Status';
 
 const LIMIT = 50;
-const ALL_HOURS = 24 * 3650;
 const NOT_FOUND = 404;
 
 export function IssuePage({ id }: { id: string }) {
   const { data: issue, failed, status } = useApi<Issue>(`/api/issues/${id}`);
-  const logs = useApi<Log[]>(`/api/logs?issueId=${id}&hours=${ALL_HOURS}&limit=${LIMIT}`);
   if (status === NOT_FOUND) {
     return <p className="notice">없는 이슈예요.</p>;
   }
@@ -55,12 +54,22 @@ export function IssuePage({ id }: { id: string }) {
             )}
           </dl>
           <h2>최근 로그</h2>
-          <Status failed={logs.failed} loading={!logs.data} empty={logs.data?.length === 0}>
-            보관 기간이 지나 로그가 지워졌어요.
-          </Status>
-          {logs.data && <LogList logs={logs.data} showIssueLink={false} />}
+          <IssueLogs id={id} firstSeen={issue.firstSeen} />
         </>
       )}
+    </>
+  );
+}
+
+function IssueLogs({ id, firstSeen }: { id: string; firstSeen: string }) {
+  const query = toSearch({ issueId: id, from: firstSeen, limit: String(LIMIT) });
+  const { data: logs, failed } = useApi<Log[]>(`/api/logs?${query}`);
+  return (
+    <>
+      <Status failed={failed} loading={!logs} empty={logs?.length === 0}>
+        보관 기간이 지나 로그가 지워졌어요.
+      </Status>
+      {logs && <LogList logs={logs} showIssueLink={false} />}
     </>
   );
 }

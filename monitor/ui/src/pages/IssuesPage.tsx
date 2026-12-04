@@ -9,21 +9,21 @@ const NOT_FOUND = 404;
 
 export function IssuesPage() {
   const { data, failed } = useApi<Issue[]>(`/api/issues?limit=${LIMIT}`);
-  const [hiddenCounts, setHiddenCounts] = useState<Record<number, number>>({});
+  const [hiddenIssues, setHiddenIssues] = useState<Record<number, Issue>>({});
   const [problem, setProblem] = useState('');
-  const issues = data?.filter((issue) => hiddenCounts[issue.id] !== issue.eventCount);
+  const issues = data?.filter((issue) => !isUnchanged(issue, hiddenIssues[issue.id]));
 
-  async function hide({ id, eventCount }: Issue) {
+  async function hide(issue: Issue) {
     setProblem('');
     try {
-      await hideIssue(id);
+      await hideIssue(issue.id);
     } catch (error) {
       if (!(error instanceof Error) || error.cause !== NOT_FOUND) {
         setProblem('숨기지 못했어요. 잠시 후 다시 시도해 주세요.');
         return;
       }
     }
-    setHiddenCounts((previous) => ({ ...previous, [id]: eventCount }));
+    setHiddenIssues((previous) => ({ ...previous, [issue.id]: issue }));
   }
 
   return (
@@ -68,4 +68,8 @@ export function IssuesPage() {
       {data?.length === LIMIT && <p className="notice">최근 이슈 {LIMIT}개만 보여요.</p>}
     </>
   );
+}
+
+function isUnchanged(issue: Issue, hidden?: Issue) {
+  return issue.eventCount === hidden?.eventCount && issue.lastSeen === hidden.lastSeen;
 }
