@@ -33,6 +33,18 @@ export type LogCounts = {
 
 export type Settings = { logRetentionDays: number };
 
+export type CollectorApp = { name: string; logDir: string };
+
+export type CollectorValues = {
+  name: string;
+  serverUrl: string;
+  logCharset: string;
+  timeZone: string;
+  apps: CollectorApp[];
+};
+
+export type Collector = CollectorValues & { id: number };
+
 type Result<T> = { url: string; data?: T; status?: number; failed: boolean };
 
 export function useApi<T>(url: string, paused = false, refreshMillis = REFRESH_MILLIS): Result<T> {
@@ -83,13 +95,31 @@ export function useApi<T>(url: string, paused = false, refreshMillis = REFRESH_M
   return result;
 }
 
-export async function saveSettings(settings: Settings) {
-  const response = await fetch('/api/settings', {
-    method: 'PUT',
+async function send(method: string, url: string, body?: unknown) {
+  const response = await fetch(url, {
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(settings),
+    body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+    throw new Error(`HTTP ${response.status}`, { cause: response.status });
   }
+  return response;
+}
+
+export async function saveSettings(settings: Settings) {
+  await send('PUT', '/api/settings', settings);
+}
+
+export async function createCollector(values: CollectorValues): Promise<Collector> {
+  const response = await send('POST', '/api/collectors', values);
+  return response.json();
+}
+
+export async function updateCollector(id: number, values: CollectorValues) {
+  await send('PUT', `/api/collectors/${id}`, values);
+}
+
+export async function deleteCollector(id: number) {
+  await send('DELETE', `/api/collectors/${id}`);
 }

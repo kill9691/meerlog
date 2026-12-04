@@ -26,6 +26,9 @@ Thumbs.db
 *.key
 .claude/settings.local.json
 
+# Collector image bundled into monitor
+monitor/collector.tar
+
 # Logs
 *.log
 *.log.*.gz

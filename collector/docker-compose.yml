@@ -15,7 +15,3 @@ services:
         source: ../demo-app/logs/demo-app            # 앱의 로그 폴더 (C:/order/logs 형식도 가능)
         target: /logs/demo-app                       # /logs/앱이름
         read_only: true
-      - type: bind
-        source: ../demo-app/logs/order-app
-        target: /logs/order-app
-        read_only: true

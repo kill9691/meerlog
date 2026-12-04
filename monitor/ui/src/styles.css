@@ -122,7 +122,8 @@ pre {
 }
 
 .issues,
-.logs {
+.logs,
+.collectors {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -132,7 +133,8 @@ pre {
 }
 
 .issues li + li,
-.logs li + li {
+.logs li + li,
+.collectors li + li {
   border-top: 1px solid var(--line);
 }
 
@@ -151,6 +153,7 @@ pre {
 }
 
 .issues a:hover,
+.collectors a:hover,
 .logs summary:hover {
   background: var(--hover);
 }
@@ -309,6 +312,26 @@ button {
   color: var(--surface);
   font-weight: 600;
   cursor: pointer;
+}
+
+button.plain {
+  background: none;
+  border-color: var(--line);
+  color: var(--text);
+  font-weight: 400;
+}
+
+button.danger {
+  color: var(--error);
+}
+
+.button {
+  padding: 7px 16px;
+  background: var(--accent);
+  border-radius: 4px;
+  color: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 button:disabled {
@@ -607,10 +630,215 @@ button.link {
   font-size: 13px;
 }
 
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-head h1 {
+  margin: 0;
+}
+
+.collectors a {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 12px 16px;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.collectors span {
+  color: var(--muted);
+}
+
+.collector-form {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.field {
+  min-width: 0;
+}
+
+.field label,
+legend {
+  display: block;
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.field code,
+legend code {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.field input,
+.field select {
+  width: 100%;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.problem,
+.warning {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.problem {
+  color: var(--error);
+}
+
+.problem:empty {
+  display: none;
+}
+
+.warning {
+  color: var(--warn);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset .hint {
+  margin: 0 0 12px;
+}
+
+.app-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.app-row label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.app-row button {
+  margin-top: 24px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.caution {
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--warn);
+  border-radius: 6px;
+  color: var(--warn);
+  overflow-wrap: anywhere;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.code-block {
+  margin-top: 20px;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.code-head h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+
+.code-head span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.code-block pre {
+  margin: 8px 0 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.copy-source {
+  position: fixed;
+  top: 0;
+  opacity: 0;
+}
+
 @media (max-width: 760px) {
   header {
     gap: 20px;
     padding: 0 16px;
+  }
+
+  nav {
+    gap: 14px;
+    white-space: nowrap;
+  }
+
+  .collectors a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .app-row .field:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 
   main {

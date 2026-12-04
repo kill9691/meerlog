@@ -15,6 +15,14 @@ COPY server/build.gradle ./
 COPY server/src ./src
 RUN gradle bootJar --no-daemon -q
 
+FROM jre AS downloads
+WORKDIR /downloads
+ADD --checksum=sha256:2edef9e4f81ec5ee426d023336d4cfbd7b4644e99884e7a73a6a867b70b17acf https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_linux_hotspot_25.0.5.1_2.tar.gz jre-linux-x64.tar.gz
+ADD --checksum=sha256:3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25 https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5.1_2.zip jre-windows-x64.zip
+COPY --from=monitor-collector /app.jar collector.jar
+COPY collector.tar /tmp/collector.tar
+RUN gzip -c /tmp/collector.tar > collector.tar.gz && chmod 644 *
+
 FROM postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
 ENV JAVA_HOME=/opt/java/openjdk SERVER_ADDRESS=127.0.0.1
 ENV PATH=$JAVA_HOME/bin:$PATH
@@ -24,6 +32,7 @@ COPY --from=nginx /etc/nginx/mime.types /etc/nginx/mime.types
 COPY nginx.conf /etc/nginx/nginx.conf
 RUN mkdir -p /var/cache/nginx /var/log/nginx && nginx -t && java -version
 COPY start.sh /start.sh
+COPY --from=downloads /downloads /usr/share/nginx/html/downloads
 COPY --from=ui /ui/dist /usr/share/nginx/html
 COPY --from=server /src/build/libs/server.jar /app.jar
 EXPOSE 80

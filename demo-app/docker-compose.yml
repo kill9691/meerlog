@@ -13,16 +13,3 @@ services:
       TZ: Asia/Seoul
     volumes:
       - ./logs/demo-app:/logs
-
-  order-app:
-    image: monitor-demo-app
-    build: .
-    ports:
-      - "8090:8080"
-    environment:
-      SPRING_APPLICATION_NAME: order-app
-      LOGGING_FILE_NAME: /logs/app.log
-      DEMO_AUTO_LOG: "true"
-      TZ: Asia/Seoul
-    volumes:
-      - ./logs/order-app:/logs

@@ -1,3 +1,5 @@
+import { CollectorPage } from './pages/CollectorPage';
+import { CollectorsPage } from './pages/CollectorsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { IssuePage } from './pages/IssuePage';
 import { IssuesPage } from './pages/IssuesPage';
@@ -9,6 +11,7 @@ const MENU = [
   ['dashboard', '현황'],
   ['issues', '이슈'],
   ['logs', '로그'],
+  ['collectors', '수집기'],
   ['settings', '설정'],
 ];
 
@@ -45,6 +48,12 @@ function CurrentPage() {
   }
   if (page === 'settings') {
     return <SettingsPage />;
+  }
+  if (page === 'collectors' && id) {
+    return <CollectorPage id={id} key={id} />;
+  }
+  if (page === 'collectors') {
+    return <CollectorsPage />;
   }
   if (id) {
     return <IssuePage id={id} key={id} />;
