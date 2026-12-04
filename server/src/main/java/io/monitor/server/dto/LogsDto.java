@@ -1,10 +1,10 @@
 package io.monitor.server.dto;
 
-import io.monitor.server.vo.LogsVo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 public interface LogsDto {
 
@@ -25,8 +25,13 @@ public interface LogsDto {
 
     interface Counts {
 
+      record Req(int seconds, Instant to) {}
+
       record Res(
-          int slotSeconds, long firstSlot, long lastSlot, List<LogsVo.Get.Counts.Count> counts) {}
+          int slotSeconds,
+          long firstSlot,
+          long lastSlot,
+          Map<String, Map<String, long[]>> countsByAppAndLevel) {}
     }
   }
 

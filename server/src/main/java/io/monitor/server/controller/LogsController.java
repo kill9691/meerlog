@@ -24,6 +24,9 @@ public class LogsController {
   private static final String DEFAULT_HOURS = "24";
   private static final String DEFAULT_LIMIT = "50";
   private static final int MAX_LIMIT = 500;
+  private static final String DEFAULT_COUNT_SECONDS = "3600";
+  private static final int MIN_COUNT_SECONDS = 60;
+  private static final int MAX_COUNT_SECONDS = 3600;
 
   private final LogsService logsService;
 
@@ -56,8 +59,13 @@ public class LogsController {
   }
 
   @GetMapping("/counts")
-  public LogsDto.Get.Counts.Res countRecent() {
-    return logsService.countRecent();
+  public LogsDto.Get.Counts.Res count(
+      @RequestParam(defaultValue = DEFAULT_COUNT_SECONDS)
+          @Min(MIN_COUNT_SECONDS)
+          @Max(MAX_COUNT_SECONDS)
+          final int seconds,
+      @RequestParam(required = false) final Instant to) {
+    return logsService.count(new LogsDto.Get.Counts.Req(seconds, to));
   }
 
   @GetMapping("/apps")

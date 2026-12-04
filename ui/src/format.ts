@@ -6,6 +6,12 @@ const dateTime = new Intl.DateTimeFormat('ko-KR', {
   second: '2-digit',
   hour12: false,
 });
+const clock = new Intl.DateTimeFormat('ko-KR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
 const fullDateTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'medium' });
 const relative = new Intl.RelativeTimeFormat('ko-KR', { numeric: 'auto' });
 
@@ -15,6 +21,10 @@ const DAY = 24 * HOUR;
 
 export function formatTime(iso: string) {
   return dateTime.format(new Date(iso));
+}
+
+export function formatClock(iso: string) {
+  return clock.format(new Date(iso));
 }
 
 export function formatFullTime(iso: string) {

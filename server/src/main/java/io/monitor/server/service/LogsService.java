@@ -11,13 +11,16 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class LogsService {
 
-  private static final int COUNT_SLOTS = 120;
+  private static final List<Integer> SLOT_SECONDS = List.of(1, 5, 10);
+  private static final int MAX_SLOTS = 360;
   private static final int COLLECT_DELAY_SECONDS = 3;
   private static final Duration RECENT_APPS_PERIOD = Duration.ofDays(1);
 
@@ -50,22 +53,44 @@ public class LogsService {
     return logQueryRepository.findRecent(req).stream().map(LogsVo.Get.Log::from).toList();
   }
 
-  public LogsDto.Get.Counts.Res countRecent() {
-    final int slotSeconds = LogQueryRepository.SLOT_SECONDS;
-    final long lastSlot =
-        (Instant.now().getEpochSecond() - COLLECT_DELAY_SECONDS) / slotSeconds - 1;
-    final long firstSlot = lastSlot - COUNT_SLOTS + 1;
-    return new LogsDto.Get.Counts.Res(
-        slotSeconds,
-        firstSlot,
-        lastSlot,
-        logQueryRepository.countBySlot(
+  public LogsDto.Get.Counts.Res count(final LogsDto.Get.Counts.Req req) {
+    final int slotSeconds = slotSecondsFor(req.seconds());
+    final int slots = req.seconds() / slotSeconds;
+    final long lastSlot = lastSlot(req.to(), slotSeconds);
+    final long firstSlot = lastSlot - slots + 1;
+    final Map<String, Map<String, long[]>> counts = new TreeMap<>();
+    logQueryRepository
+        .countBySlot(
             Instant.ofEpochSecond(firstSlot * slotSeconds),
-            Instant.ofEpochSecond((lastSlot + 1) * slotSeconds)));
+            Instant.ofEpochSecond((lastSlot + 1) * slotSeconds),
+            slotSeconds)
+        .forEach(count ->
+            counts.computeIfAbsent(count.app(), app -> new TreeMap<>())
+                    .computeIfAbsent(count.level(), level -> new long[slots])[
+                    Math.toIntExact(count.slot() - firstSlot)] =
+                count.count());
+    return new LogsDto.Get.Counts.Res(slotSeconds, firstSlot, lastSlot, counts);
   }
 
   public List<String> findRecentApps() {
     return logQueryRepository.findApps(Instant.now().minus(RECENT_APPS_PERIOD));
+  }
+
+  private static int slotSecondsFor(final int seconds) {
+    return SLOT_SECONDS.stream()
+        .filter(slotSeconds -> seconds / slotSeconds <= MAX_SLOTS)
+        .findFirst()
+        .orElseThrow();
+  }
+
+  private static long lastSlot(final Instant to, final int slotSeconds) {
+    final long collectedUntil = Instant.now().getEpochSecond() - COLLECT_DELAY_SECONDS;
+    final long end =
+        Optional.ofNullable(to)
+            .map(Instant::getEpochSecond)
+            .filter(requested -> requested < collectedUntil)
+            .orElse(collectedUntil);
+    return end / slotSeconds - 1;
   }
 
   private void saveWithIssues(final LogsDto.Post.Req req) {

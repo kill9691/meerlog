@@ -28,7 +28,7 @@ export type LogCounts = {
   slotSeconds: number;
   firstSlot: number;
   lastSlot: number;
-  counts: { app: string; level: string; slot: number; count: number }[];
+  countsByAppAndLevel: Record<string, Record<string, number[]>>;
 };
 
 export type Settings = { logRetentionDays: number };
@@ -58,7 +58,12 @@ export function useApi<T>(url: string, paused = false, refreshMillis = REFRESH_M
         if (controller.signal.aborted) {
           return;
         }
-        setResult((previous) => ({ ...previous, failed: true }));
+        setResult((previous) => {
+          if (previous.url !== url) {
+            return { url, failed: true };
+          }
+          return { ...previous, failed: true };
+        });
       }
       if (!controller.signal.aborted) {
         timer = window.setTimeout(load, refreshMillis);

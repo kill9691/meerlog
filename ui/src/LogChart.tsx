@@ -1,11 +1,13 @@
-import { type CSSProperties, type PointerEvent, useState } from 'react';
-import { formatCount, formatTime } from './format';
+import { memo, type PointerEvent, useState } from 'react';
+import { formatClock, formatCount } from './format';
 
 const NICE_STEPS = [1, 2, 5, 10];
+const MIN_DRAG_PIXELS = 5;
 
 export type Line = { level: string; counts: number[] };
 
-type Props = { times: string[]; lines: Line[] };
+type TableProps = { times: string[]; lines: Line[]; slotSeconds: number };
+type Props = TableProps & { onSelect: (from: string, to: string) => void };
 
 function tickStep(max: number) {
   const half = Math.max(1, Math.ceil(max / 2));
@@ -13,17 +15,27 @@ function tickStep(max: number) {
   return power * (NICE_STEPS.find((step) => step * power >= half) ?? 10);
 }
 
+function isDragged(startX: number, currentX: number) {
+  return Math.abs(currentX - startX) >= MIN_DRAG_PIXELS;
+}
+
 export function sum(counts: number[]) {
   return counts.reduce((total, count) => total + count, 0);
 }
 
-export function LogChart({ times, lines }: Props) {
+export function LogChart({ times, lines, slotSeconds, onSelect }: Props) {
   const [hidden, setHidden] = useState<string[]>([]);
   const [hovered, setHovered] = useState<number>();
+  const [dragStart, setDragStart] = useState<{ time: string; x: number }>();
+  const [pointerX, setPointerX] = useState(0);
   const visible = lines.filter(({ level }) => !hidden.includes(level));
   const step = tickStep(Math.max(0, ...visible.flatMap(({ counts }) => counts)));
   const top = step * 2;
   const lastIndex = times.length - 1;
+  const dragIndex =
+    dragStart !== undefined &&
+    Math.max(0, times.findLastIndex((time) => time <= dragStart.time));
+  const isSelecting = dragStart !== undefined && isDragged(dragStart.x, pointerX);
 
   function toggle(level: string) {
     if (hidden.includes(level)) {
@@ -36,7 +48,27 @@ export function LogChart({ times, lines }: Props) {
   function findNearest(event: PointerEvent<HTMLDivElement>) {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const index = Math.round(((event.clientX - left) / width) * lastIndex);
-    setHovered(Math.min(lastIndex, Math.max(0, index)));
+    return Math.min(lastIndex, Math.max(0, index));
+  }
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragStart({ time: times[findNearest(event)], x: event.clientX });
+    setPointerX(event.clientX);
+  }
+
+  function movePointer(event: PointerEvent<HTMLDivElement>) {
+    setHovered(findNearest(event));
+    setPointerX(event.clientX);
+  }
+
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
+    const index = findNearest(event);
+    const moved = dragStart !== undefined && isDragged(dragStart.x, event.clientX);
+    if (moved && dragIndex !== false && dragIndex !== index) {
+      onSelect(times[Math.min(dragIndex, index)], times[Math.max(dragIndex, index)]);
+    }
+    setDragStart(undefined);
   }
 
   return (
@@ -54,7 +86,14 @@ export function LogChart({ times, lines }: Props) {
           </button>
         ))}
       </div>
-      <div className="plot" onPointerMove={findNearest} onPointerLeave={() => setHovered(undefined)}>
+      <div
+        className="plot"
+        onPointerDown={startDrag}
+        onPointerMove={movePointer}
+        onPointerUp={endDrag}
+        onPointerCancel={() => setDragStart(undefined)}
+        onPointerLeave={() => setHovered(undefined)}
+      >
         {[0, step, top].map((value) => (
           <div className="grid-line" key={value} style={{ bottom: `${(value / top) * 100}%` }}>
             <span>{formatCount(value)}</span>
@@ -69,11 +108,20 @@ export function LogChart({ times, lines }: Props) {
             />
           ))}
         </svg>
-        {hovered !== undefined && (
+        {isSelecting && dragIndex !== false && hovered !== undefined && (
+          <div
+            className="selection"
+            style={{
+              left: `${(Math.min(dragIndex, hovered) / lastIndex) * 100}%`,
+              width: `${(Math.abs(dragIndex - hovered) / lastIndex) * 100}%`,
+            }}
+          />
+        )}
+        {hovered !== undefined && times[hovered] && (
           <div
             className="crosshair"
             data-left={hovered > lastIndex / 2}
-            style={{ left: `${(hovered / lastIndex) * 100}%` } as CSSProperties}
+            style={{ left: `${(hovered / lastIndex) * 100}%` }}
           >
             {visible.toReversed().map(({ level, counts }) => (
               <span
@@ -83,7 +131,7 @@ export function LogChart({ times, lines }: Props) {
               />
             ))}
             <div className="tooltip">
-              {formatTime(times[hovered])}
+              {formatClock(times[hovered])}
               {visible.map(({ level, counts }) => (
                 <div key={level}>
                   <span className={`line-key ${level}`} />
@@ -95,17 +143,26 @@ export function LogChart({ times, lines }: Props) {
         )}
       </div>
       <div className="chart-axis" aria-hidden="true">
-        <span>10분 전</span>
-        <span>5분 전</span>
-        <span>지금</span>
+        <span>{formatClock(times[0])}</span>
+        <span>{formatClock(times[Math.round(lastIndex / 2)])}</span>
+        <span>{formatClock(times[lastIndex])}</span>
       </div>
-      <details>
-        <summary>숫자로 보기</summary>
+      <CountTable times={times} lines={lines} slotSeconds={slotSeconds} />
+    </div>
+  );
+}
+
+const CountTable = memo(function CountTable({ times, lines, slotSeconds }: TableProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>숫자로 보기</summary>
+      {open && (
         <div>
           <table>
             <thead>
               <tr>
-                <th>시각부터 5초</th>
+                <th>시각부터 {slotSeconds}초</th>
                 {lines.map(({ level }) => (
                   <th key={level}>{level}</th>
                 ))}
@@ -115,7 +172,7 @@ export function LogChart({ times, lines }: Props) {
               {times
                 .map((time, index) => (
                   <tr key={time}>
-                    <td>{formatTime(time)}</td>
+                    <td>{formatClock(time)}</td>
                     {lines.map(({ level, counts }) => (
                       <td key={level}>{formatCount(counts[index])}</td>
                     ))}
@@ -125,7 +182,7 @@ export function LogChart({ times, lines }: Props) {
             </tbody>
           </table>
         </div>
-      </details>
-    </div>
+      )}
+    </details>
   );
-}
+});

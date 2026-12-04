@@ -358,6 +358,35 @@ button.link {
   text-decoration: none;
 }
 
+.zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.zoom svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .chart {
   margin: 0 0 32px;
 }
@@ -442,6 +471,9 @@ button.link {
 
 .plot {
   position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
   height: 200px;
   margin-left: 48px;
 }
@@ -477,6 +509,15 @@ button.link {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 0;
+}
+
+.selection {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent);
+  opacity: 0.2;
+  pointer-events: none;
 }
 
 .crosshair {

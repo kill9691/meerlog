@@ -19,14 +19,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class LogQueryRepository {
 
-  public static final int SLOT_SECONDS = 5;
-
   private static final QLogEntity log = QLogEntity.logEntity;
-  private static final NumberExpression<Long> slot =
-      Expressions.numberTemplate(
-          Long.class,
-          "cast(floor(extract(epoch from {0}) / " + SLOT_SECONDS + ") as long)",
-          log.loggedAt);
 
   private final JPAQueryFactory jpaQueryFactory;
 
@@ -51,7 +44,13 @@ public class LogQueryRepository {
         .fetch();
   }
 
-  public List<LogsVo.Get.Counts.Count> countBySlot(final Instant from, final Instant to) {
+  public List<LogsVo.Get.Counts.Count> countBySlot(
+      final Instant from, final Instant to, final int slotSeconds) {
+    final NumberExpression<Long> slot =
+        Expressions.numberTemplate(
+            Long.class,
+            "cast(floor(extract(epoch from {0}) / " + slotSeconds + ") as long)",
+            log.loggedAt);
     return jpaQueryFactory
         .select(
             Projections.constructor(
