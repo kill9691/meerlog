@@ -2,34 +2,21 @@
 name: monitor
 
 services:
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: monitor
-      POSTGRES_PASSWORD: monitor
-      POSTGRES_DB: monitor
-    ports: ["5432:5432"]
-    volumes: [pg-data:/var/lib/postgresql/data]
-
-  server:
-    image: monitor-server
+  monitor:
+    image: monitor
+    container_name: monitor
     build:
       context: ..
-      target: server
+      target: monitor
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/monitor
-      DB_USER: monitor
-      DB_PASSWORD: monitor
       LOG_RETENTION_DAYS: 30   # 로그 보관 기간(일)
-    depends_on: [postgres]
-
-  web:
-    image: monitor-web
-    build:
-      context: ..
-      target: web
-    ports: ["8081:80"]
-    depends_on: [server]
+    ports:
+      - "8081:80"
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    restart: unless-stopped
+    stop_grace_period: 60s
 
 volumes:
-  pg-data: {}
+  data: {}

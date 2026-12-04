@@ -14,7 +14,7 @@ public interface LogRepository extends JpaRepository<LogEntity, Long> {
   @Procedure("create_log_partition")
   void createPartitionIfMissing(@Param("day") LocalDate day);
 
-  // 보관 기간이 지난 파티션을 지운다 (V6)
+  // 보관 기간이 지난 파티션을 지운다 (V7)
   @Transactional
   @Procedure("drop_log_partitions_before")
   void dropPartitionsBefore(@Param("oldest_kept") LocalDate oldestKept);
