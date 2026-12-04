@@ -9,7 +9,16 @@ public interface LogsDto {
 
   interface Get {
 
-    record Req(String app, String host, String level, Long issueId, int hours, int limit) {}
+    record Req(
+        String app,
+        String host,
+        String level,
+        String keyword,
+        Long issueId,
+        int hours,
+        Instant from,
+        Instant to,
+        int limit) {}
   }
 
   interface Post {

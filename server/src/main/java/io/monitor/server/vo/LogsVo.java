@@ -1,5 +1,6 @@
 package io.monitor.server.vo;
 
+import io.monitor.server.entity.LogEntity;
 import java.time.Instant;
 
 public interface LogsVo {
@@ -14,6 +15,19 @@ public interface LogsVo {
         String level,
         String logger,
         String message,
-        Long issueId) {}
+        Long issueId) {
+
+      public static Log from(final LogEntity entity) {
+        return new Log(
+            entity.getId(),
+            entity.getLoggedAt(),
+            entity.getHost(),
+            entity.getApp(),
+            entity.getLevel(),
+            entity.getLogger(),
+            entity.getMessage(),
+            entity.getIssueId());
+      }
+    }
   }
 }

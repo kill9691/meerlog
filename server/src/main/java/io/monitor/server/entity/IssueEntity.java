@@ -1,0 +1,47 @@
+package io.monitor.server.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.stream.Stream;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Entity
+@Table(name = "issue")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class IssueEntity {
+
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
+
+  private String app;
+  private String fingerprint;
+  private String title;
+  private String location;
+  private long eventCount;
+  private Instant firstSeen;
+  private Instant lastSeen;
+  private String[] hosts;
+
+  public void addEvents(
+      final String host, final int count, final Instant first, final Instant last) {
+    eventCount += count;
+    if (first.isBefore(firstSeen)) {
+      firstSeen = first;
+    }
+    if (last.isAfter(lastSeen)) {
+      lastSeen = last;
+    }
+    if (!Arrays.asList(hosts).contains(host)) {
+      hosts = Stream.concat(Arrays.stream(hosts), Stream.of(host)).toArray(String[]::new);
+    }
+  }
+}

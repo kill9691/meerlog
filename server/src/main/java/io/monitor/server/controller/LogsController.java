@@ -6,6 +6,7 @@ import io.monitor.server.vo.LogsVo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/logs")
+@RequestMapping("/logs")
 public class LogsController {
 
   private static final String DEFAULT_HOURS = "24";
@@ -41,9 +42,13 @@ public class LogsController {
       @RequestParam(required = false) final String app,
       @RequestParam(required = false) final String host,
       @RequestParam(required = false) final String level,
+      @RequestParam(required = false) final String keyword,
       @RequestParam(required = false) final Long issueId,
       @RequestParam(defaultValue = DEFAULT_HOURS) @Min(1) final int hours,
+      @RequestParam(required = false) final Instant from,
+      @RequestParam(required = false) final Instant to,
       @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(1) @Max(MAX_LIMIT) final int limit) {
-    return logsService.findRecent(new LogsDto.Get.Req(app, host, level, issueId, hours, limit));
+    return logsService.findRecent(
+        new LogsDto.Get.Req(app, host, level, keyword, issueId, hours, from, to, limit));
   }
 }

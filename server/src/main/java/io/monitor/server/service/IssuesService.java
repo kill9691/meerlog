@@ -2,13 +2,17 @@ package io.monitor.server.service;
 
 import io.monitor.server.dto.IssuesDto;
 import io.monitor.server.dto.LogsDto;
+import io.monitor.server.entity.IssueEntity;
+import io.monitor.server.grouping.ErrorGroup;
 import io.monitor.server.grouping.ErrorGrouper;
-import io.monitor.server.repository.IssuesRepository;
+import io.monitor.server.repository.IssueQueryRepository;
+import io.monitor.server.repository.IssueRepository;
 import io.monitor.server.vo.IssuesVo;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -18,10 +22,13 @@ public class IssuesService {
 
   private static final String ERROR_LEVEL = "ERROR";
 
-  private final IssuesRepository issuesRepository;
+  private final IssueRepository issueRepository;
+  private final IssueQueryRepository issueQueryRepository;
 
-  public IssuesService(final IssuesRepository issuesRepository) {
-    this.issuesRepository = issuesRepository;
+  public IssuesService(
+      final IssueRepository issueRepository, final IssueQueryRepository issueQueryRepository) {
+    this.issueRepository = issueRepository;
+    this.issueQueryRepository = issueQueryRepository;
   }
 
   public Map<LogsDto.Post.Log, Long> groupErrors(final LogsDto.Post.Req req) {
@@ -42,17 +49,33 @@ public class IssuesService {
   }
 
   public List<IssuesVo.Get.Issue> findRecent(final IssuesDto.Get.Req req) {
-    return issuesRepository.findRecent(req);
+    return issueQueryRepository.findRecent(req).stream().map(IssuesVo.Get.Issue::from).toList();
+  }
+
+  public Optional<IssuesVo.Get.Issue> findById(final long id) {
+    return issueRepository.findById(id).map(IssuesVo.Get.Issue::from);
   }
 
   private long addEvents(final LogsDto.Post.Req req, final List<LogsDto.Post.Log> errors) {
     final List<Instant> times = errors.stream().map(LogsDto.Post.Log::time).sorted().toList();
-    return issuesRepository.addEvents(
+    final ErrorGroup group = ErrorGrouper.group(errors.getFirst().message());
+    final IssueEntity issue =
+        issueQueryRepository
+            .findForUpdate(req.app(), group.fingerprint())
+            .orElseGet(() -> create(req, group, times.getFirst()));
+    issue.addEvents(req.host(), errors.size(), times.getFirst(), times.getLast());
+    return issue.getId();
+  }
+
+  private IssueEntity create(
+      final LogsDto.Post.Req req, final ErrorGroup group, final Instant seenAt) {
+    issueRepository.insertIfMissing(
         req.app(),
-        req.host(),
-        ErrorGrouper.group(errors.getFirst().message()),
-        errors.size(),
-        times.getFirst(),
-        times.getLast());
+        group.fingerprint(),
+        group.title(),
+        group.location(),
+        seenAt,
+        new String[] {req.host()});
+    return issueQueryRepository.findForUpdate(req.app(), group.fingerprint()).orElseThrow();
   }
 }

@@ -1,7 +1,6 @@
 package io.monitor.server.service;
 
-import io.monitor.server.LogRetentionProperties;
-import io.monitor.server.repository.LogPartitionRepository;
+import io.monitor.server.repository.LogRepository;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.concurrent.TimeUnit;
@@ -15,25 +14,20 @@ public class LogRetentionService {
 
   private static final Logger log = LoggerFactory.getLogger(LogRetentionService.class);
 
-  private final LogRetentionProperties logRetentionProperties;
-  private final LogPartitionRepository logPartitionRepository;
+  private final SettingsService settingsService;
+  private final LogRepository logRepository;
 
   public LogRetentionService(
-      final LogRetentionProperties logRetentionProperties,
-      final LogPartitionRepository logPartitionRepository) {
-    this.logRetentionProperties = logRetentionProperties;
-    this.logPartitionRepository = logPartitionRepository;
+      final SettingsService settingsService, final LogRepository logRepository) {
+    this.settingsService = settingsService;
+    this.logRepository = logRepository;
   }
 
   @Scheduled(fixedRate = 1, timeUnit = TimeUnit.HOURS)
   public void dropExpiredPartitions() {
     final LocalDate oldestKept =
-        LocalDate.now(ZoneOffset.UTC).minusDays(logRetentionProperties.days());
-    for (final LocalDate date : logPartitionRepository.findDates()) {
-      if (date.isBefore(oldestKept)) {
-        logPartitionRepository.drop(date);
-        log.info("보관 기간이 지난 로그를 지웠습니다: {}", date);
-      }
-    }
+        LocalDate.now(ZoneOffset.UTC).minusDays(settingsService.find().logRetentionDays());
+    logRepository.dropPartitionsBefore(oldestKept);
+    log.info("보관 기간이 지난 로그를 정리했습니다: {} 이전", oldestKept);
   }
 }
