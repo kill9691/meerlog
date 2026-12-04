@@ -29,13 +29,22 @@ final class FileTailer {
   private final ByteArrayOutputStream partialLine = new ByteArrayOutputStream();
   private FileChannel channel;
 
-  FileTailer(final Path path, final Charset charset) throws IOException {
+  private FileTailer(final Path path, final Charset charset) {
     this.path = path;
     this.charset = charset;
+  }
+
+  static FileTailer fromStart(final Path path, final Charset charset) {
+    return new FileTailer(path, charset);
+  }
+
+  static FileTailer fromEnd(final Path path, final Charset charset) throws IOException {
+    final FileTailer tailer = new FileTailer(path, charset);
     if (Files.exists(path)) {
-      channel = open();
-      skipExistingContent();
+      tailer.channel = tailer.open();
+      tailer.skipExistingContent();
     }
+    return tailer;
   }
 
   List<String> readLines() throws IOException {

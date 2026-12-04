@@ -1,0 +1,30 @@
+name: monitor-demo
+
+services:
+  demo-app:
+    image: monitor-demo-app
+    build:
+      context: ..
+      target: demo-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_APPLICATION_NAME: demo-app
+      LOGGING_FILE_NAME: /logs/app.log
+      TZ: Asia/Seoul
+    volumes:
+      - ../samples/demo-app/logs/demo-app:/logs
+
+  order-app:
+    image: monitor-demo-app
+    build:
+      context: ..
+      target: demo-app
+    ports:
+      - "8090:8080"
+    environment:
+      SPRING_APPLICATION_NAME: order-app
+      LOGGING_FILE_NAME: /logs/app.log
+      TZ: Asia/Seoul
+    volumes:
+      - ../samples/demo-app/logs/order-app:/logs

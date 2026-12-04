@@ -1,0 +1,43 @@
+package io.monitor.collector;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+record AppLog(String app, Path file) {
+
+  private static final String LOG_EXTENSION = ".log";
+  private static final Pattern ROTATED_FILE =
+      Pattern.compile(".*(\\d{4}-?\\d{2}-?\\d{2}.*|\\.\\d+)\\.log");
+
+  static List<AppLog> findAll(final Path logDir) throws IOException {
+    final List<AppLog> found = new ArrayList<>();
+    for (final Path appDir : list(logDir)) {
+      if (Files.isDirectory(appDir)) {
+        list(appDir).stream()
+            .filter(AppLog::isCurrentLog)
+            .map(file -> new AppLog(appDir.getFileName().toString(), file))
+            .forEach(found::add);
+      }
+    }
+    return found;
+  }
+
+  private static boolean isCurrentLog(final Path file) {
+    final String name = file.getFileName().toString();
+    return name.endsWith(LOG_EXTENSION) && !ROTATED_FILE.matcher(name).matches();
+  }
+
+  private static List<Path> list(final Path dir) throws IOException {
+    try (Stream<Path> children = Files.list(dir)) {
+      return children.sorted().toList();
+    } catch (final UncheckedIOException e) {
+      throw e.getCause();
+    }
+  }
+}

@@ -2,9 +2,14 @@ package io.monitor.collector;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.time.Duration;
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -15,11 +20,14 @@ import org.springframework.stereotype.Component;
 class LogCollector implements ApplicationRunner {
 
   private static final Logger log = LoggerFactory.getLogger(LogCollector.class);
-  private static final Duration IDLE_DELAY = Duration.ofSeconds(1);
+  private static final long FIND_INTERVAL_SECONDS = 1;
 
   private final CollectorProperties properties;
   private final LogSender logSender;
-  private final LogParser parser = new LogParser();
+  private final Set<AppLog> collecting = new HashSet<>();
+  private final ExecutorCompletionService<Void> running =
+      new ExecutorCompletionService<>(
+          Executors.newThreadPerTaskExecutor(Thread.ofPlatform().daemon().factory()));
 
   LogCollector(final CollectorProperties properties, final LogSender logSender) {
     this.properties = properties;
@@ -27,41 +35,45 @@ class LogCollector implements ApplicationRunner {
   }
 
   @Override
-  public void run(final ApplicationArguments args) throws IOException, InterruptedException {
-    final Path logFile = Path.of(properties.logFile()).toAbsolutePath().normalize();
-    final FileTailer tailer = new FileTailer(logFile, properties.logCharset());
-    log.info("수집 시작: {} -> {}", logFile, properties.serverUrl());
-    boolean wasIdle = false;
+  public void run(final ApplicationArguments args)
+      throws IOException, InterruptedException, ExecutionException {
+    final Path logDir = properties.logDirPath();
+    log.info("로그 폴더: {}, 서버: {}", logDir, properties.serverUrl());
+    for (final AppLog appLog : AppLog.findAll(logDir)) {
+      start(appLog, FileTailer.fromEnd(appLog.file(), properties.logCharset()));
+    }
     while (true) {
-      final List<String> lines = readLines(tailer);
-      final boolean idle = lines.isEmpty();
-      final List<LogEvent> completed = parse(lines);
-      if (idle && wasIdle) {
-        parser.flush(completed);
-      }
-      if (!completed.isEmpty()) {
-        logSender.sendUntilDelivered(completed);
-      }
-      if (idle) {
-        Thread.sleep(IDLE_DELAY);
-      }
-      wasIdle = idle;
+      stopIfAnyFailed();
+      startNewLogs(logDir);
     }
   }
 
-  private List<LogEvent> parse(final List<String> lines) {
-    final List<LogEvent> completed = new ArrayList<>();
-    for (final String line : lines) {
-      parser.add(line, completed);
+  private void stopIfAnyFailed() throws InterruptedException, ExecutionException {
+    final Future<Void> stopped = running.poll(FIND_INTERVAL_SECONDS, TimeUnit.SECONDS);
+    if (stopped != null) {
+      stopped.get();
     }
-    return completed;
   }
 
-  private static List<String> readLines(final FileTailer tailer) {
+  private void startNewLogs(final Path logDir) {
+    for (final AppLog appLog : findAll(logDir)) {
+      if (!collecting.contains(appLog)) {
+        start(appLog, FileTailer.fromStart(appLog.file(), properties.logCharset()));
+      }
+    }
+  }
+
+  private void start(final AppLog appLog, final FileTailer tailer) {
+    collecting.add(appLog);
+    running.submit(new AppLogCollector(appLog.app(), tailer, logSender));
+    log.info("수집 시작: {} ({})", appLog.app(), appLog.file());
+  }
+
+  private static List<AppLog> findAll(final Path logDir) {
     try {
-      return tailer.readLines();
+      return AppLog.findAll(logDir);
     } catch (final IOException e) {
-      log.warn("로그 파일을 읽지 못했습니다: {}", e.toString());
+      log.warn("로그 폴더를 읽지 못했습니다: {}", e.toString());
       return List.of();
     }
   }

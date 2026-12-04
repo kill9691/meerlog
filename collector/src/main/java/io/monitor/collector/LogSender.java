@@ -31,8 +31,9 @@ class LogSender {
         builder.baseUrl(properties.serverUrl()).requestFactory(requestFactory()).build();
   }
 
-  void sendUntilDelivered(final List<LogEvent> events) throws InterruptedException {
-    final LogBatch batch = new LogBatch(properties.host(), properties.app(), events);
+  void sendUntilDelivered(final String app, final List<LogEvent> events)
+      throws InterruptedException {
+    final LogBatch batch = new LogBatch(properties.host(), app, events);
     Optional<String> problem = send(batch);
     if (problem.isEmpty()) {
       return;

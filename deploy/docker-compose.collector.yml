@@ -11,8 +11,13 @@ services:
     environment:
       SERVER_URL: http://localhost:8081              # 모니터링 서버(PC2) 주소
       HOST_NAME: PC1                                 # 이 PC를 구분할 이름
-      APP_NAME: demo-app
-      LOG_FILE: /logs/app.log
       TZ: Asia/Seoul
     volumes:
-      - ../samples/demo-app/logs:/logs:ro            # 로그 파일이 있는 폴더
+      - type: bind                                   # 앱마다 이 4줄을 추가
+        source: ../samples/demo-app/logs/demo-app    # 앱의 로그 폴더 (C:/order/logs 형식도 가능)
+        target: /logs/demo-app                       # /logs/앱이름
+        read_only: true
+      - type: bind
+        source: ../samples/demo-app/logs/order-app
+        target: /logs/order-app
+        read_only: true

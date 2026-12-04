@@ -31,7 +31,7 @@ class FileTailerTest {
   }
 
   private FileTailer tailer() throws IOException {
-    return new FileTailer(file, StandardCharsets.UTF_8);
+    return FileTailer.fromEnd(file, StandardCharsets.UTF_8);
   }
 
   private static List<String> readAll(final FileTailer tailer) throws IOException {
