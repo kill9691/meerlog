@@ -74,6 +74,31 @@ nav {
   gap: 20px;
 }
 
+.log-out {
+  min-height: 32px;
+  margin-left: auto;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.log-out:hover {
+  color: var(--text);
+}
+
+.login {
+  max-width: 400px;
+  padding-top: 64px;
+}
+
+.account-form {
+  display: grid;
+  gap: 16px;
+  max-width: 360px;
+}
+
 nav a {
   padding: 14px 0 12px;
   border-bottom: 2px solid transparent;
@@ -679,6 +704,18 @@ button.link {
   color: var(--muted);
 }
 
+.tokens div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0 12px 16px;
+  overflow-wrap: anywhere;
+}
+
+.token-form {
+  margin-top: 12px;
+}
+
 .collector-form {
   display: grid;
   gap: 16px;
@@ -842,12 +879,15 @@ fieldset .hint {
 
 @media (max-width: 760px) {
   header {
-    gap: 20px;
-    padding: 0 16px;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    padding: 8px 16px 0;
   }
 
   nav {
-    gap: 14px;
+    order: 1;
+    width: 100%;
+    gap: 20px;
     white-space: nowrap;
   }
 

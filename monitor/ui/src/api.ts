@@ -1,6 +1,26 @@
 import { useEffect, useState } from 'react';
 
 const REFRESH_MILLIS = 5000;
+const SESSION_URL = '/api/session';
+const UNAUTHORIZED = 401;
+
+export const SESSION_CHANGE = 'sessionchange';
+
+export type Session = { accountExists: boolean; loggedIn: boolean };
+
+export type Credentials = { username: string; password: string };
+
+export type TokenKind = 'COLLECT' | 'READ';
+
+export type Token = {
+  id: number;
+  name: string;
+  kind: TokenKind;
+  createdAt: string;
+  lastUsedAt: string | null;
+};
+
+export type IssuedToken = Token & { token: string };
 
 export type Issue = {
   id: number;
@@ -59,7 +79,10 @@ export function useApi<T>(url: string, paused = false, refreshMillis = REFRESH_M
 
     async function load() {
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await request(url, { signal: controller.signal });
+        if (isLoggedOut(url, response)) {
+          return;
+        }
         if (response.ok) {
           const data: T = await response.json();
           setResult({ url, data, failed: false });
@@ -95,16 +118,85 @@ export function useApi<T>(url: string, paused = false, refreshMillis = REFRESH_M
   return result;
 }
 
+export async function request(url: string, init?: RequestInit) {
+  const response = await fetch(url, init);
+  if (isLoggedOut(url, response)) {
+    notifySessionChange();
+  }
+  return response;
+}
+
+function isLoggedOut(url: string, response: Response) {
+  return response.status === UNAUTHORIZED && url !== SESSION_URL;
+}
+
+function notifySessionChange() {
+  window.dispatchEvent(new Event(SESSION_CHANGE));
+}
+
+function readCsrfToken() {
+  return document.cookie.match(/(?:^|; )MONITOR_XSRF=([^;]*)/)?.[1] ?? '';
+}
+
 async function send(method: string, url: string, body?: unknown) {
-  const response = await fetch(url, {
+  const response = await request(url, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': readCsrfToken() },
     body: JSON.stringify(body),
   });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`, { cause: response.status });
   }
   return response;
+}
+
+export const LOGGED_OUT_PROBLEM = '로그인이 풀려서 처리하지 못했어요. 한 번 더 눌러 주세요.';
+
+export async function findProblem(
+  action: Promise<unknown>,
+  problemsByStatus: Record<number, string> = {},
+) {
+  const problems: Record<number, string> = { 401: LOGGED_OUT_PROBLEM, ...problemsByStatus };
+  try {
+    await action;
+    return '';
+  } catch (error) {
+    if (error instanceof Error && Number(error.cause) in problems) {
+      return problems[Number(error.cause)];
+    }
+    return '서버가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+}
+
+export async function createAccount(credentials: Credentials) {
+  await send('POST', '/api/account', credentials);
+  notifySessionChange();
+}
+
+export async function logIn(credentials: Credentials) {
+  await send('POST', SESSION_URL, credentials);
+  notifySessionChange();
+}
+
+export async function logOut() {
+  await send('DELETE', SESSION_URL);
+  notifySessionChange();
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await send('PUT', '/api/account/password', { currentPassword, newPassword });
+}
+
+export async function createToken(values: {
+  name: string;
+  kind: TokenKind;
+}): Promise<IssuedToken> {
+  const response = await send('POST', '/api/tokens', values);
+  return response.json();
+}
+
+export async function deleteToken(id: number) {
+  await send('DELETE', `/api/tokens/${id}`);
 }
 
 export async function saveSettings(settings: Settings) {

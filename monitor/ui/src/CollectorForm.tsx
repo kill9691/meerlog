@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
-import type { CollectorApp, CollectorValues } from './api';
+import { type CollectorApp, type CollectorValues, LOGGED_OUT_PROBLEM } from './api';
 import {
   cleanValues,
   findAppNameProblem,
@@ -17,6 +17,7 @@ const TIME_ZONES = ['UTC', ...Intl.supportedValuesOf('timeZone')];
 const EMPTY_APP: CollectorApp = { name: '', logDir: '' };
 const SAVE_PROBLEMS: Record<number, string> = {
   400: '입력한 값이 올바르지 않아요. 다시 확인해 주세요.',
+  401: LOGGED_OUT_PROBLEM,
   404: '이미 지워진 수집기예요.',
   409: '같은 PC 이름이 이미 있어요. 다른 이름을 써 주세요.',
 };

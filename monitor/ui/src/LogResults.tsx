@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { type Log, useApi } from './api';
+import { type Log, request, useApi } from './api';
 import { LogList } from './LogList';
 import { toSearch } from './route';
 import { Status } from './Status';
@@ -24,7 +24,7 @@ export function LogResults({ url, children }: Props) {
     setMoreFailed(false);
     try {
       const position = toSearch({ before: last.loggedAt, beforeId: String(last.id) });
-      const response = await fetch(`${pageUrl}&${position}`);
+      const response = await request(`${pageUrl}&${position}`);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }

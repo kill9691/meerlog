@@ -8,6 +8,7 @@ services:
     network_mode: host
     environment:
       SERVER_URL: http://localhost:8081              # 모니터링 서버(PC2) 주소
+      SERVER_TOKEN: ${SERVER_TOKEN}
       HOST_NAME: PC1                                 # 이 PC를 구분할 이름
       TZ: Asia/Seoul
     volumes:

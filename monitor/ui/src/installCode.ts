@@ -1,12 +1,14 @@
 import type { CollectorApp, CollectorValues } from './api';
 
+export type InstallValues = CollectorValues & { serverToken: string };
+
 export type InstallStep = { title: string; code: string };
 
 export type InstallMethod = {
   name: string;
   note: string;
   findProblem: (apps: CollectorApp[]) => string;
-  createSteps: (collector: CollectorValues) => InstallStep[];
+  createSteps: (collector: InstallValues) => InstallStep[];
 };
 
 export const INSTALL_METHODS: InstallMethod[] = [
@@ -88,7 +90,7 @@ docker load -i collector.tar.gz`,
   };
 }
 
-function createComposeSteps(collector: CollectorValues): InstallStep[] {
+function createComposeSteps(collector: InstallValues): InstallStep[] {
   const volumes = collector.apps.map(
     ({ name, logDir }) => `      - type: bind
         source: '${logDir}'
@@ -103,6 +105,7 @@ services:
     restart: unless-stopped
     environment:
       SERVER_URL: '${collector.serverUrl}'
+      SERVER_TOKEN: '${collector.serverToken}'
       HOST_NAME: '${collector.name}'
       LOG_CHARSET: '${collector.logCharset}'
       TZ: '${collector.timeZone}'
@@ -115,10 +118,11 @@ ${volumes.join('\n')}`;
   ];
 }
 
-function createDockerSteps(collector: CollectorValues): InstallStep[] {
+function createDockerSteps(collector: InstallValues): InstallStep[] {
   const run = [
     'docker run -d --name monitor-collector --restart unless-stopped',
     `-e "SERVER_URL=${collector.serverUrl}"`,
+    `-e "SERVER_TOKEN=${collector.serverToken}"`,
     `-e "HOST_NAME=${collector.name}"`,
     `-e "LOG_CHARSET=${collector.logCharset}"`,
     `-e "TZ=${collector.timeZone}"`,
@@ -134,7 +138,7 @@ function createDockerSteps(collector: CollectorValues): InstallStep[] {
   ];
 }
 
-function createKubernetesSteps(collector: CollectorValues): InstallStep[] {
+function createKubernetesSteps(collector: InstallValues): InstallStep[] {
   const mounts = collector.apps.map(
     ({ name }, index) => `            - name: logs-${index}
               mountPath: '/logs/${name}'
@@ -146,7 +150,14 @@ function createKubernetesSteps(collector: CollectorValues): InstallStep[] {
             path: '${logDir}'
             type: DirectoryOrCreate`,
   );
-  const file = `apiVersion: apps/v1
+  const file = `apiVersion: v1
+kind: Secret
+metadata:
+  name: monitor-collector
+stringData:
+  server-token: '${collector.serverToken}'
+---
+apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: monitor-collector
@@ -166,6 +177,11 @@ spec:
           env:
             - name: SERVER_URL
               value: '${collector.serverUrl}'
+            - name: SERVER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: monitor-collector
+                  key: server-token
             - name: HOST_NAME
               valueFrom:
                 fieldRef:
@@ -185,11 +201,15 @@ ${volumes.join('\n')}`;
 gunzip -c collector.tar.gz | sudo ctr -n k8s.io images import -`,
     },
     { title: 'monitor-collector.yaml 파일로 저장', code: file },
-    { title: '실행', code: 'kubectl apply -f monitor-collector.yaml' },
+    {
+      title: '실행',
+      code: `kubectl apply -f monitor-collector.yaml
+kubectl rollout restart daemonset/monitor-collector`,
+    },
   ];
 }
 
-function createLinuxSteps(collector: CollectorValues): InstallStep[] {
+function createLinuxSteps(collector: InstallValues): InstallStep[] {
   const links = collector.apps.map(({ name, logDir }) => `ln -sfn '${logDir}' 'logs/${name}'`);
   const code = `(
 set -e
@@ -207,6 +227,8 @@ mv -f new/jre new/collector.jar .
 rm -rf new
 find logs -mindepth 1 -maxdepth 1 -type l -delete
 ${links.join('\n')}
+rm -f collector.env
+(umask 077; echo 'SERVER_TOKEN=${collector.serverToken}' > collector.env)
 cat > /etc/systemd/system/monitor-collector.service <<'EOF'
 [Unit]
 Description=Monitor log collector
@@ -220,6 +242,7 @@ Environment="LOG_CHARSET=${collector.logCharset}"
 Environment="TZ=${collector.timeZone}"
 Environment="LOG_DIR=/opt/monitor-collector/logs"
 Environment="LC_ALL=C.UTF-8"
+EnvironmentFile=/opt/monitor-collector/collector.env
 ExecStart=/opt/monitor-collector/jre/bin/java -jar /opt/monitor-collector/collector.jar
 Restart=always
 RestartSec=5
@@ -234,7 +257,7 @@ systemctl --no-pager status monitor-collector
   return [{ title: 'root로 실행', code }];
 }
 
-function createWindowsSteps(collector: CollectorValues): InstallStep[] {
+function createWindowsSteps(collector: InstallValues): InstallStep[] {
   const apps = collector.apps.map(({ name, logDir }) => ({
     name,
     logDir: logDir.replaceAll('/', '\\'),
@@ -252,6 +275,7 @@ function createWindowsSteps(collector: CollectorValues): InstallStep[] {
     '--collector.log-dir=C:\\monitor-collector\\logs',
     `--collector.log-charset=${collector.logCharset}`,
     '--logging.file.name=C:\\monitor-collector\\collector.log',
+    '--spring.config.additional-location=file:C:/monitor-collector/collector.properties',
   ];
   const code = String.raw`& {
   $ErrorActionPreference = 'Stop'
@@ -279,7 +303,7 @@ function createWindowsSteps(collector: CollectorValues): InstallStep[] {
     $owner = (Get-Acl $root).GetOwner([Security.Principal.SecurityIdentifier]).Value
     $isLink = (Get-Item $root -Force).Attributes -band [IO.FileAttributes]::ReparsePoint
     if ($isLink -or $owner -notin 'S-1-5-32-544', 'S-1-5-18') { throw "$root 폴더를 관리자가 만들지 않았어요. 폴더 이름을 바꾼 뒤 다시 실행해 주세요." }
-    $unknown = @(Get-ChildItem $root -Force | Where-Object { $_.Name -notmatch '^(jre|logs|collector\.jar|collector\.log.*)$' -or $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
+    $unknown = @(Get-ChildItem $root -Force | Where-Object { $_.Name -notmatch '^(jre|logs|collector\.jar|collector\.properties|collector\.log.*)$' -or $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
     $unknown += @(Get-ChildItem "$root\logs" -Force -Attributes !ReparsePoint -ErrorAction SilentlyContinue)
     if ($unknown) { throw "수집기가 만들지 않은 파일이 있어요. 다른 곳으로 옮긴 뒤 다시 실행해 주세요: $($unknown.FullName -join ', ')" }
   }
@@ -295,6 +319,7 @@ function createWindowsSteps(collector: CollectorValues): InstallStep[] {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory("$new\jre.zip", "$new\jre")
     [IO.File]::Delete("$new\jre.zip")
+    [IO.File]::WriteAllText("$new\collector.properties", 'collector.server-token=${collector.serverToken}')
     New-Item -ItemType Directory -Path "$new\logs" | Out-Null
 ${links.join('\n')}
     Get-ScheduledTask -TaskName 'monitor-collector' -ErrorAction SilentlyContinue | Disable-ScheduledTask | Out-Null

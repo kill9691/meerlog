@@ -1,8 +1,16 @@
 import { type FormEvent, useState } from 'react';
-import { saveSettings, type Settings, useApi } from '../api';
+import { AccountForm } from '../AccountForm';
+import { changePassword, saveSettings, type Settings, useApi } from '../api';
 import { Status } from '../Status';
+import { Tokens } from '../Tokens';
 
 const MAX_DAYS = 3650;
+const PASSWORD_FIELDS = [
+  { name: 'currentPassword', label: '현재 비밀번호', autoComplete: 'current-password' },
+  { name: 'newPassword', label: '새 비밀번호', autoComplete: 'new-password' },
+  { name: 'confirmation', label: '새 비밀번호 확인', autoComplete: 'new-password' },
+];
+const PASSWORD_PROBLEMS = { 400: '현재 비밀번호가 맞지 않아요.' };
 
 export function SettingsPage() {
   const { data: settings, failed } = useApi<Settings>('/api/settings');
@@ -13,6 +21,17 @@ export function SettingsPage() {
         {null}
       </Status>
       {settings && <RetentionForm currentDays={settings.logRetentionDays} />}
+      <Tokens />
+      <h2>비밀번호 바꾸기</h2>
+      <AccountForm
+        fields={PASSWORD_FIELDS}
+        submitLabel="바꾸기"
+        successMessage="비밀번호를 바꿨어요."
+        problems={PASSWORD_PROBLEMS}
+        onSubmit={({ currentPassword, newPassword }) =>
+          changePassword(currentPassword, newPassword)
+        }
+      />
     </>
   );
 }
