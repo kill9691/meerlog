@@ -1,6 +1,6 @@
 import type { CollectorApp, CollectorValues } from './api';
 
-export type InstallValues = CollectorValues & { serverToken: string };
+export type InstallValues = CollectorValues & { token: string };
 
 export type InstallStep = { title: string; code: string };
 
@@ -105,7 +105,7 @@ services:
     restart: unless-stopped
     environment:
       SERVER_URL: '${collector.serverUrl}'
-      SERVER_TOKEN: '${collector.serverToken}'
+      SERVER_TOKEN: '${collector.token}'
       HOST_NAME: '${collector.name}'
       LOG_CHARSET: '${collector.logCharset}'
       TZ: '${collector.timeZone}'
@@ -122,7 +122,7 @@ function createDockerSteps(collector: InstallValues): InstallStep[] {
   const run = [
     'docker run -d --name monitor-collector --restart unless-stopped',
     `-e "SERVER_URL=${collector.serverUrl}"`,
-    `-e "SERVER_TOKEN=${collector.serverToken}"`,
+    `-e "SERVER_TOKEN=${collector.token}"`,
     `-e "HOST_NAME=${collector.name}"`,
     `-e "LOG_CHARSET=${collector.logCharset}"`,
     `-e "TZ=${collector.timeZone}"`,
@@ -155,7 +155,7 @@ kind: Secret
 metadata:
   name: monitor-collector
 stringData:
-  server-token: '${collector.serverToken}'
+  server-token: '${collector.token}'
 ---
 apiVersion: apps/v1
 kind: DaemonSet
@@ -228,7 +228,7 @@ rm -rf new
 find logs -mindepth 1 -maxdepth 1 -type l -delete
 ${links.join('\n')}
 rm -f collector.env
-(umask 077; echo 'SERVER_TOKEN=${collector.serverToken}' > collector.env)
+(umask 077; echo 'SERVER_TOKEN=${collector.token}' > collector.env)
 cat > /etc/systemd/system/monitor-collector.service <<'EOF'
 [Unit]
 Description=Monitor log collector
@@ -319,7 +319,7 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory("$new\jre.zip", "$new\jre")
     [IO.File]::Delete("$new\jre.zip")
-    [IO.File]::WriteAllText("$new\collector.properties", 'collector.server-token=${collector.serverToken}')
+    [IO.File]::WriteAllText("$new\collector.properties", 'collector.server-token=${collector.token}')
     New-Item -ItemType Directory -Path "$new\logs" | Out-Null
 ${links.join('\n')}
     Get-ScheduledTask -TaskName 'monitor-collector' -ErrorAction SilentlyContinue | Disable-ScheduledTask | Out-Null

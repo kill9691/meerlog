@@ -6,6 +6,7 @@ import io.monitor.server.vo.CollectorsVo;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +32,15 @@ public class CollectorsController {
     return collectorsService.findAll();
   }
 
+  @GetMapping("/{id}")
+  public ResponseEntity<CollectorsVo.Get.CollectorWithToken> findById(@PathVariable final long id) {
+    return ResponseEntity.of(collectorsService.findById(id));
+  }
+
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public CollectorsVo.Get.Collector create(@RequestBody @Valid final CollectorsDto.Post.Req req) {
+  public CollectorsVo.Get.CollectorWithToken create(
+      @RequestBody @Valid final CollectorsDto.Post.Req req) {
     return collectorsService.create(req);
   }
 

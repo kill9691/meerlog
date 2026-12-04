@@ -10,12 +10,9 @@ export type Session = { accountExists: boolean; loggedIn: boolean };
 
 export type Credentials = { username: string; password: string };
 
-export type TokenKind = 'COLLECT' | 'READ';
-
 export type Token = {
   id: number;
   name: string;
-  kind: TokenKind;
   createdAt: string;
   lastUsedAt: string | null;
 };
@@ -64,6 +61,8 @@ export type CollectorValues = {
 };
 
 export type Collector = CollectorValues & { id: number };
+
+export type CollectorDetail = Collector & { token: string };
 
 type Result<T> = { url: string; data?: T; status?: number; failed: boolean };
 
@@ -187,11 +186,8 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await send('PUT', '/api/account/password', { currentPassword, newPassword });
 }
 
-export async function createToken(values: {
-  name: string;
-  kind: TokenKind;
-}): Promise<IssuedToken> {
-  const response = await send('POST', '/api/tokens', values);
+export async function createToken(name: string): Promise<IssuedToken> {
+  const response = await send('POST', '/api/tokens', { name });
   return response.json();
 }
 

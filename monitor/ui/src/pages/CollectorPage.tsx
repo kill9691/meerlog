@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  type Collector,
+  type CollectorDetail,
   type CollectorValues,
   createCollector,
   updateCollector,
@@ -13,6 +13,7 @@ import { Status } from '../Status';
 import { useCollectorDeletion } from '../useCollectorDeletion';
 
 const NEW_ID = 'new';
+const NOT_FOUND = 404;
 
 export function CollectorPage({ id }: { id: string }) {
   return (
@@ -43,28 +44,34 @@ function NewCollector() {
 
 function SavedCollector({ id }: { id: string }) {
   const [loaded, setLoaded] = useState(false);
-  const { data: collectors, failed } = useApi<Collector[]>('/api/collectors', loaded);
-  if (collectors && !loaded) {
+  const {
+    data: collector,
+    failed,
+    status,
+  } = useApi<CollectorDetail>(`/api/collectors/${id}`, loaded);
+  if (collector && !loaded) {
     setLoaded(true);
   }
-  const collector = collectors?.find((candidate) => String(candidate.id) === id);
+  if (status === NOT_FOUND) {
+    return <p className="notice">없는 수집기예요.</p>;
+  }
   return (
     <>
-      <Status failed={failed} loading={!collectors} empty={!collector}>
-        없는 수집기예요.
+      <Status failed={failed} loading={!collector} empty={false}>
+        {null}
       </Status>
       {collector && <CollectorEditor collector={collector} />}
     </>
   );
 }
 
-function CollectorEditor({ collector }: { collector: Collector }) {
+function CollectorEditor({ collector }: { collector: CollectorDetail }) {
   const [saved, setSaved] = useState(collector);
   const { problem, confirmAndDelete } = useCollectorDeletion(() => navigate('/collectors'));
 
   async function update(values: CollectorValues) {
     await updateCollector(collector.id, values);
-    setSaved({ ...values, id: collector.id });
+    setSaved({ ...collector, ...values });
   }
 
   return (

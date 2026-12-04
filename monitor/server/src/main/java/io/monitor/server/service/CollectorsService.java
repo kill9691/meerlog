@@ -7,6 +7,7 @@ import io.monitor.server.repository.CollectorQueryRepository;
 import io.monitor.server.repository.CollectorRepository;
 import io.monitor.server.vo.CollectorsVo;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,15 +35,25 @@ public class CollectorsService {
         .toList();
   }
 
+  @Transactional(readOnly = true)
+  public Optional<CollectorsVo.Get.CollectorWithToken> findById(final long id) {
+    return collectorRepository.findById(id).map(CollectorsVo.Get.CollectorWithToken::from);
+  }
+
+  public boolean isCollectorToken(final String token) {
+    return collectorQueryRepository.existsByToken(token);
+  }
+
   @Transactional
-  public CollectorsVo.Get.Collector create(final CollectorsDto.Post.Req req) {
-    return CollectorsVo.Get.Collector.from(saveWithUniqueName(toEntity(req)));
+  public CollectorsVo.Get.CollectorWithToken create(final CollectorsDto.Post.Req req) {
+    final CollectorEntity collector = toBuilder(req).token(TokensService.randomToken()).build();
+    return CollectorsVo.Get.CollectorWithToken.from(saveWithUniqueName(collector));
   }
 
   @Transactional
   public void update(final long id, final CollectorsDto.Put.Req req) {
     final CollectorEntity collector = findForUpdate(id);
-    collector.update(toEntity(req.collector()));
+    collector.update(toBuilder(req.collector()).build());
     saveWithUniqueName(collector);
   }
 
@@ -65,14 +76,14 @@ public class CollectorsService {
     }
   }
 
-  private static CollectorEntity toEntity(final CollectorsDto.Post.Req req) {
+  private static CollectorEntity.CollectorEntityBuilder toBuilder(
+      final CollectorsDto.Post.Req req) {
     return CollectorEntity.builder()
         .name(req.name())
         .serverUrl(req.serverUrl())
         .logCharset(req.logCharset())
         .timeZone(req.timeZone())
-        .apps(req.apps().stream().map(CollectorsService::toEntity).toList())
-        .build();
+        .apps(req.apps().stream().map(CollectorsService::toEntity).toList());
   }
 
   private static CollectorAppEntity toEntity(final CollectorsDto.Post.App app) {

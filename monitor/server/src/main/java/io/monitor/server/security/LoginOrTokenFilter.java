@@ -1,5 +1,6 @@
 package io.monitor.server.security;
 
+import io.monitor.server.service.CollectorsService;
 import io.monitor.server.service.SessionService;
 import io.monitor.server.service.TokensService;
 import jakarta.servlet.FilterChain;
@@ -19,16 +20,23 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class LoginOrTokenFilter extends OncePerRequestFilter {
 
   static final String ADMIN = "ADMIN";
+  static final String COLLECT = "COLLECT";
+  static final String READ = "READ";
 
   private static final String BEARER = "Bearer ";
   private static final String ROLE_PREFIX = "ROLE_";
 
   private final SessionService sessionService;
   private final TokensService tokensService;
+  private final CollectorsService collectorsService;
 
-  LoginOrTokenFilter(final SessionService sessionService, final TokensService tokensService) {
+  LoginOrTokenFilter(
+      final SessionService sessionService,
+      final TokensService tokensService,
+      final CollectorsService collectorsService) {
     this.sessionService = sessionService;
     this.tokensService = tokensService;
+    this.collectorsService = collectorsService;
   }
 
   @Override
@@ -40,7 +48,7 @@ class LoginOrTokenFilter extends OncePerRequestFilter {
     final Optional<String> token = findToken(request);
     final Optional<String> role;
     if (token.isPresent()) {
-      role = token.flatMap(tokensService::use).map(Enum::name);
+      role = token.flatMap(this::findTokenRole);
     } else {
       role = findLoginRole(request);
     }
@@ -50,6 +58,16 @@ class LoginOrTokenFilter extends OncePerRequestFilter {
     }
     role.ifPresent(LoginOrTokenFilter::authenticate);
     filterChain.doFilter(request, response);
+  }
+
+  private Optional<String> findTokenRole(final String token) {
+    if (collectorsService.isCollectorToken(token)) {
+      return Optional.of(COLLECT);
+    }
+    if (tokensService.use(token)) {
+      return Optional.of(READ);
+    }
+    return Optional.empty();
   }
 
   private Optional<String> findLoginRole(final HttpServletRequest request) {

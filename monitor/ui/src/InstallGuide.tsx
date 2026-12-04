@@ -1,22 +1,11 @@
 import { useState } from 'react';
-import { type Collector, createToken, findProblem } from './api';
+import type { CollectorDetail } from './api';
 import { CodeBlock } from './CodeBlock';
 import { INSTALL_METHODS } from './installCode';
 
-export function InstallGuide({ collector }: { collector: Collector }) {
+export function InstallGuide({ collector }: { collector: CollectorDetail }) {
   const [method, setMethod] = useState(INSTALL_METHODS[0]);
-  const [serverToken, setServerToken] = useState('');
-  const [tokenProblem, setTokenProblem] = useState('');
-  const [issuing, setIssuing] = useState(false);
   const problem = method.findProblem(collector.apps);
-
-  async function issueToken() {
-    setIssuing(true);
-    const request = createToken({ name: collector.name, kind: 'COLLECT' });
-    setTokenProblem(await findProblem(request.then(({ token }) => setServerToken(token))));
-    setIssuing(false);
-  }
-
   return (
     <section>
       <h2>설치 코드</h2>
@@ -30,17 +19,8 @@ export function InstallGuide({ collector }: { collector: Collector }) {
           주소와 달라요. 맞는 주소인지 확인해 주세요.
         </p>
       )}
-      {!serverToken && (
-        <div className="actions">
-          <button type="button" disabled={issuing} onClick={issueToken}>
-            토큰을 발급해 설치 코드에 넣기
-          </button>
-          <span role="alert">{tokenProblem}</span>
-        </div>
-      )}
       <p className="hint">
-        토큰이 있어야 수집기가 로그를 보낼 수 있어요. 이 페이지를 떠나면 토큰은 사라지고, 다시
-        설치하려면 새로 발급해야 해요. 예전 토큰은 설정에서 지울 때까지 계속 쓸 수 있어요.
+        설치 코드에 이 수집기의 토큰이 들어 있어요. 다른 사람에게 보이지 않게 해 주세요.
       </p>
       <div className="tabs" role="group" aria-label="설치 방법">
         {INSTALL_METHODS.map((candidate) => (
@@ -58,11 +38,9 @@ export function InstallGuide({ collector }: { collector: Collector }) {
       {!problem && (
         <>
           <p className="hint">{method.note}</p>
-          {!serverToken && <p className="notice">토큰을 발급하면 설치 코드가 나와요.</p>}
-          {serverToken &&
-            method
-              .createSteps({ ...collector, serverToken })
-              .map((step) => <CodeBlock key={step.title + step.code} {...step} />)}
+          {method.createSteps(collector).map((step) => (
+            <CodeBlock key={step.title + step.code} {...step} />
+          ))}
         </>
       )}
     </section>

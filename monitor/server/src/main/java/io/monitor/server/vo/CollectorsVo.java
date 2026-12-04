@@ -1,5 +1,6 @@
 package io.monitor.server.vo;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import io.monitor.server.entity.CollectorAppEntity;
 import io.monitor.server.entity.CollectorEntity;
 import java.util.List;
@@ -24,6 +25,18 @@ public interface CollectorsVo {
             entity.getLogCharset(),
             entity.getTimeZone(),
             entity.getApps().stream().map(App::from).toList());
+      }
+    }
+
+    record CollectorWithToken(@JsonUnwrapped Collector collector, String token) {
+
+      public static CollectorWithToken from(final CollectorEntity entity) {
+        return new CollectorWithToken(Collector.from(entity), entity.getToken());
+      }
+
+      @Override
+      public String toString() {
+        return "CollectorsVo.Get.CollectorWithToken";
       }
     }
 

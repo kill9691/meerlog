@@ -1,6 +1,7 @@
 package io.monitor.server.entity;
 
 import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -32,6 +33,9 @@ public class CollectorEntity {
   private String serverUrl;
   private String logCharset;
   private String timeZone;
+
+  @Column(updatable = false)
+  private String token;
 
   @ElementCollection
   @CollectionTable(name = "collector_app", joinColumns = @JoinColumn(name = "collector_id"))

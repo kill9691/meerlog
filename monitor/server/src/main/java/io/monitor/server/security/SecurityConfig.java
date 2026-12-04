@@ -1,6 +1,6 @@
 package io.monitor.server.security;
 
-import io.monitor.server.entity.TokenKind;
+import io.monitor.server.service.CollectorsService;
 import io.monitor.server.service.SessionService;
 import io.monitor.server.service.TokensService;
 import jakarta.servlet.DispatcherType;
@@ -27,6 +27,7 @@ public class SecurityConfig {
   private static final String SESSION = "/session";
   private static final String ACCOUNT = "/account";
   private static final String LOGS = "/logs";
+  private static final String MCP = "/mcp";
   private static final String[] READABLE = {"/logs/**", "/issues/**"};
   private static final Set<String> LOGIN_PATHS = Set.of(SESSION, ACCOUNT);
   private static final String CSRF_COOKIE = "MONITOR_XSRF";
@@ -50,10 +51,12 @@ public class SecurityConfig {
       final HttpSecurity http,
       final CsrfTokenRepository csrfTokenRepository,
       final SessionService sessionService,
-      final TokensService tokensService)
+      final TokensService tokensService,
+      final CollectorsService collectorsService)
       throws Exception {
     return http.addFilterBefore(
-            new LoginOrTokenFilter(sessionService, tokensService), CsrfFilter.class)
+            new LoginOrTokenFilter(sessionService, tokensService, collectorsService),
+            CsrfFilter.class)
         .requestCache(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
         .csrf(
@@ -75,9 +78,11 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, SESSION, ACCOUNT)
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, LOGS)
-                    .hasRole(TokenKind.COLLECT.name())
+                    .hasRole(LoginOrTokenFilter.COLLECT)
+                    .requestMatchers(MCP)
+                    .hasRole(LoginOrTokenFilter.READ)
                     .requestMatchers(HttpMethod.GET, READABLE)
-                    .hasAnyRole(LoginOrTokenFilter.ADMIN, TokenKind.READ.name())
+                    .hasAnyRole(LoginOrTokenFilter.ADMIN, LoginOrTokenFilter.READ)
                     .anyRequest()
                     .hasRole(LoginOrTokenFilter.ADMIN))
         .build();

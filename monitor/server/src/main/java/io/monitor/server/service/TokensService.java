@@ -2,7 +2,6 @@ package io.monitor.server.service;
 
 import io.monitor.server.dto.TokensDto;
 import io.monitor.server.entity.TokenEntity;
-import io.monitor.server.entity.TokenKind;
 import io.monitor.server.repository.TokenQueryRepository;
 import io.monitor.server.repository.TokenRepository;
 import io.monitor.server.vo.TokensVo;
@@ -44,12 +43,7 @@ public class TokensService {
   public TokensDto.Post.Res create(final TokensDto.Post.Req req) {
     final String token = randomToken();
     final TokenEntity entity =
-        TokenEntity.builder()
-            .name(req.name())
-            .kind(req.kind())
-            .hash(sha256(token))
-            .createdAt(now())
-            .build();
+        TokenEntity.builder().name(req.name()).hash(sha256(token)).createdAt(now()).build();
     return TokensDto.Post.Res.from(tokenRepository.save(entity), token);
   }
 
@@ -61,10 +55,10 @@ public class TokensService {
   }
 
   @Transactional
-  public Optional<TokenKind> use(final String token) {
+  public boolean use(final String token) {
     final Optional<TokenEntity> entity = tokenQueryRepository.findByHash(sha256(token));
     entity.filter(TokensService::needsUseRecord).ifPresent(this::recordUse);
-    return entity.map(TokenEntity::getKind);
+    return entity.isPresent();
   }
 
   private void recordUse(final TokenEntity token) {
@@ -80,7 +74,7 @@ public class TokensService {
     return Instant.now().truncatedTo(ChronoUnit.MILLIS);
   }
 
-  private static String randomToken() {
+  static String randomToken() {
     final byte[] bytes = new byte[TOKEN_BYTES];
     RANDOM.nextBytes(bytes);
     return HexFormat.of().formatHex(bytes);
