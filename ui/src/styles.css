@@ -303,6 +303,25 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.link {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font-weight: inherit;
+  text-decoration: underline;
+}
+
+.more {
+  text-align: center;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

@@ -1,11 +1,8 @@
 import type { ChangeEvent, FormEvent } from 'react';
-import { type Log, useApi } from '../api';
 import { toDateTimeInput } from '../format';
-import { LogList } from '../LogList';
+import { LogResults } from '../LogResults';
 import { logsLink, navigate, type Query, toSearch } from '../route';
-import { Status } from '../Status';
 
-const LIMIT = 200;
 const DEFAULT_HOURS = '24';
 const CUSTOM = 'custom';
 const MINUTE_MILLIS = 60 * 1000;
@@ -51,9 +48,7 @@ export function LogsPage({ query }: { query: Query }) {
   const { from = '', to = '' } = query;
   const filters = { app, host, level, keyword, hours, from, to };
   const isReversed = hours === CUSTOM && from !== '' && to !== '' && from > to;
-  const { data: logs, failed } = useApi<Log[]>(
-    `/api/logs?${toSearch({ app, host, level, keyword, ...periodQuery(filters), limit: String(LIMIT) })}`,
-  );
+  const url = `/api/logs?${toSearch({ app, host, level, keyword, ...periodQuery(filters) })}`;
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,14 +110,10 @@ export function LogsPage({ query }: { query: Query }) {
           </a>
         )}
       </form>
-      <Status failed={failed} loading={!logs} empty={logs?.length === 0}>
+      <LogResults url={url} key={url}>
         {isReversed && '시작 시각이 끝 시각보다 늦어요.'}
         {!isReversed && '조건에 맞는 로그가 없어요. 기간을 늘리거나 조건을 지워 보세요.'}
-      </Status>
-      {logs && <LogList logs={logs} showIssueLink />}
-      {logs?.length === LIMIT && (
-        <p className="notice">최근 {LIMIT}건만 보여요. 검색어나 기간으로 좁혀 보세요.</p>
-      )}
+      </LogResults>
     </>
   );
 }

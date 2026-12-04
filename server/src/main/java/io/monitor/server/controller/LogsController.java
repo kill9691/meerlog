@@ -47,8 +47,11 @@ public class LogsController {
       @RequestParam(defaultValue = DEFAULT_HOURS) @Min(1) final int hours,
       @RequestParam(required = false) final Instant from,
       @RequestParam(required = false) final Instant to,
+      @RequestParam(required = false) final Instant before,
+      @RequestParam(required = false) final Long beforeId,
       @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(1) @Max(MAX_LIMIT) final int limit) {
     return logsService.findRecent(
-        new LogsDto.Get.Req(app, host, level, keyword, issueId, hours, from, to, limit));
+        new LogsDto.Get.Req(
+            app, host, level, keyword, issueId, hours, from, to, before, beforeId, limit));
   }
 }

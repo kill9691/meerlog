@@ -28,10 +28,13 @@ export type Settings = { logRetentionDays: number };
 
 type Result<T> = { url: string; data?: T; status?: number; failed: boolean };
 
-export function useApi<T>(url: string): Result<T> {
+export function useApi<T>(url: string, paused = false): Result<T> {
   const [result, setResult] = useState<Result<T>>({ url, failed: false });
 
   useEffect(() => {
+    if (paused) {
+      return;
+    }
     const controller = new AbortController();
     let timer = 0;
 
@@ -60,7 +63,7 @@ export function useApi<T>(url: string): Result<T> {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [url]);
+  }, [url, paused]);
 
   if (result.url !== url) {
     return { url, failed: false };

@@ -18,6 +18,8 @@ public interface LogsDto {
         int hours,
         Instant from,
         Instant to,
+        Instant before,
+        Long beforeId,
         int limit) {}
   }
 

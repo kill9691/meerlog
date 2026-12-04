@@ -29,6 +29,7 @@ public class LogQueryRepository {
         .where(
             log.loggedAt.goe(startOf(req)),
             whenPresent(req.to(), log.loggedAt::lt),
+            olderThan(req.before(), req.beforeId()),
             whenPresent(req.app(), log.app::eq),
             whenPresent(req.host(), log.host::eq),
             whenPresent(req.level(), log.level::eq),
@@ -42,6 +43,13 @@ public class LogQueryRepository {
   private static Instant startOf(final LogsDto.Get.Req req) {
     final Instant end = Optional.ofNullable(req.to()).orElseGet(Instant::now);
     return Optional.ofNullable(req.from()).orElse(end.minus(Duration.ofHours(req.hours())));
+  }
+
+  private static BooleanExpression olderThan(final Instant before, final Long beforeId) {
+    if (before == null || beforeId == null) {
+      return null;
+    }
+    return log.loggedAt.loe(before).and(log.loggedAt.lt(before).or(log.id.lt(beforeId)));
   }
 
   private static <T> BooleanExpression whenPresent(
