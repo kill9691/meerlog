@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { type Log, request, useApi } from './api';
+import { t } from './i18n';
 import { LogList } from './LogList';
 import { toSearch } from './route';
 import { Status } from './Status';
@@ -43,22 +44,22 @@ export function LogResults({ url, children }: Props) {
       </Status>
       {expanded && (
         <p className="notice">
-          지난 로그를 보는 동안 새 로그는 표시하지 않아요.{' '}
+          {t('logs.paused')}{' '}
           <button type="button" className="link" onClick={() => setExpanded(undefined)}>
-            최신 로그 보기
+            {t('logs.showLatest')}
           </button>
         </p>
       )}
       {logs && <LogList logs={logs} showIssueLink />}
       {moreFailed && (
         <p className="notice error" role="alert">
-          로그를 더 가져오지 못했어요. 다시 눌러 주세요.
+          {t('logs.moreFailed')}
         </p>
       )}
       {logs && hasMore && (
         <p className="more">
           <button type="button" disabled={loadingMore} onClick={() => loadMore(logs)}>
-            더 보기
+            {t('logs.more')}
           </button>
         </p>
       )}

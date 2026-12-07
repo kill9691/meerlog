@@ -1,5 +1,6 @@
 import { memo, type PointerEvent, useState } from 'react';
 import { formatClock, formatCount } from './format';
+import { t, useLanguage } from './i18n';
 
 const NICE_STEPS = [1, 2, 5, 10];
 const MIN_DRAG_PIXELS = 5;
@@ -73,7 +74,7 @@ export function LogChart({ times, lines, slotSeconds, onSelect }: Props) {
 
   return (
     <div className="chart-body">
-      <div className="legend" role="group" aria-label="표시할 로그 등급">
+      <div className="legend" role="group" aria-label={t('chart.levels')}>
         {lines.map(({ level, counts }) => (
           <button
             type="button"
@@ -154,15 +155,16 @@ export function LogChart({ times, lines, slotSeconds, onSelect }: Props) {
 
 const CountTable = memo(function CountTable({ times, lines, slotSeconds }: TableProps) {
   const [open, setOpen] = useState(false);
+  useLanguage();
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>숫자로 보기</summary>
+      <summary>{t('chart.showTable')}</summary>
       {open && (
         <div>
           <table>
             <thead>
               <tr>
-                <th>시각부터 {slotSeconds}초</th>
+                <th>{t('chart.tableTime', { seconds: slotSeconds })}</th>
                 {lines.map(({ level }) => (
                   <th key={level}>{level}</th>
                 ))}

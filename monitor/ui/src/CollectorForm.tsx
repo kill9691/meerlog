@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
-import { type CollectorApp, type CollectorValues, LOGGED_OUT_PROBLEM } from './api';
+import { type CollectorApp, type CollectorValues, LOGGED_OUT_PROBLEM, type Problem } from './api';
 import {
   cleanValues,
   findAppNameProblem,
@@ -8,6 +8,8 @@ import {
   findServerUrlProblem,
   isThisPcUrl,
 } from './collectorRules';
+import { t, tOrEmpty } from './i18n';
+import type { MessageKey } from './messages/types';
 
 const MAX_APPS = 50;
 const MAX_NAME_LENGTH = 100;
@@ -15,11 +17,11 @@ const MAX_TEXT_LENGTH = 500;
 const CHARSETS = ['UTF-8', 'MS949'];
 const TIME_ZONES = ['UTC', ...Intl.supportedValuesOf('timeZone')];
 const EMPTY_APP: CollectorApp = { name: '', logDir: '' };
-const SAVE_PROBLEMS: Record<number, string> = {
-  400: '입력한 값이 올바르지 않아요. 다시 확인해 주세요.',
+const SAVE_PROBLEMS: Record<number, MessageKey> = {
+  400: 'problem.invalid',
   401: LOGGED_OUT_PROBLEM,
-  404: '이미 지워진 수집기예요.',
-  409: '같은 PC 이름이 이미 있어요. 다른 이름을 써 주세요.',
+  404: 'collectorForm.alreadyDeleted',
+  409: 'collectorForm.duplicateName',
 };
 
 type Props = {
@@ -41,7 +43,7 @@ export function newCollectorValues(): CollectorValues {
 export function CollectorForm({ initialValues, onSave, children }: Props) {
   const [values, setValues] = useState(initialValues);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<Problem>('');
 
   function change(changed: Partial<CollectorValues>) {
     setValues({ ...values, ...changed });
@@ -57,7 +59,7 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
     setSaving(true);
     try {
       await onSave(cleanValues(values));
-      setMessage('저장했어요. PC에 반영하려면 아래 설치 코드를 다시 실행해 주세요.');
+      setMessage('collectorForm.saved');
     } catch (error) {
       setMessage(describeSaveProblem(error));
     }
@@ -67,7 +69,7 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
   return (
     <form className="collector-form" onSubmit={save}>
       <TextField
-        label="PC 이름"
+        label={t('collectorForm.hostName')}
         variable="HOST_NAME"
         placeholder="PC1"
         maxLength={MAX_NAME_LENGTH}
@@ -76,7 +78,7 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
         onChange={(name) => change({ name })}
       />
       <TextField
-        label="모니터링 서버 주소"
+        label={t('collectorForm.serverUrl')}
         variable="SERVER_URL"
         placeholder="http://10.0.0.5:8081"
         maxLength={MAX_TEXT_LENGTH}
@@ -85,20 +87,18 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
         onChange={(serverUrl) => change({ serverUrl })}
       >
         {isThisPcUrl(values.serverUrl) && (
-          <p className="warning">
-            이 주소로는 다른 PC나 컨테이너에서 접속할 수 없어요. 모니터링 서버의 IP를 적어 주세요.
-          </p>
+          <p className="warning">{t('collectorForm.localhostWarning')}</p>
         )}
       </TextField>
       <SelectField
-        label="로그 인코딩"
+        label={t('collectorForm.charset')}
         variable="LOG_CHARSET"
         options={CHARSETS}
         value={values.logCharset}
         onChange={(logCharset) => change({ logCharset })}
       />
       <SelectField
-        label="시간대"
+        label={t('collectorForm.timeZone')}
         variable="TZ"
         options={TIME_ZONES}
         value={values.timeZone}
@@ -106,13 +106,13 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
       />
       <fieldset>
         <legend>
-          앱 <code>LOG_DIR</code>
+          {t('collectorForm.apps')} <code>LOG_DIR</code>
         </legend>
-        <p className="hint">앱마다 로그 폴더를 하나씩 적어 주세요. 폴더 안의 *.log를 수집해요.</p>
+        <p className="hint">{t('collectorForm.appsHint')}</p>
         {values.apps.map((app, index) => (
           <div className="app-row" key={index}>
             <TextField
-              label="앱 이름"
+              label={t('collectorForm.appName')}
               placeholder="order"
               maxLength={MAX_NAME_LENGTH}
               value={app.name}
@@ -120,7 +120,7 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
               onChange={(name) => changeApp(index, { name })}
             />
             <TextField
-              label="로그 폴더"
+              label={t('collectorForm.logDir')}
               placeholder="/var/log/order"
               maxLength={MAX_TEXT_LENGTH}
               value={app.logDir}
@@ -130,11 +130,11 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
             <button
               type="button"
               className="plain"
-              aria-label={`앱 ${index + 1} 삭제`}
+              aria-label={t('collectorForm.removeApp', { number: index + 1 })}
               disabled={values.apps.length === 1}
               onClick={() => change({ apps: values.apps.toSpliced(index, 1) })}
             >
-              삭제
+              {t('collectorForm.remove')}
             </button>
           </div>
         ))}
@@ -144,25 +144,25 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
           disabled={values.apps.length >= MAX_APPS}
           onClick={() => change({ apps: [...values.apps, EMPTY_APP] })}
         >
-          앱 추가
+          {t('collectorForm.addApp')}
         </button>
       </fieldset>
       <div className="actions">
         <button type="submit" disabled={saving}>
-          저장
+          {t('common.save')}
         </button>
         {children}
-        <span role="status">{message}</span>
+        <span role="status">{tOrEmpty(message)}</span>
       </div>
     </form>
   );
 }
 
-function describeSaveProblem(error: unknown) {
+function describeSaveProblem(error: unknown): MessageKey {
   if (error instanceof Error && Number(error.cause) in SAVE_PROBLEMS) {
     return SAVE_PROBLEMS[Number(error.cause)];
   }
-  return '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  return 'problem.saveFailed';
 }
 
 type FieldProps = {
@@ -175,7 +175,7 @@ type FieldProps = {
 type TextFieldProps = FieldProps & {
   placeholder: string;
   maxLength: number;
-  problem: string;
+  problem: Problem;
   children?: ReactNode;
 };
 
@@ -194,11 +194,11 @@ function TextField({ label, variable, problem, onChange, children, ...input }: T
         spellCheck={false}
         aria-invalid={showsProblem}
         aria-describedby={`${id}-problem`}
-        ref={(element) => element?.setCustomValidity(problem)}
+        ref={(element) => element?.setCustomValidity(tOrEmpty(problem))}
         onChange={(event) => onChange(event.target.value)}
       />
       <p className="problem" id={`${id}-problem`}>
-        {showsProblem && problem}
+        {showsProblem && tOrEmpty(problem)}
       </p>
       {children}
     </div>

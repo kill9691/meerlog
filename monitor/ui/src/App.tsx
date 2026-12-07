@@ -1,5 +1,8 @@
 import { Activity, useEffect, useState } from 'react';
 import { findProblem, logOut, type Session, SESSION_CHANGE, useApi } from './api';
+import { t, useLanguage } from './i18n';
+import { LanguageSelect } from './LanguageSelect';
+import type { MessageKey } from './messages/types';
 import { CollectorPage } from './pages/CollectorPage';
 import { CollectorsPage } from './pages/CollectorsPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -11,15 +14,16 @@ import { SettingsPage } from './pages/SettingsPage';
 import { useRoute } from './route';
 import { Status } from './Status';
 
-const MENU = [
-  ['dashboard', '현황'],
-  ['issues', '이슈'],
-  ['logs', '로그'],
-  ['collectors', '수집기'],
-  ['settings', '설정'],
+const MENU: [string, MessageKey][] = [
+  ['dashboard', 'nav.dashboard'],
+  ['issues', 'nav.issues'],
+  ['logs', 'nav.logs'],
+  ['collectors', 'nav.collectors'],
+  ['settings', 'nav.settings'],
 ];
 
 export function App() {
+  useLanguage();
   const [session, setSession] = useState<Session>();
   const [opened, setOpened] = useState(false);
   let pagesMode: 'visible' | 'hidden' = 'hidden';
@@ -79,7 +83,7 @@ function Pages({ onLogOut }: { onLogOut: () => void }) {
   async function logOutAndClose() {
     const problem = await findProblem(logOut());
     if (problem) {
-      window.alert(problem);
+      window.alert(t(problem));
     } else {
       onLogOut();
     }
@@ -89,18 +93,21 @@ function Pages({ onLogOut }: { onLogOut: () => void }) {
     <>
       <header>
         <a className="brand" href="/">
-          모니터링
+          {t('app.name')}
         </a>
-        <nav aria-label="주 메뉴">
+        <nav aria-label={t('nav.label')}>
           {MENU.map(([name, label]) => (
             <a key={name} href={`/${name}`} aria-current={page === name && 'page'}>
-              {label}
+              {t(label)}
             </a>
           ))}
         </nav>
-        <button type="button" className="log-out" onClick={logOutAndClose}>
-          로그아웃
-        </button>
+        <div className="header-tools">
+          <LanguageSelect />
+          <button type="button" className="log-out" onClick={logOutAndClose}>
+            {t('auth.logOut')}
+          </button>
+        </div>
       </header>
       <main>
         <CurrentPage />

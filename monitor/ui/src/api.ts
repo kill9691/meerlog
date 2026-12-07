@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { MessageKey } from './messages/types';
 
 const REFRESH_MILLIS = 5000;
 const SESSION_URL = '/api/session';
@@ -18,6 +19,8 @@ export type Token = {
 };
 
 export type IssuedToken = Token & { token: string };
+
+export type Problem = MessageKey | '';
 
 export type Issue = {
   id: number;
@@ -149,13 +152,13 @@ async function send(method: string, url: string, body?: unknown) {
   return response;
 }
 
-export const LOGGED_OUT_PROBLEM = '로그인이 풀려서 처리하지 못했어요. 한 번 더 눌러 주세요.';
+export const LOGGED_OUT_PROBLEM: MessageKey = 'problem.loggedOut';
 
 export async function findProblem(
   action: Promise<unknown>,
-  problemsByStatus: Record<number, string> = {},
-) {
-  const problems: Record<number, string> = { 401: LOGGED_OUT_PROBLEM, ...problemsByStatus };
+  problemsByStatus: Record<number, Problem> = {},
+): Promise<Problem> {
+  const problems: Record<number, Problem> = { 401: LOGGED_OUT_PROBLEM, ...problemsByStatus };
   try {
     await action;
     return '';
@@ -163,7 +166,7 @@ export async function findProblem(
     if (error instanceof Error && Number(error.cause) in problems) {
       return problems[Number(error.cause)];
     }
-    return '서버가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    return 'problem.failed';
   }
 }
 

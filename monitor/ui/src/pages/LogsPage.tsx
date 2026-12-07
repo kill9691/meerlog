@@ -1,6 +1,8 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import { toDateTimeInput } from '../format';
+import { t } from '../i18n';
 import { LogResults } from '../LogResults';
+import type { MessageKey } from '../messages/types';
 import { logsLink, navigate, type Query, toSearch } from '../route';
 
 const DEFAULT_HOURS = '24';
@@ -8,13 +10,13 @@ const CUSTOM = 'custom';
 const MINUTE_MILLIS = 60 * 1000;
 const DAY_MILLIS = 24 * 60 * MINUTE_MILLIS;
 const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE'];
-const PERIODS = [
-  ['1', '최근 1시간'],
-  ['24', '최근 24시간'],
-  ['72', '최근 3일'],
-  ['168', '최근 7일'],
-  ['720', '최근 30일'],
-  [CUSTOM, '직접 선택'],
+const PERIODS: [string, MessageKey][] = [
+  ['1', 'logs.period.1'],
+  ['24', 'logs.period.24'],
+  ['72', 'logs.period.72'],
+  ['168', 'logs.period.168'],
+  ['720', 'logs.period.720'],
+  [CUSTOM, 'logs.period.custom'],
 ];
 
 function periodQuery({ hours, from, to }: Query): Query {
@@ -69,50 +71,55 @@ export function LogsPage({ query }: { query: Query }) {
 
   return (
     <>
-      <h1>로그</h1>
+      <h1>{t('nav.logs')}</h1>
       <form className="filters" onSubmit={search} key={toSearch(filters)}>
         <input
           type="search"
           name="keyword"
           defaultValue={keyword}
-          placeholder="로그 내용 검색"
-          aria-label="로그 내용 검색"
+          placeholder={t('logs.search')}
+          aria-label={t('logs.search')}
         />
-        <select name="level" defaultValue={level} onChange={submitForm} aria-label="로그 등급">
-          <option value="">모든 등급</option>
+        <select name="level" defaultValue={level} onChange={submitForm} aria-label={t('logs.level')}>
+          <option value="">{t('logs.allLevels')}</option>
           {LEVELS.map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>
-        <select name="hours" defaultValue={hours} onChange={submitForm} aria-label="기간">
+        <select name="hours" defaultValue={hours} onChange={submitForm} aria-label={t('logs.period')}>
           {PERIODS.map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {t(label)}
             </option>
           ))}
         </select>
         {hours === CUSTOM && (
           <span className="period">
-            <input type="datetime-local" name="from" defaultValue={from} aria-label="시작 시각" />
+            <input
+              type="datetime-local"
+              name="from"
+              defaultValue={from}
+              aria-label={t('logs.from')}
+            />
             ~
-            <input type="datetime-local" name="to" defaultValue={to} aria-label="끝 시각" />
+            <input type="datetime-local" name="to" defaultValue={to} aria-label={t('logs.to')} />
           </span>
         )}
-        <button type="submit">검색</button>
+        <button type="submit">{t('logs.submit')}</button>
         {app && (
           <a className="chip" href={logsLink({ ...filters, app: '' })}>
-            앱: {app} <span aria-label="조건 지우기">×</span>
+            {t('logs.appFilter', { app })} <span aria-label={t('logs.clearFilter')}>×</span>
           </a>
         )}
         {host && (
           <a className="chip" href={logsLink({ ...filters, host: '' })}>
-            PC: {host} <span aria-label="조건 지우기">×</span>
+            {t('logs.hostFilter', { host })} <span aria-label={t('logs.clearFilter')}>×</span>
           </a>
         )}
       </form>
       <LogResults url={url} key={url}>
-        {isReversed && '시작 시각이 끝 시각보다 늦어요.'}
-        {!isReversed && '조건에 맞는 로그가 없어요. 기간을 늘리거나 조건을 지워 보세요.'}
+        {isReversed && t('logs.reversed')}
+        {!isReversed && t('logs.empty')}
       </LogResults>
     </>
   );

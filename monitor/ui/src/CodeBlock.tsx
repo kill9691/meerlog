@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import type { Problem } from './api';
 import { copyText } from './clipboard';
+import { t, tOrEmpty } from './i18n';
 
 export function CodeBlock({ title, code }: { title: string; code: string }) {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<Problem>('');
 
   async function copy() {
     if (await copyText(code)) {
-      setMessage('복사했어요.');
+      setMessage('copy.done');
     } else {
-      setMessage('복사하지 못했어요. 코드를 직접 선택해 복사해 주세요.');
+      setMessage('copy.failed');
     }
   }
 
@@ -16,9 +18,9 @@ export function CodeBlock({ title, code }: { title: string; code: string }) {
     <div className="code-block">
       <div className="code-head">
         <h3>{title}</h3>
-        <span role="status">{message}</span>
-        <button type="button" aria-label={`${title} 복사`} onClick={copy}>
-          복사
+        <span role="status">{tOrEmpty(message)}</span>
+        <button type="button" aria-label={t('copy.label', { title })} onClick={copy}>
+          {t('copy.button')}
         </button>
       </div>
       <pre>{code}</pre>

@@ -3,6 +3,7 @@
 build/
 target/
 out/
+bin/
 *.class
 !gradle/wrapper/gradle-wrapper.jar
 

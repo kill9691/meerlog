@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { type LogCounts, useApi } from '../api';
-import { formatCount } from '../format';
+import { t } from '../i18n';
 import { IconButton } from '../IconButton';
 import { type Line, LogChart, sum } from '../LogChart';
 import { toSearch } from '../route';
@@ -85,7 +85,10 @@ function ChartSection({ title, data, app, onSelect, children }: SectionProps) {
         <h2>{title}</h2>
         {children}
         <span className="notice">
-          {formatCount(sum(lines.flatMap(({ counts }) => counts)))}건 · {data.slotSeconds}초 단위
+          {t('dashboard.summary', {
+            count: sum(lines.flatMap(({ counts }) => counts)),
+            seconds: data.slotSeconds,
+          })}
         </span>
       </div>
       <LogChart
@@ -125,7 +128,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <h1>현황</h1>
+      <h1>{t('nav.dashboard')}</h1>
       <Status failed={latest.failed} loading={!shown} empty={false}>
         {null}
       </Status>
@@ -133,36 +136,36 @@ export function DashboardPage() {
         <>
           <div className="zoom">
             <IconButton
-              label="확대"
+              label={t('dashboard.zoomIn')}
               path={ZOOM_IN_PATH}
               disabled={zoom.seconds <= MIN_SECONDS}
               onClick={() => setZoom(resize(zoom, 0.5))}
             />
             <IconButton
-              label="축소"
+              label={t('dashboard.zoomOut')}
               path={ZOOM_OUT_PATH}
               disabled={!isZoomed}
               onClick={() => setZoom(resize(zoom, 2))}
             />
             <IconButton
-              label="리셋"
+              label={t('dashboard.reset')}
               path={RESET_PATH}
               disabled={!isZoomed}
               onClick={() => setZoom({ seconds: MAX_SECONDS })}
             />
             <span className="notice">
-              {isFixed && '고른 구간을 보고 있어 새 로그는 표시하지 않아요.'}
-              {!isFixed && '그래프를 끌어서 구간을 고르면 확대돼요.'}
+              {isFixed && t('dashboard.fixed')}
+              {!isFixed && t('dashboard.dragHint')}
             </span>
           </div>
           <ChartSection
-            title="전체 로그"
+            title={t('dashboard.allLogs')}
             data={shown}
             onSelect={(from, to) => select(shown, from, to)}
           />
           {app && (
             <ChartSection
-              title="앱별 로그"
+              title={t('dashboard.logsByApp')}
               data={shown}
               app={app}
               onSelect={(from, to) => select(shown, from, to)}
@@ -170,7 +173,7 @@ export function DashboardPage() {
               <select
                 value={app}
                 onChange={(event) => setSelected(event.target.value)}
-                aria-label="앱 선택"
+                aria-label={t('dashboard.selectApp')}
               >
                 {apps.map((name) => (
                   <option key={name}>{name}</option>

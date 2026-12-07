@@ -7,6 +7,7 @@ import {
   useApi,
 } from '../api';
 import { CollectorForm, newCollectorValues } from '../CollectorForm';
+import { t, tOrEmpty } from '../i18n';
 import { InstallGuide } from '../InstallGuide';
 import { navigate } from '../route';
 import { Status } from '../Status';
@@ -19,7 +20,7 @@ export function CollectorPage({ id }: { id: string }) {
   return (
     <>
       <p className="back">
-        <a href="/collectors">← 수집기 목록</a>
+        <a href="/collectors">{t('collectors.back')}</a>
       </p>
       {id === NEW_ID && <NewCollector />}
       {id !== NEW_ID && <SavedCollector id={id} />}
@@ -35,8 +36,8 @@ function NewCollector() {
 
   return (
     <>
-      <h1>수집기 추가</h1>
-      <p className="hint">저장하면 앱이 있는 PC에 붙여 넣을 설치 코드를 보여줘요.</p>
+      <h1>{t('collectors.add')}</h1>
+      <p className="hint">{t('collectors.addHint')}</p>
       <CollectorForm initialValues={newCollectorValues()} onSave={create} />
     </>
   );
@@ -53,7 +54,7 @@ function SavedCollector({ id }: { id: string }) {
     setLoaded(true);
   }
   if (status === NOT_FOUND) {
-    return <p className="notice">없는 수집기예요.</p>;
+    return <p className="notice">{t('collectors.notFound')}</p>;
   }
   return (
     <>
@@ -79,9 +80,9 @@ function CollectorEditor({ collector }: { collector: CollectorDetail }) {
       <h1>{saved.name}</h1>
       <CollectorForm initialValues={collector} onSave={update}>
         <button type="button" className="plain danger" onClick={() => confirmAndDelete(saved)}>
-          수집기 삭제
+          {t('collectors.delete')}
         </button>
-        <span role="alert">{problem}</span>
+        <span role="alert">{tOrEmpty(problem)}</span>
       </CollectorForm>
       <InstallGuide collector={saved} />
     </>

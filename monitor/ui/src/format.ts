@@ -1,40 +1,68 @@
-const dateTime = new Intl.DateTimeFormat('ko-KR', {
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-});
-const clock = new Intl.DateTimeFormat('ko-KR', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hour12: false,
-});
-const fullDateTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'medium' });
-const relative = new Intl.RelativeTimeFormat('ko-KR', { numeric: 'auto' });
+import { getLanguage, t } from './i18n';
+
+type Formatters = {
+  dateTime: Intl.DateTimeFormat;
+  clock: Intl.DateTimeFormat;
+  fullDateTime: Intl.DateTimeFormat;
+  relative: Intl.RelativeTimeFormat;
+  number: Intl.NumberFormat;
+};
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+const formattersByLanguage = new Map<string, Formatters>();
+
+function createFormatters(language: string): Formatters {
+  return {
+    dateTime: new Intl.DateTimeFormat(language, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }),
+    clock: new Intl.DateTimeFormat(language, {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }),
+    fullDateTime: new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'medium' }),
+    relative: new Intl.RelativeTimeFormat(language, { numeric: 'auto' }),
+    number: new Intl.NumberFormat(language),
+  };
+}
+
+function formatters() {
+  const language = getLanguage();
+  const cached = formattersByLanguage.get(language);
+  if (cached) {
+    return cached;
+  }
+  const created = createFormatters(language);
+  formattersByLanguage.set(language, created);
+  return created;
+}
 
 export function formatTime(iso: string) {
-  return dateTime.format(new Date(iso));
+  return formatters().dateTime.format(new Date(iso));
 }
 
 export function formatClock(iso: string) {
-  return clock.format(new Date(iso));
+  return formatters().clock.format(new Date(iso));
 }
 
 export function formatFullTime(iso: string) {
-  return fullDateTime.format(new Date(iso));
+  return formatters().fullDateTime.format(new Date(iso));
 }
 
 export function formatAgo(iso: string) {
+  const { relative } = formatters();
   const seconds = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
   if (seconds < MINUTE) {
-    return '방금 전';
+    return t('time.justNow');
   }
   if (seconds < HOUR) {
     return relative.format(-Math.floor(seconds / MINUTE), 'minute');
@@ -46,7 +74,7 @@ export function formatAgo(iso: string) {
 }
 
 export function formatCount(count: number) {
-  return count.toLocaleString('ko-KR');
+  return formatters().number.format(count);
 }
 
 export function toDateTimeInput(millis: number) {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { type Collector, useApi } from '../api';
+import { t, tOrEmpty } from '../i18n';
 import { IconButton, TRASH_PATH } from '../IconButton';
 import { Status } from '../Status';
 import { useCollectorDeletion } from '../useCollectorDeletion';
@@ -14,17 +15,17 @@ export function CollectorsPage() {
   return (
     <>
       <div className="page-head">
-        <h1>수집기</h1>
+        <h1>{t('nav.collectors')}</h1>
         <a className="button" href="/collectors/new">
-          수집기 추가
+          {t('collectors.add')}
         </a>
       </div>
       <Status failed={failed} loading={!collectors} empty={collectors?.length === 0}>
-        아직 수집기가 없어요. 앱이 있는 PC마다 하나씩 추가하고 설치해 주세요.
+        {t('collectors.empty')}
       </Status>
       {problem && (
         <p className="notice error" role="alert">
-          {problem}
+          {tOrEmpty(problem)}
         </p>
       )}
       {collectors && collectors.length > 0 && (
@@ -36,7 +37,7 @@ export function CollectorsPage() {
                 <span>{collector.apps.map((app) => app.name).join(', ')}</span>
               </a>
               <IconButton
-                label={`${collector.name} 삭제`}
+                label={t('common.deleteNamed', { name: collector.name })}
                 path={TRASH_PATH}
                 onClick={() => confirmAndDelete(collector)}
               />

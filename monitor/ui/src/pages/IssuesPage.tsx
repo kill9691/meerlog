@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { hideIssue, type Issue, useApi } from '../api';
+import { hideIssue, type Issue, type Problem, useApi } from '../api';
 import { formatAgo, formatCount, formatFullTime } from '../format';
+import { t, tNodes, tOrEmpty } from '../i18n';
 import { IconButton, TRASH_PATH } from '../IconButton';
 import { Status } from '../Status';
 
@@ -10,7 +11,7 @@ const NOT_FOUND = 404;
 export function IssuesPage() {
   const { data, failed } = useApi<Issue[]>(`/api/issues?limit=${LIMIT}`);
   const [hiddenIssues, setHiddenIssues] = useState<Record<number, Issue>>({});
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState<Problem>('');
   const issues = data?.filter((issue) => !isUnchanged(issue, hiddenIssues[issue.id]));
 
   async function hide(issue: Issue) {
@@ -19,7 +20,7 @@ export function IssuesPage() {
       await hideIssue(issue.id);
     } catch (error) {
       if (!(error instanceof Error) || error.cause !== NOT_FOUND) {
-        setProblem('숨기지 못했어요. 잠시 후 다시 시도해 주세요.');
+        setProblem('issues.hideFailed');
         return;
       }
     }
@@ -28,13 +29,13 @@ export function IssuesPage() {
 
   return (
     <>
-      <h1>이슈</h1>
+      <h1>{t('nav.issues')}</h1>
       <Status failed={failed} loading={!issues} empty={issues?.length === 0}>
-        보여줄 이슈가 없어요. 수집기가 보낸 에러 로그가 여기에 묶여서 나타나요.
+        {t('issues.empty')}
       </Status>
       {problem && (
         <p className="notice error" role="alert">
-          {problem}
+          {tOrEmpty(problem)}
         </p>
       )}
       {issues && issues.length > 0 && (
@@ -43,7 +44,11 @@ export function IssuesPage() {
             <li key={issue.id}>
               <a href={`/issues/${issue.id}`}>
                 <span className="count">
-                  <strong>{formatCount(issue.eventCount)}</strong>번
+                  {tNodes(
+                    'issue.eventCount',
+                    { count: <strong>{formatCount(issue.eventCount)}</strong> },
+                    issue.eventCount,
+                  )}
                 </span>
                 <span className="issue-title">
                   <strong>{issue.title}</strong>
@@ -57,7 +62,7 @@ export function IssuesPage() {
                 </time>
               </a>
               <IconButton
-                label={`${issue.title} 숨기기`}
+                label={t('issues.hide', { title: issue.title })}
                 path={TRASH_PATH}
                 onClick={() => hide(issue)}
               />
@@ -65,7 +70,9 @@ export function IssuesPage() {
           ))}
         </ul>
       )}
-      {data?.length === LIMIT && <p className="notice">최근 이슈 {LIMIT}개만 보여요.</p>}
+      {data?.length === LIMIT && (
+        <p className="notice">{t('issues.limited', { count: LIMIT })}</p>
+      )}
     </>
   );
 }

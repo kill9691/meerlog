@@ -74,9 +74,21 @@ nav {
   gap: 20px;
 }
 
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.language {
+  min-height: 32px;
+  padding: 0 6px;
+  font-size: 0.875rem;
+}
+
 .log-out {
   min-height: 32px;
-  margin-left: auto;
   padding: 0 8px;
   background: none;
   border: 0;
@@ -91,6 +103,13 @@ nav {
 .login {
   max-width: 400px;
   padding-top: 64px;
+}
+
+.login-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .account-form {
@@ -887,7 +906,8 @@ fieldset .hint {
   nav {
     order: 1;
     width: 100%;
-    gap: 20px;
+    gap: 16px;
+    overflow-x: auto;
     white-space: nowrap;
   }
 

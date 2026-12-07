@@ -1,5 +1,6 @@
 import type { Log } from './api';
 import { formatFullTime, formatTime } from './format';
+import { t } from './i18n';
 import { logsLink } from './route';
 
 type Props = { logs: Log[]; showIssueLink: boolean };
@@ -25,10 +26,12 @@ export function LogList({ logs, showIssueLink }: Props) {
               <pre>{log.message}</pre>
               <p className="log-links">
                 {showIssueLink && log.issueId !== null && (
-                  <a href={`/issues/${log.issueId}`}>이 에러의 이슈 보기</a>
+                  <a href={`/issues/${log.issueId}`}>{t('log.issueLink')}</a>
                 )}
-                <a href={logsLink({ app: log.app })}>{log.app} 로그만 보기</a>
-                <a href={logsLink({ host: log.host })}>{log.host} 로그만 보기</a>
+                <a href={logsLink({ app: log.app })}>{t('log.onlyApp', { app: log.app })}</a>
+                <a href={logsLink({ host: log.host })}>
+                  {t('log.onlyHost', { host: log.host })}
+                </a>
               </p>
             </div>
           </details>

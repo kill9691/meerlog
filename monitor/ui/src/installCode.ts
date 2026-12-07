@@ -1,4 +1,6 @@
 import type { CollectorApp, CollectorValues } from './api';
+import { t } from './i18n';
+import type { MessageKey } from './messages/types';
 
 export type InstallValues = CollectorValues & { token: string };
 
@@ -6,7 +8,7 @@ export type InstallStep = { title: string; code: string };
 
 export type InstallMethod = {
   name: string;
-  note: string;
+  note: MessageKey;
   findProblem: (apps: CollectorApp[]) => string;
   createSteps: (collector: InstallValues) => InstallStep[];
 };
@@ -14,38 +16,31 @@ export type InstallMethod = {
 export const INSTALL_METHODS: InstallMethod[] = [
   {
     name: 'Docker Compose',
-    note: '앱이 있는 PC에서 실행해 주세요. Windows에서는 PowerShell을 써 주세요.',
+    note: 'install.note.docker',
     findProblem: findMixedPaths,
     createSteps: createComposeSteps,
   },
   {
     name: 'Docker',
-    note: '앱이 있는 PC에서 실행해 주세요. Windows에서는 PowerShell을 써 주세요.',
+    note: 'install.note.docker',
     findProblem: findMixedPaths,
     createSteps: createDockerSteps,
   },
   {
     name: 'Kubernetes',
-    note:
-      '로그 폴더는 파드가 아니라 노드의 경로예요. PC 이름은 노드 이름으로 정해져요. ' +
-      '없는 폴더는 root 소유로 만들어지니, 앱이 root로 실행되지 않으면 미리 만들어 두세요. ' +
-      '사내 레지스트리를 쓰면 이미지를 올리고 image만 바꿔 주세요.',
+    note: 'install.note.kubernetes',
     findProblem: findWindowsPath,
     createSteps: createKubernetesSteps,
   },
   {
     name: 'Linux',
-    note:
-      'Docker 없이 설치해요. systemd를 쓰는 64비트(x64) Linux에서 root로 붙여 넣어 주세요. ' +
-      '수집기 로그는 journalctl -u monitor-collector로 볼 수 있어요.',
+    note: 'install.note.linux',
     findProblem: findWindowsPath,
     createSteps: createLinuxSteps,
   },
   {
     name: 'Windows',
-    note:
-      'Docker 없이 설치해요. 64비트 Windows에서 관리자 Windows PowerShell에 붙여 넣어 주세요. ' +
-      '수집기 로그는 C:\\monitor-collector\\collector.log에 남아요.',
+    note: 'install.note.windows',
     findProblem: findLinuxPath,
     createSteps: createWindowsSteps,
   },
@@ -58,7 +53,7 @@ function isWindowsPath({ logDir }: CollectorApp) {
 function findWindowsPath(apps: CollectorApp[]) {
   const app = apps.find(isWindowsPath);
   if (app) {
-    return `${app.name}의 로그 폴더(${app.logDir})가 Windows 경로라서 이 방법으로 설치할 수 없어요.`;
+    return t('install.problem.windowsPath', { app: app.name, path: app.logDir });
   }
   return '';
 }
@@ -66,14 +61,14 @@ function findWindowsPath(apps: CollectorApp[]) {
 function findLinuxPath(apps: CollectorApp[]) {
   const app = apps.find((candidate) => !isWindowsPath(candidate));
   if (app) {
-    return `${app.name}의 로그 폴더(${app.logDir})가 Linux 경로라서 이 방법으로 설치할 수 없어요.`;
+    return t('install.problem.linuxPath', { app: app.name, path: app.logDir });
   }
   return '';
 }
 
 function findMixedPaths(apps: CollectorApp[]) {
   if (findWindowsPath(apps) && findLinuxPath(apps)) {
-    return '로그 폴더에 Windows 경로와 Linux 경로가 섞여 있어요. 한 PC의 경로만 적어 주세요.';
+    return t('install.problem.mixed');
   }
   return '';
 }
@@ -84,7 +79,7 @@ function createImageStep({ serverUrl, apps }: CollectorValues): InstallStep {
     curl = 'curl.exe';
   }
   return {
-    title: '이미지 받기',
+    title: t('install.step.getImage'),
     code: `${curl} -fO "${serverUrl}/downloads/collector.tar.gz"
 docker load -i collector.tar.gz`,
   };
@@ -113,8 +108,8 @@ services:
 ${volumes.join('\n')}`;
   return [
     createImageStep(collector),
-    { title: 'docker-compose.yml 파일로 저장', code: file },
-    { title: '실행', code: 'docker compose up -d' },
+    { title: t('install.step.saveCompose'), code: file },
+    { title: t('install.step.run'), code: 'docker compose up -d' },
   ];
 }
 
@@ -133,8 +128,8 @@ function createDockerSteps(collector: InstallValues): InstallStep[] {
   ];
   return [
     createImageStep(collector),
-    { title: '다시 설치할 때만: 기존 수집기 지우기', code: 'docker rm -f monitor-collector' },
-    { title: '실행', code: run.join(' ') },
+    { title: t('install.step.removeOld'), code: 'docker rm -f monitor-collector' },
+    { title: t('install.step.run'), code: run.join(' ') },
   ];
 }
 
@@ -196,13 +191,13 @@ ${mounts.join('\n')}
 ${volumes.join('\n')}`;
   return [
     {
-      title: '모든 노드에 이미지 넣기',
+      title: t('install.step.loadImageOnNodes'),
       code: `curl -fO "${collector.serverUrl}/downloads/collector.tar.gz"
 gunzip -c collector.tar.gz | sudo ctr -n k8s.io images import -`,
     },
-    { title: 'monitor-collector.yaml 파일로 저장', code: file },
+    { title: t('install.step.saveKubernetes'), code: file },
     {
-      title: '실행',
+      title: t('install.step.run'),
       code: `kubectl apply -f monitor-collector.yaml
 kubectl rollout restart daemonset/monitor-collector`,
     },
@@ -254,7 +249,7 @@ systemctl daemon-reload
 systemctl enable --now monitor-collector
 systemctl --no-pager status monitor-collector
 )`;
-  return [{ title: 'root로 실행', code }];
+  return [{ title: t('install.step.runAsRoot'), code }];
 }
 
 function createWindowsSteps(collector: InstallValues): InstallStep[] {
@@ -277,13 +272,18 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
     '--logging.file.name=C:\\monitor-collector\\collector.log',
     '--spring.config.additional-location=file:C:/monitor-collector/collector.properties',
   ];
+  const needAdmin = quoteForPowerShell(t('install.script.needAdmin'));
+  const noLogDir = quoteForPowerShell(t('install.script.noLogDir', { path: '{0}' }));
+  const notAdminFolder = quoteForPowerShell(t('install.script.notAdminFolder', { path: '{0}' }));
+  const unknownFiles = quoteForPowerShell(t('install.script.unknownFiles', { files: '{0}' }));
+  const done = quoteForPowerShell(t('install.script.done'));
   const code = String.raw`& {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'
   $user = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-  if (-not $user.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw '관리자 Windows PowerShell에서 실행해 주세요.' }
+  if (-not $user.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw ${needAdmin} }
   foreach ($logDir in @(${logDirs.join(', ')})) {
-    if (-not (Test-Path -LiteralPath $logDir -PathType Container)) { throw "로그 폴더가 없어요: $logDir" }
+    if (-not (Test-Path -LiteralPath $logDir -PathType Container)) { throw (${noLogDir} -f $logDir) }
   }
   function Move-Folder($from, $to) {
     for ($try = 1; $true; $try++) {
@@ -302,10 +302,10 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
   if (Test-Path $root) {
     $owner = (Get-Acl $root).GetOwner([Security.Principal.SecurityIdentifier]).Value
     $isLink = (Get-Item $root -Force).Attributes -band [IO.FileAttributes]::ReparsePoint
-    if ($isLink -or $owner -notin 'S-1-5-32-544', 'S-1-5-18') { throw "$root 폴더를 관리자가 만들지 않았어요. 폴더 이름을 바꾼 뒤 다시 실행해 주세요." }
+    if ($isLink -or $owner -notin 'S-1-5-32-544', 'S-1-5-18') { throw (${notAdminFolder} -f $root) }
     $unknown = @(Get-ChildItem $root -Force | Where-Object { $_.Name -notmatch '^(jre|logs|collector\.jar|collector\.properties|collector\.log.*)$' -or $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
     $unknown += @(Get-ChildItem "$root\logs" -Force -Attributes !ReparsePoint -ErrorAction SilentlyContinue)
-    if ($unknown) { throw "수집기가 만들지 않은 파일이 있어요. 다른 곳으로 옮긴 뒤 다시 실행해 주세요: $($unknown.FullName -join ', ')" }
+    if ($unknown) { throw (${unknownFiles} -f ($unknown.FullName -join ', ')) }
   }
   $new = "$root-$([Guid]::NewGuid())"
   $old = "$new-old"
@@ -336,12 +336,16 @@ ${links.join('\n')}
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
     Register-ScheduledTask -TaskName 'monitor-collector' -Action $action -Trigger $atStartup, $everyMinute -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
     Start-ScheduledTask -TaskName 'monitor-collector' -ErrorAction Stop
-    Write-Host '수집기를 설치하고 시작했어요.'
+    Write-Host ${done}
   } finally {
     if ((Test-Path $old) -and -not (Test-Path $root)) { Move-Folder $old $root }
     Get-ScheduledTask -TaskName 'monitor-collector' -ErrorAction SilentlyContinue | Enable-ScheduledTask | Out-Null
     foreach ($folder in $new, $old) { if (Test-Path $folder) { Remove-Folder $folder } }
   }
 }`;
-  return [{ title: '관리자 Windows PowerShell에서 실행', code }];
+  return [{ title: t('install.step.runAsAdmin'), code }];
+}
+
+function quoteForPowerShell(text: string) {
+  return `'${text.replace(/['\u2018-\u201B]/g, '$&$&')}'`;
 }

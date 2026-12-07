@@ -1,7 +1,16 @@
 import { type FormEvent, useState } from 'react';
-import { createToken, deleteToken, findProblem, type IssuedToken, type Token, useApi } from './api';
+import {
+  createToken,
+  deleteToken,
+  findProblem,
+  type IssuedToken,
+  type Problem,
+  type Token,
+  useApi,
+} from './api';
 import { CodeBlock } from './CodeBlock';
 import { formatAgo, formatFullTime } from './format';
+import { t, tOrEmpty } from './i18n';
 import { IconButton, TRASH_PATH } from './IconButton';
 import { Status } from './Status';
 
@@ -10,11 +19,11 @@ const MAX_NAME_LENGTH = 100;
 export function Tokens() {
   const { data, failed } = useApi<Token[]>('/api/tokens');
   const [deletedIds, setDeletedIds] = useState<number[]>([]);
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState<Problem>('');
   const tokens = data?.filter((token) => !deletedIds.includes(token.id));
 
   async function confirmAndDelete({ id, name }: Token) {
-    if (!window.confirm(`${name} 토큰을 지울까요? 이 토큰으로는 더 이상 조회할 수 없어요.`)) {
+    if (!window.confirm(t('tokens.deleteQuestion', { name }))) {
       return;
     }
     const deleteProblem = await findProblem(deleteToken(id), { 404: '' });
@@ -26,14 +35,14 @@ export function Tokens() {
 
   return (
     <section>
-      <h2>접속 토큰</h2>
-      <p className="hint">AI 도구나 다른 프로그램이 로그와 이슈를 읽을 때 써요.</p>
+      <h2>{t('tokens.title')}</h2>
+      <p className="hint">{t('tokens.hint')}</p>
       <Status failed={failed} loading={!tokens} empty={tokens?.length === 0}>
-        아직 토큰이 없어요.
+        {t('tokens.empty')}
       </Status>
       {problem && (
         <p className="notice error" role="alert">
-          {problem}
+          {tOrEmpty(problem)}
         </p>
       )}
       {tokens && tokens.length > 0 && (
@@ -43,11 +52,14 @@ export function Tokens() {
               <div>
                 <strong>{token.name}</strong>
                 <span>
-                  만든 때 {formatFullTime(token.createdAt)} · 마지막 사용 {describeLastUse(token)}
+                  {t('tokens.details', {
+                    created: formatFullTime(token.createdAt),
+                    lastUsed: describeLastUse(token),
+                  })}
                 </span>
               </div>
               <IconButton
-                label={`${token.name} 삭제`}
+                label={t('common.deleteNamed', { name: token.name })}
                 path={TRASH_PATH}
                 onClick={() => confirmAndDelete(token)}
               />
@@ -62,7 +74,7 @@ export function Tokens() {
 
 function ReadTokenForm() {
   const [issued, setIssued] = useState<IssuedToken>();
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState<Problem>('');
   const [sending, setSending] = useState(false);
 
   async function issue(event: FormEvent<HTMLFormElement>) {
@@ -74,7 +86,7 @@ function ReadTokenForm() {
       setIssued(token);
       form.reset();
     });
-    setProblem(await findProblem(request, { 400: '쓸 수 없는 이름이에요.' }));
+    setProblem(await findProblem(request, { 400: 'tokens.invalidName' }));
     setSending(false);
   }
 
@@ -83,28 +95,32 @@ function ReadTokenForm() {
       <form className="actions token-form" onSubmit={issue}>
         <input
           name="name"
-          aria-label="조회용 토큰 이름"
-          placeholder="토큰 이름"
+          aria-label={t('tokens.nameLabel')}
+          placeholder={t('tokens.namePlaceholder')}
           maxLength={MAX_NAME_LENGTH}
           pattern=".*\S.*"
-          title="이름을 입력해 주세요."
+          title={t('common.nameRequired')}
           autoComplete="off"
           required
         />
         <button type="submit" disabled={sending}>
-          조회용 토큰 발급
+          {t('tokens.issue')}
         </button>
-        <span role="alert">{problem}</span>
+        <span role="alert">{tOrEmpty(problem)}</span>
       </form>
       {issued && (
         <>
-          <CodeBlock key={issued.id} title={`${issued.name} 토큰`} code={issued.token} />
+          <CodeBlock
+            key={issued.id}
+            title={t('tokens.issuedTitle', { name: issued.name })}
+            code={issued.token}
+          />
           <CodeBlock
             key={`connect-${issued.id}`}
-            title="Claude Code에 연결"
+            title={t('tokens.connectClaude')}
             code={createConnectCommand(issued.token)}
           />
-          <p className="caution">지금만 볼 수 있어요. 다시 볼 수 없으니 복사해 두세요.</p>
+          <p className="caution">{t('tokens.showOnce')}</p>
         </>
       )}
     </>
@@ -120,5 +136,5 @@ function describeLastUse({ lastUsedAt }: Token) {
   if (lastUsedAt) {
     return formatAgo(lastUsedAt);
   }
-  return '없음';
+  return t('tokens.neverUsed');
 }

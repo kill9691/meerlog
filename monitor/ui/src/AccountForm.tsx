@@ -1,5 +1,7 @@
 import { type FormEvent, type HTMLInputAutoCompleteAttribute, useId, useState } from 'react';
-import { findProblem } from './api';
+import { findProblem, type Problem } from './api';
+import { t, tOrEmpty } from './i18n';
+import type { MessageKey } from './messages/types';
 
 const MAX_USERNAME_LENGTH = 50;
 const MIN_PASSWORD_BYTES = 8;
@@ -9,17 +11,21 @@ type Values = Record<string, string>;
 
 type Props = {
   fields: FieldProps[];
-  submitLabel: string;
-  successMessage?: string;
-  problems: Record<number, string>;
+  submitLabel: MessageKey;
+  successMessage?: Problem;
+  problems: Record<number, Problem>;
   onSubmit: (values: Values) => Promise<void>;
 };
 
-type FieldProps = { name: string; label: string; autoComplete: HTMLInputAutoCompleteAttribute };
+export type FieldProps = {
+  name: string;
+  label: MessageKey;
+  autoComplete: HTMLInputAutoCompleteAttribute;
+};
 
 export const USERNAME_FIELD: FieldProps = {
   name: 'username',
-  label: '아이디',
+  label: 'account.username',
   autoComplete: 'username',
 };
 
@@ -30,7 +36,7 @@ export function AccountForm({
   problems,
   onSubmit,
 }: Props) {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<Problem>('');
   const [sending, setSending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -59,9 +65,9 @@ export function AccountForm({
       ))}
       <div className="actions">
         <button type="submit" disabled={sending}>
-          {submitLabel}
+          {t(submitLabel)}
         </button>
-        <span role="status">{message}</span>
+        <span role="status">{tOrEmpty(message)}</span>
       </div>
     </form>
   );
@@ -72,7 +78,7 @@ function Field({ name, label, autoComplete }: FieldProps) {
   const isUsername = name === USERNAME_FIELD.name;
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{t(label)}</label>
       {isUsername && (
         <input
           id={id}
@@ -97,19 +103,19 @@ function readValues(form: HTMLFormElement): Values {
   );
 }
 
-function findNewPasswordProblem({ newPassword, confirmation }: Values) {
+function findNewPasswordProblem({ newPassword, confirmation }: Values): Problem {
   if (newPassword === undefined) {
     return '';
   }
   const bytes = new TextEncoder().encode(newPassword).length;
   if (bytes < MIN_PASSWORD_BYTES) {
-    return '비밀번호는 8자 이상으로 정해 주세요.';
+    return 'account.passwordTooShort';
   }
   if (bytes > MAX_PASSWORD_BYTES) {
-    return '비밀번호가 너무 길어요. 영문은 72자, 한글은 24자까지 쓸 수 있어요.';
+    return 'account.passwordTooLong';
   }
   if (newPassword !== confirmation) {
-    return '비밀번호 확인이 달라요.';
+    return 'account.passwordMismatch';
   }
   return '';
 }
