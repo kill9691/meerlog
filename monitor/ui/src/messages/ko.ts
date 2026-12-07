@@ -4,7 +4,7 @@ export const ko: Translation = {
   'language.name': '한국어',
   'language.label': '언어',
 
-  'app.name': '모니터링',
+  'app.name': 'Meerlog',
   'nav.label': '주 메뉴',
   'nav.dashboard': '현황',
   'nav.issues': '이슈',
@@ -116,9 +116,9 @@ export const ko: Translation = {
   'collectors.deleteFailed': '지우지 못했어요. 잠시 후 다시 시도해 주세요.',
 
   'collectorForm.hostName': 'PC 이름',
-  'collectorForm.serverUrl': '모니터링 서버 주소',
+  'collectorForm.serverUrl': 'Meerlog 서버 주소',
   'collectorForm.localhostWarning':
-    '이 주소로는 다른 PC나 컨테이너에서 접속할 수 없어요. 모니터링 서버의 IP를 적어 주세요.',
+    '이 주소로는 다른 PC나 컨테이너에서 접속할 수 없어요. Meerlog 서버의 IP를 적어 주세요.',
   'collectorForm.charset': '로그 인코딩',
   'collectorForm.timeZone': '시간대',
   'collectorForm.apps': '앱',
@@ -152,9 +152,9 @@ export const ko: Translation = {
   'install.note.kubernetes':
     '로그 폴더는 파드가 아니라 노드의 경로예요. PC 이름은 노드 이름으로 정해져요. 없는 폴더는 root 소유로 만들어지니, 앱이 root로 실행되지 않으면 미리 만들어 두세요. 사내 레지스트리를 쓰면 이미지를 올리고 image만 바꿔 주세요.',
   'install.note.linux':
-    'Docker 없이 설치해요. systemd를 쓰는 64비트(x64) Linux에서 root로 붙여 넣어 주세요. 수집기 로그는 journalctl -u monitor-collector로 볼 수 있어요.',
+    'Docker 없이 설치해요. systemd를 쓰는 64비트(x64) Linux에서 root로 붙여 넣어 주세요. 수집기 로그는 journalctl -u meerlog-collector로 볼 수 있어요.',
   'install.note.windows':
-    'Docker 없이 설치해요. 64비트 Windows에서 관리자 Windows PowerShell에 붙여 넣어 주세요. 수집기 로그는 C:\\monitor-collector\\collector.log에 남아요.',
+    'Docker 없이 설치해요. 64비트 Windows에서 관리자 Windows PowerShell에 붙여 넣어 주세요. 수집기 로그는 C:\\meerlog-collector\\collector.log에 남아요.',
   'install.problem.windowsPath':
     '{app}의 로그 폴더({path})가 Windows 경로라서 이 방법으로 설치할 수 없어요.',
   'install.problem.linuxPath': '{app}의 로그 폴더({path})가 Linux 경로라서 이 방법으로 설치할 수 없어요.',
@@ -165,7 +165,7 @@ export const ko: Translation = {
   'install.step.run': '실행',
   'install.step.removeOld': '다시 설치할 때만: 기존 수집기 지우기',
   'install.step.loadImageOnNodes': '모든 노드에 이미지 넣기',
-  'install.step.saveKubernetes': 'monitor-collector.yaml 파일로 저장',
+  'install.step.saveKubernetes': 'meerlog-collector.yaml 파일로 저장',
   'install.step.runAsRoot': 'root로 실행',
   'install.step.runAsAdmin': '관리자 Windows PowerShell에서 실행',
   'install.script.needAdmin': '관리자 Windows PowerShell에서 실행해 주세요.',

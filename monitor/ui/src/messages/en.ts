@@ -4,7 +4,7 @@ export const en = {
   'language.name': 'English',
   'language.label': 'Language',
 
-  'app.name': 'Monitoring',
+  'app.name': 'Meerlog',
   'nav.label': 'Main menu',
   'nav.dashboard': 'Overview',
   'nav.issues': 'Issues',
@@ -120,9 +120,9 @@ export const en = {
   'collectors.deleteFailed': 'Couldn’t delete. Please try again in a moment.',
 
   'collectorForm.hostName': 'Machine name',
-  'collectorForm.serverUrl': 'Monitoring server URL',
+  'collectorForm.serverUrl': 'Meerlog server URL',
   'collectorForm.localhostWarning':
-    'Other machines and containers can’t reach this address. Use the monitoring server’s IP address.',
+    'Other machines and containers can’t reach this address. Use the Meerlog server’s IP address.',
   'collectorForm.charset': 'Log encoding',
   'collectorForm.timeZone': 'Time zone',
   'collectorForm.apps': 'Apps',
@@ -156,9 +156,9 @@ export const en = {
   'install.note.kubernetes':
     'Log folders are paths on the node, not in the pod. Each node’s name is used as the machine name. Missing folders are created owned by root, so create them first if your app doesn’t run as root. If you use a private registry, push the image there and change only the image line.',
   'install.note.linux':
-    'Installs without Docker. Paste this as root on 64-bit (x64) Linux with systemd. View the collector’s own logs with journalctl -u monitor-collector.',
+    'Installs without Docker. Paste this as root on 64-bit (x64) Linux with systemd. View the collector’s own logs with journalctl -u meerlog-collector.',
   'install.note.windows':
-    'Installs without Docker. Paste this into Windows PowerShell running as administrator on 64-bit Windows. The collector’s own logs are written to C:\\monitor-collector\\collector.log.',
+    'Installs without Docker. Paste this into Windows PowerShell running as administrator on 64-bit Windows. The collector’s own logs are written to C:\\meerlog-collector\\collector.log.',
   'install.problem.windowsPath':
     'The log folder for {app} ({path}) is a Windows path, so this method can’t be used.',
   'install.problem.linuxPath':
@@ -170,7 +170,7 @@ export const en = {
   'install.step.run': 'Run',
   'install.step.removeOld': 'Only when reinstalling: remove the old collector',
   'install.step.loadImageOnNodes': 'Load the image on every node',
-  'install.step.saveKubernetes': 'Save as monitor-collector.yaml',
+  'install.step.saveKubernetes': 'Save as meerlog-collector.yaml',
   'install.step.runAsRoot': 'Run as root',
   'install.step.runAsAdmin': 'Run in Windows PowerShell as administrator',
   'install.script.needAdmin': 'Run this in Windows PowerShell as administrator.',

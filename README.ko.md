@@ -1,0 +1,99 @@
+# Meerlog
+
+[English](README.md) | [한국어](README.ko.md)
+
+컨테이너 하나로 설치하는 셀프호스팅 로그 모니터링입니다.
+망보는 미어캣처럼 앱을 지켜봅니다.
+여러 PC의 앱 로그를 모으고, 같은 에러를 이슈로 묶고, 한곳에서 검색합니다.
+
+```
+[PC1, PC3, ...]                       [PC2]
+앱 → 로그 파일 → 수집기 ── HTTP ──▶ Meerlog (화면 + 서버 + PostgreSQL)
+                                       ▲
+                                     사용자
+```
+
+## 기능
+
+- **로그 수집**: PC마다 가벼운 수집기가 Spring Boot 로그 파일을 읽어 서버로 보냄
+- **에러 묶기**: 여러 PC에서 난 같은 에러를 이슈 하나로. 예외 종류 + 코드 위치 기준
+- **화면**: 실시간 현황, 이슈 목록, 로그 검색, 설정
+- **이미지 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. 데이터는 별도 볼륨
+- **화면에서 수집기 설치**: 수집기 설정 저장 → 설치 코드 복사 (Docker, Kubernetes, Linux systemd, Windows)
+- **조회용 토큰, MCP**: 스크립트로 로그·이슈 조회, AI 도구는 MCP(`/api/mcp`, 읽기 전용)로 연결
+- **인터넷 차단 환경 지원**: 외부 글꼴·CDN 없음
+- **화면 언어**: 영어, 한국어
+
+## 빠른 시작
+
+필요: Docker 또는 Podman, x64
+
+```bash
+docker run -d --name meerlog \
+  -p 8081:80 \
+  -v meerlog-data:/var/lib/postgresql \
+  --stop-timeout 60 \
+  --restart unless-stopped \
+  ghcr.io/kill9691/meerlog:latest
+```
+
+1. http://localhost:8081 접속
+2. **바로 관리자 계정 생성** → 계정이 없으면 처음 접속한 사람이 관리자
+3. **수집기** 메뉴 → 수집기 추가 → 설치 코드 복사
+4. 앱이 로그를 쓰는 PC마다 설치 코드 실행
+
+### 설정
+
+| 환경 변수 | 기본값 | 설명 |
+|---|---|---|
+| `LOG_RETENTION_DAYS` | `30` | 로그 보관 기간(일). 화면에서 정한 값 우선 |
+| `DB_URL` | (내부 PostgreSQL) | 외부 PostgreSQL 사용. 예: `jdbc:postgresql://db:5432/monitor` |
+| `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | 외부 PostgreSQL 계정 |
+
+- 같은 데이터 볼륨을 두 컨테이너에 연결 금지 → 데이터 손상
+
+### 수집기
+
+- PC 하나에 수집기 하나, 앱 여러 개 수집 가능
+- 앱 하나 = 로그 폴더 하나 = `/logs/앱이름`. 폴더 이름이 앱 이름
+- 앱 폴더의 `*.log`만 수집. 날짜·번호 붙은 옛 파일 제외
+- **수집기가 켜져 있는 동안 추가된 로그만** 수집
+- 로그 형식: Spring Boot 기본 형식
+- 서버가 꺼지면 기다렸다가 이어서 전송
+
+## 알려진 한계
+
+- **TLS 없음**: 비밀번호·토큰이 평문 전송 → 내부망 전용 또는 앞단에 HTTPS 프록시
+- 로그인 시도 횟수 제한 없음
+- 수집기 설치 코드: x64만
+- 처음부터 날짜 붙은 이름의 로그 파일(`app.2026-12-04.log`) 미수집
+- 수집기가 읽기 전에 로그 파일이 두 번 이상 교체되면 중간 파일 로그 유실
+- Windows Podman: 포트가 `127.0.0.1`에서만 열림 → 다른 PC에서 접속하려면 네트워크 설정 필요
+
+## 소스에서 빌드
+
+필요: JDK 25, Node.js 26, Docker 또는 Podman
+
+```bash
+# 수집기 이미지 (Meerlog 이미지에 포함됨)
+docker build -t meerlog-collector collector
+docker tag meerlog-collector docker.io/library/meerlog-collector
+docker save -o monitor/collector.tar docker.io/library/meerlog-collector
+
+# Meerlog 이미지
+docker compose -f monitor/docker-compose.yml up -d --build
+
+# 로그를 남기는 테스트 앱 (http://localhost:8080 — /ok /npe /boom)
+docker compose -f demo-app/docker-compose.yml up -d --build
+```
+
+| 폴더 | 역할 |
+|---|---|
+| `collector/` | 수집기 (Spring Boot) |
+| `monitor/server/` | 서버: 로그 저장, 조회 API (Spring Boot) |
+| `monitor/ui/` | 화면 (React + TypeScript) |
+| `demo-app/` | 테스트 앱 |
+
+## 라이선스
+
+[GNU Affero General Public License v3.0](LICENSE)

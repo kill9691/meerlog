@@ -1,5 +1,5 @@
 {
-  "name": "monitoring-ui",
+  "name": "meerlog-ui",
   "private": true,
   "type": "module",
   "scripts": {

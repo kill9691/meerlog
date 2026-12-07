@@ -92,11 +92,11 @@ function createComposeSteps(collector: InstallValues): InstallStep[] {
         target: '/logs/${name}'
         read_only: true`,
   );
-  const file = `name: monitor-collector
+  const file = `name: meerlog-collector
 
 services:
   collector:
-    image: monitor-collector:latest
+    image: meerlog-collector:latest
     restart: unless-stopped
     environment:
       SERVER_URL: '${collector.serverUrl}'
@@ -115,7 +115,7 @@ ${volumes.join('\n')}`;
 
 function createDockerSteps(collector: InstallValues): InstallStep[] {
   const run = [
-    'docker run -d --name monitor-collector --restart unless-stopped',
+    'docker run -d --name meerlog-collector --restart unless-stopped',
     `-e "SERVER_URL=${collector.serverUrl}"`,
     `-e "SERVER_TOKEN=${collector.token}"`,
     `-e "HOST_NAME=${collector.name}"`,
@@ -124,11 +124,11 @@ function createDockerSteps(collector: InstallValues): InstallStep[] {
     ...collector.apps.map(
       ({ name, logDir }) => `--mount "type=bind,source=${logDir},target=/logs/${name},readonly"`,
     ),
-    'monitor-collector',
+    'meerlog-collector',
   ];
   return [
     createImageStep(collector),
-    { title: t('install.step.removeOld'), code: 'docker rm -f monitor-collector' },
+    { title: t('install.step.removeOld'), code: 'docker rm -f meerlog-collector' },
     { title: t('install.step.run'), code: run.join(' ') },
   ];
 }
@@ -148,26 +148,26 @@ function createKubernetesSteps(collector: InstallValues): InstallStep[] {
   const file = `apiVersion: v1
 kind: Secret
 metadata:
-  name: monitor-collector
+  name: meerlog-collector
 stringData:
   server-token: '${collector.token}'
 ---
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: monitor-collector
+  name: meerlog-collector
 spec:
   selector:
     matchLabels:
-      app: monitor-collector
+      app: meerlog-collector
   template:
     metadata:
       labels:
-        app: monitor-collector
+        app: meerlog-collector
     spec:
       containers:
         - name: collector
-          image: monitor-collector:latest
+          image: meerlog-collector:latest
           imagePullPolicy: IfNotPresent
           env:
             - name: SERVER_URL
@@ -175,7 +175,7 @@ spec:
             - name: SERVER_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: monitor-collector
+                  name: meerlog-collector
                   key: server-token
             - name: HOST_NAME
               valueFrom:
@@ -198,8 +198,8 @@ gunzip -c collector.tar.gz | sudo ctr -n k8s.io images import -`,
     { title: t('install.step.saveKubernetes'), code: file },
     {
       title: t('install.step.run'),
-      code: `kubectl apply -f monitor-collector.yaml
-kubectl rollout restart daemonset/monitor-collector`,
+      code: `kubectl apply -f meerlog-collector.yaml
+kubectl rollout restart daemonset/meerlog-collector`,
     },
   ];
 }
@@ -209,14 +209,14 @@ function createLinuxSteps(collector: InstallValues): InstallStep[] {
   const code = `(
 set -e
 umask 022
-mkdir -p /opt/monitor-collector/logs
-cd /opt/monitor-collector
+mkdir -p /opt/meerlog-collector/logs
+cd /opt/meerlog-collector
 rm -rf new
 mkdir -p new/jre
 curl -f -o new/collector.jar "${collector.serverUrl}/downloads/collector.jar"
 curl -f -o new/jre.tar.gz "${collector.serverUrl}/downloads/jre-linux-x64.tar.gz"
 tar -xzf new/jre.tar.gz -C new/jre --strip-components=1 --no-same-owner
-systemctl stop monitor-collector 2>/dev/null || true
+systemctl stop meerlog-collector 2>/dev/null || true
 rm -rf jre
 mv -f new/jre new/collector.jar .
 rm -rf new
@@ -224,9 +224,9 @@ find logs -mindepth 1 -maxdepth 1 -type l -delete
 ${links.join('\n')}
 rm -f collector.env
 (umask 077; echo 'SERVER_TOKEN=${collector.token}' > collector.env)
-cat > /etc/systemd/system/monitor-collector.service <<'EOF'
+cat > /etc/systemd/system/meerlog-collector.service <<'EOF'
 [Unit]
-Description=Monitor log collector
+Description=Meerlog log collector
 Wants=network-online.target
 After=network-online.target
 
@@ -235,10 +235,10 @@ Environment="SERVER_URL=${collector.serverUrl}"
 Environment="HOST_NAME=${collector.name}"
 Environment="LOG_CHARSET=${collector.logCharset}"
 Environment="TZ=${collector.timeZone}"
-Environment="LOG_DIR=/opt/monitor-collector/logs"
+Environment="LOG_DIR=/opt/meerlog-collector/logs"
 Environment="LC_ALL=C.UTF-8"
-EnvironmentFile=/opt/monitor-collector/collector.env
-ExecStart=/opt/monitor-collector/jre/bin/java -jar /opt/monitor-collector/collector.jar
+EnvironmentFile=/opt/meerlog-collector/collector.env
+ExecStart=/opt/meerlog-collector/jre/bin/java -jar /opt/meerlog-collector/collector.jar
 Restart=always
 RestartSec=5
 
@@ -246,8 +246,8 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable --now monitor-collector
-systemctl --no-pager status monitor-collector
+systemctl enable --now meerlog-collector
+systemctl --no-pager status meerlog-collector
 )`;
   return [{ title: t('install.step.runAsRoot'), code }];
 }
@@ -264,13 +264,13 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
   );
   const javaArguments = [
     `-Duser.timezone=${collector.timeZone}`,
-    '-jar C:\\monitor-collector\\collector.jar',
+    '-jar C:\\meerlog-collector\\collector.jar',
     `--collector.server-url=${collector.serverUrl}`,
     `--collector.host=${collector.name}`,
-    '--collector.log-dir=C:\\monitor-collector\\logs',
+    '--collector.log-dir=C:\\meerlog-collector\\logs',
     `--collector.log-charset=${collector.logCharset}`,
-    '--logging.file.name=C:\\monitor-collector\\collector.log',
-    '--spring.config.additional-location=file:C:/monitor-collector/collector.properties',
+    '--logging.file.name=C:\\meerlog-collector\\collector.log',
+    '--spring.config.additional-location=file:C:/meerlog-collector/collector.properties',
   ];
   const needAdmin = quoteForPowerShell(t('install.script.needAdmin'));
   const noLogDir = quoteForPowerShell(t('install.script.noLogDir', { path: '{0}' }));
@@ -298,7 +298,7 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
     }
     [IO.Directory]::Delete($folder, $true)
   }
-  $root = 'C:\monitor-collector'
+  $root = 'C:\meerlog-collector'
   if (Test-Path $root) {
     $owner = (Get-Acl $root).GetOwner([Security.Principal.SecurityIdentifier]).Value
     $isLink = (Get-Item $root -Force).Attributes -band [IO.FileAttributes]::ReparsePoint
@@ -322,7 +322,7 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
     [IO.File]::WriteAllText("$new\collector.properties", 'collector.server-token=${collector.token}')
     New-Item -ItemType Directory -Path "$new\logs" | Out-Null
 ${links.join('\n')}
-    Get-ScheduledTask -TaskName 'monitor-collector' -ErrorAction SilentlyContinue | Disable-ScheduledTask | Out-Null
+    Get-ScheduledTask -TaskName 'meerlog-collector' -ErrorAction SilentlyContinue | Disable-ScheduledTask | Out-Null
     while ($running = Get-Process java -ErrorAction SilentlyContinue | Where-Object Path -like "$root\*") {
       $running | Stop-Process -Force -ErrorAction SilentlyContinue
       Start-Sleep -Seconds 1
@@ -334,12 +334,12 @@ ${links.join('\n')}
     $atStartup = New-ScheduledTaskTrigger -AtStartup
     $everyMinute = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)
     $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-    Register-ScheduledTask -TaskName 'monitor-collector' -Action $action -Trigger $atStartup, $everyMinute -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
-    Start-ScheduledTask -TaskName 'monitor-collector' -ErrorAction Stop
+    Register-ScheduledTask -TaskName 'meerlog-collector' -Action $action -Trigger $atStartup, $everyMinute -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
+    Start-ScheduledTask -TaskName 'meerlog-collector' -ErrorAction Stop
     Write-Host ${done}
   } finally {
     if ((Test-Path $old) -and -not (Test-Path $root)) { Move-Folder $old $root }
-    Get-ScheduledTask -TaskName 'monitor-collector' -ErrorAction SilentlyContinue | Enable-ScheduledTask | Out-Null
+    Get-ScheduledTask -TaskName 'meerlog-collector' -ErrorAction SilentlyContinue | Enable-ScheduledTask | Out-Null
     foreach ($folder in $new, $old) { if (Test-Path $folder) { Remove-Folder $folder } }
   }
 }`;

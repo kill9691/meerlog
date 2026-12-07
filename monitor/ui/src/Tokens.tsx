@@ -129,7 +129,7 @@ function ReadTokenForm() {
 
 function createConnectCommand(token: string) {
   const url = `${window.location.origin}/api/mcp`;
-  return `claude mcp add --scope user --transport http monitor ${url} --header "Authorization: Bearer ${token}"`;
+  return `claude mcp add --scope user --transport http meerlog ${url} --header "Authorization: Bearer ${token}"`;
 }
 
 function describeLastUse({ lastUsedAt }: Token) {

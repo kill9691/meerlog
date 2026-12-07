@@ -32,7 +32,7 @@ spring:
   ai:
     mcp:
       server:
-        name: monitor
+        name: meerlog
         protocol: stateless
         instructions: >-
           여러 PC의 앱 로그와 에러를 조회하는 읽기 전용 도구다. 응답의 시각은 모두 UTC다.

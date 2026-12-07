@@ -1,9 +1,9 @@
 # 수집기 (앱이 있는 PC마다 하나씩)
-name: monitor-collector
+name: meerlog-collector
 
 services:
   collector:
-    image: monitor-collector
+    image: meerlog-collector
     build: .
     network_mode: host
     environment:
