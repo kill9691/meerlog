@@ -1,4 +1,4 @@
-import styles from './control.module.css';
+import styles from './control.module.scss';
 
 export type ControlWidth = 'auto' | 'full';
 export type ControlSize = 'small' | 'medium';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { classes } from '../classes';
-import styles from './RowList.module.css';
+import styles from './RowList.module.scss';
 
 type ActionRowProps = { action: ReactNode; children: ReactNode };
 type RowLinkProps = { href: string; className?: string; children: ReactNode };

@@ -1,4 +1,4 @@
-@import '../../styles/media.css';
+@use '../../styles/media' as *;
 
 .head {
   display: flex;
@@ -18,7 +18,7 @@
   overflow-wrap: anywhere;
 }
 
-@media (--narrow) {
+@include narrow {
   .row {
     grid-template-columns: minmax(0, 1fr);
   }

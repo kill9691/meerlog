@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 import type { MessageKey } from '../../messages/types';
 import { logsLink, navigate, type Query, toSearch } from '../../route';
 import { LogResults } from './LogResults';
-import styles from './LogsPage.module.css';
+import styles from './LogsPage.module.scss';
 
 const DEFAULT_HOURS = '24';
 const CUSTOM = 'custom';

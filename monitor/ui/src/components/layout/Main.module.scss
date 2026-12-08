@@ -1,4 +1,4 @@
-@import '../../styles/media.css';
+@use '../../styles/media' as *;
 
 .main {
   max-width: var(--width-page);
@@ -6,7 +6,7 @@
   padding: var(--space-2xl);
 }
 
-@media (--narrow) {
+@include narrow {
   .main {
     padding: var(--space-lg);
   }

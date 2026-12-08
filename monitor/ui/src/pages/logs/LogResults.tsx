@@ -6,7 +6,7 @@ import { Notice } from '../../components/feedback/Notice';
 import { Status } from '../../components/feedback/Status';
 import { Button } from '../../components/inputs/Button';
 import { t } from '../../i18n';
-import styles from './LogResults.module.css';
+import styles from './LogResults.module.scss';
 
 const PAGE_SIZE = 200;
 

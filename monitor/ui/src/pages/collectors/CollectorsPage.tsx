@@ -6,7 +6,7 @@ import { ButtonLink } from '../../components/inputs/Button';
 import { IconButton, TRASH_PATH } from '../../components/inputs/IconButton';
 import { ActionRow, RowLink, RowList } from '../../components/table/RowList';
 import { t, tOrEmpty } from '../../i18n';
-import styles from './CollectorsPage.module.css';
+import styles from './CollectorsPage.module.scss';
 import { useCollectorDeletion } from './useCollectorDeletion';
 
 export function CollectorsPage() {

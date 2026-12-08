@@ -15,7 +15,7 @@ import { Actions } from '../../components/layout/Actions';
 import { ActionRow, RowContent, RowList } from '../../components/table/RowList';
 import { formatAgo, formatFullTime } from '../../format';
 import { t, tOrEmpty } from '../../i18n';
-import styles from './Tokens.module.css';
+import styles from './Tokens.module.scss';
 
 const MAX_NAME_LENGTH = 100;
 

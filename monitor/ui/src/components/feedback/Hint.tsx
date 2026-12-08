@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { classes } from '../classes';
-import styles from './Hint.module.css';
+import styles from './Hint.module.scss';
 
 export type HintSpacing = 'normal' | 'compact';
 

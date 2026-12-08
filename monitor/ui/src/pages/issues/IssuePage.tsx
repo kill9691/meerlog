@@ -5,7 +5,7 @@ import { Status } from '../../components/feedback/Status';
 import { BackLink } from '../../components/navigation/BackLink';
 import { formatFullTime } from '../../format';
 import { t } from '../../i18n';
-import styles from './IssuePage.module.css';
+import styles from './IssuePage.module.scss';
 
 const LIMIT = 50;
 const NOT_FOUND = 404;

@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { classes } from '../classes';
-import styles from './FormLayout.module.css';
+import styles from './FormLayout.module.scss';
 
 export type FormWidth = 'narrow' | 'wide';
 

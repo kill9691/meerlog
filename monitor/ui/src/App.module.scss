@@ -1,4 +1,4 @@
-@import './styles/media.css';
+@use './styles/media' as *;
 
 .header {
   display: flex;
@@ -21,7 +21,7 @@
   margin-left: auto;
 }
 
-@media (--narrow) {
+@include narrow {
   .header {
     flex-wrap: wrap;
     gap: 0 var(--space-xl);

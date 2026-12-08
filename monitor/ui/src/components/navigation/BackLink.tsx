@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import styles from './BackLink.module.css';
+import styles from './BackLink.module.scss';
 
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (

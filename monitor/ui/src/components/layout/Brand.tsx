@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import styles from './Brand.module.css';
+import styles from './Brand.module.scss';
 
 export function Brand({ href }: { href?: string }) {
   if (href) {

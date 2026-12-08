@@ -12,11 +12,11 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-}
 
-.button:disabled {
-  opacity: 0.6;
-  cursor: default;
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 }
 
 .outlined,
@@ -38,10 +38,10 @@
   border: 0;
   color: var(--muted);
   font-weight: 400;
-}
 
-.ghost:hover {
-  color: var(--text);
+  &:hover {
+    color: var(--text);
+  }
 }
 
 .link {

@@ -1,4 +1,4 @@
-@import '../../styles/media.css';
+@use '../../styles/media' as *;
 
 .appRow {
   display: grid;
@@ -12,7 +12,7 @@
   margin-top: var(--space-2xl);
 }
 
-@media (--narrow) {
+@include narrow {
   .appRow {
     grid-template-columns: minmax(0, 1fr) auto;
   }

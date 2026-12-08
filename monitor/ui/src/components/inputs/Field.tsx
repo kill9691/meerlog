@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { classes } from '../classes';
-import styles from './Field.module.css';
+import styles from './Field.module.scss';
 
 export type LabelTone = 'strong' | 'subtle';
 export type MessageTone = 'problem' | 'warning';

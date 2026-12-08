@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 import { logsLink } from '../../route';
 import { classes } from '../classes';
 import { RowList } from '../table/RowList';
-import styles from './LogList.module.css';
+import styles from './LogList.module.scss';
 
 type Props = { logs: Log[]; showIssueLink: boolean };
 

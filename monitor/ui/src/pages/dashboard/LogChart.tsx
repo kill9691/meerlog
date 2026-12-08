@@ -3,7 +3,7 @@ import { memo, type PointerEvent, useState } from 'react';
 import { classes } from '../../components/classes';
 import { formatClock, formatCount } from '../../format';
 import { t, useLanguage } from '../../i18n';
-import styles from './LogChart.module.css';
+import styles from './LogChart.module.scss';
 
 const NICE_STEPS = [1, 2, 5, 10];
 const MIN_DRAG_PIXELS = 5;

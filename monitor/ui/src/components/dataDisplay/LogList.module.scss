@@ -1,4 +1,4 @@
-@import '../../styles/media.css';
+@use '../../styles/media' as *;
 
 .summary {
   display: grid;
@@ -8,14 +8,14 @@
   padding: var(--space-sm) var(--space-lg);
   cursor: pointer;
   list-style: none;
-}
 
-.summary::-webkit-details-marker {
-  display: none;
-}
+  &::-webkit-details-marker {
+    display: none;
+  }
 
-.summary:hover {
-  background: var(--hover);
+  &:hover {
+    background: var(--hover);
+  }
 }
 
 .time,
@@ -82,7 +82,7 @@
   font-size: var(--font-sm);
 }
 
-@media (--narrow) {
+@include narrow {
   .summary {
     grid-template-columns: auto auto minmax(0, 1fr);
     gap: 0 var(--space-sm);

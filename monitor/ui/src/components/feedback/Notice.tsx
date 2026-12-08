@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { classes } from '../classes';
-import styles from './Notice.module.css';
+import styles from './Notice.module.scss';
 
 export type NoticeTone = 'muted' | 'error';
 export type NoticeElement = 'p' | 'span';

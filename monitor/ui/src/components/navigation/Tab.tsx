@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { classes } from '../classes';
-import styles from './Tab.module.css';
+import styles from './Tab.module.scss';
 
 export type TabSize = 'medium' | 'large';
 

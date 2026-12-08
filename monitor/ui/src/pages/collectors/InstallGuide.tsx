@@ -6,7 +6,7 @@ import { Hint } from '../../components/feedback/Hint';
 import { Notice } from '../../components/feedback/Notice';
 import { TabButton } from '../../components/navigation/Tab';
 import { t, tNodes } from '../../i18n';
-import styles from './InstallGuide.module.css';
+import styles from './InstallGuide.module.scss';
 import { INSTALL_METHODS } from './installCode';
 
 export function InstallGuide({ collector }: { collector: CollectorDetail }) {

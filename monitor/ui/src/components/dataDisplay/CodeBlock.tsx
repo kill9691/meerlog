@@ -3,7 +3,7 @@ import type { Problem } from '../../api/problems';
 import { copyText } from '../../clipboard';
 import { t, tOrEmpty } from '../../i18n';
 import { Button } from '../inputs/Button';
-import styles from './CodeBlock.module.css';
+import styles from './CodeBlock.module.scss';
 
 export function CodeBlock({ title, code }: { title: string; code: string }) {
   const [message, setMessage] = useState<Problem>('');

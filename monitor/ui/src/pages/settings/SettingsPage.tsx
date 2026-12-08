@@ -8,7 +8,7 @@ import { AccountForm, type FieldProps } from '../../components/forms/AccountForm
 import { Button } from '../../components/inputs/Button';
 import { TextInput } from '../../components/inputs/TextInput';
 import { t } from '../../i18n';
-import styles from './SettingsPage.module.css';
+import styles from './SettingsPage.module.scss';
 import { Tokens } from './Tokens';
 
 const MAX_DAYS = 3650;

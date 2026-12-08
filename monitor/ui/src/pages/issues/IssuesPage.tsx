@@ -10,7 +10,7 @@ import { IconButton, TRASH_PATH } from '../../components/inputs/IconButton';
 import { ActionRow, RowLink, RowList } from '../../components/table/RowList';
 import { formatAgo, formatCount, formatFullTime } from '../../format';
 import { t, tNodes, tOrEmpty } from '../../i18n';
-import styles from './IssuesPage.module.css';
+import styles from './IssuesPage.module.scss';
 
 const LIMIT = 200;
 const NOT_FOUND = 404;

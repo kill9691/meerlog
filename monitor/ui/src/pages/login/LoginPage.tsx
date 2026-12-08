@@ -6,7 +6,7 @@ import { LanguageSelect } from '../../components/inputs/LanguageSelect';
 import { Brand } from '../../components/layout/Brand';
 import { Main } from '../../components/layout/Main';
 import { t } from '../../i18n';
-import styles from './LoginPage.module.css';
+import styles from './LoginPage.module.scss';
 
 const LOGIN_FIELDS: FieldProps[] = [
   USERNAME_FIELD,

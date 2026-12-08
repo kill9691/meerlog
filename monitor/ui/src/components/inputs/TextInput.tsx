@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { classes } from '../classes';
-import styles from './control.module.css';
+import styles from './control.module.scss';
 import { widthClass, type ControlWidth } from './controlClasses';
 
 type Props = ComponentProps<'input'> & { width?: ControlWidth };

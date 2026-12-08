@@ -5,7 +5,7 @@ import { logOut } from './api/mutations';
 import { findProblem } from './api/problems';
 import { KEYS, useSession } from './api/queries';
 import type { Session } from './api/types';
-import styles from './App.module.css';
+import styles from './App.module.scss';
 import { Status } from './components/feedback/Status';
 import { Button } from './components/inputs/Button';
 import { LanguageSelect } from './components/inputs/LanguageSelect';

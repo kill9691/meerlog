@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { classes } from '../classes';
-import styles from './Button.module.css';
+import styles from './Button.module.scss';
 
 export type ButtonVariant = 'primary' | 'outlined' | 'danger' | 'ghost' | 'link';
 

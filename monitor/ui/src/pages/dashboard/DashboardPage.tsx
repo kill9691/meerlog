@@ -7,7 +7,7 @@ import { Status } from '../../components/feedback/Status';
 import { IconButton } from '../../components/inputs/IconButton';
 import { Select } from '../../components/inputs/Select';
 import { t } from '../../i18n';
-import styles from './DashboardPage.module.css';
+import styles from './DashboardPage.module.scss';
 import { type Line, LogChart } from './LogChart';
 
 const MIN_SECONDS = 60;

@@ -12,7 +12,7 @@ import { Actions } from '../../components/layout/Actions';
 import { FormLayout } from '../../components/layout/FormLayout';
 import { t, tOrEmpty } from '../../i18n';
 import type { MessageKey } from '../../messages/types';
-import styles from './CollectorForm.module.css';
+import styles from './CollectorForm.module.scss';
 import {
   cleanValues,
   findAppNameProblem,

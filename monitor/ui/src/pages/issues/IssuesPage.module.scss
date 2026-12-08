@@ -1,4 +1,4 @@
-@import '../../styles/media.css';
+@use '../../styles/media' as *;
 
 .row {
   grid-template-columns: 84px minmax(0, 1fr) 200px 80px;
@@ -50,7 +50,7 @@
   text-align: right;
 }
 
-@media (--narrow) {
+@include narrow {
   .row {
     grid-template-columns: 64px minmax(0, 1fr) auto;
     gap: var(--space-xs) var(--space-md);
