@@ -100,7 +100,7 @@ class LogSenderTest {
 
   private CollectorProperties properties(final String token) {
     final String url = "http://localhost:" + server.getAddress().getPort();
-    return new CollectorProperties(url, token, "host", "logs", StandardCharsets.UTF_8);
+    return new CollectorProperties(url, token, "host", "logs", StandardCharsets.UTF_8, "");
   }
 
   private static LogEvent event(final String message) {

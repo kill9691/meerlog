@@ -28,13 +28,13 @@ public class CollectorQueryRepository {
         .fetch();
   }
 
-  public boolean existsByToken(final String token) {
-    return jpaQueryFactory
+  public Optional<Long> findIdByToken(final String token) {
+    return Optional.ofNullable(
+        jpaQueryFactory
             .select(collector.id)
             .from(collector)
             .where(collector.token.eq(token))
-            .fetchOne()
-        != null;
+            .fetchOne());
   }
 
   public Optional<CollectorEntity> findForUpdate(final long id) {

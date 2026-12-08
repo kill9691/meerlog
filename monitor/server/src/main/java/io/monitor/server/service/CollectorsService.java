@@ -44,8 +44,8 @@ public class CollectorsService {
     return collectorRepository.findById(id).map(this::toDetail);
   }
 
-  public boolean isCollectorToken(final String token) {
-    return collectorQueryRepository.existsByToken(token);
+  public Optional<Long> findIdByToken(final String token) {
+    return collectorQueryRepository.findIdByToken(token);
   }
 
   @Transactional
@@ -99,6 +99,7 @@ public class CollectorsService {
     return CollectorAppEntity.builder()
         .name(app.name())
         .logDir(app.logDir().replaceAll(TRAILING_SEPARATORS, ""))
+        .healthUrl(app.healthUrl())
         .build();
   }
 }

@@ -28,6 +28,8 @@ public class SecurityConfig {
   private static final String ACCOUNT = "/account";
   private static final String LOGS = "/logs";
   private static final String MCP = "/mcp";
+  private static final String COLLECTORS_HEARTBEAT = "/collectors/heartbeat";
+  private static final String COLLECTORS_STATUS = "/collectors/status";
   private static final String[] READABLE = {"/logs/**", "/issues/**"};
   private static final Set<String> LOGIN_PATHS = Set.of(SESSION, ACCOUNT);
   private static final String CSRF_COOKIE = "MONITOR_XSRF";
@@ -77,8 +79,10 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, SESSION, ACCOUNT)
                     .permitAll()
-                    .requestMatchers(HttpMethod.POST, LOGS)
+                    .requestMatchers(HttpMethod.POST, LOGS, COLLECTORS_HEARTBEAT)
                     .hasRole(LoginOrTokenFilter.COLLECT)
+                    .requestMatchers(HttpMethod.GET, COLLECTORS_STATUS)
+                    .hasAnyRole(LoginOrTokenFilter.ADMIN, LoginOrTokenFilter.READ)
                     .requestMatchers(MCP)
                     .hasRole(LoginOrTokenFilter.READ)
                     .requestMatchers(HttpMethod.GET, READABLE)

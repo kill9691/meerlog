@@ -5,7 +5,9 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -26,6 +28,17 @@ record AppLog(String app, Path file) {
       }
     }
     return found;
+  }
+
+  static Map<String, Boolean> findAppDirs(final Path logDir) throws IOException {
+    final Map<String, Boolean> hasCurrentLogByApp = new LinkedHashMap<>();
+    for (final Path appDir : list(logDir)) {
+      if (Files.isDirectory(appDir)) {
+        final boolean hasCurrentLog = list(appDir).stream().anyMatch(AppLog::isCurrentLog);
+        hasCurrentLogByApp.put(appDir.getFileName().toString(), hasCurrentLog);
+      }
+    }
+    return hasCurrentLogByApp;
   }
 
   private static boolean isCurrentLog(final Path file) {

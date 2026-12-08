@@ -122,7 +122,7 @@ One collector per machine. It watches the log folders of the apps on that machin
 | Meerlog server URL | Address the machine uses to reach the server, e.g. `http://192.168.0.10:8081`. Not `localhost` → other machines and containers can't reach it |
 | Log encoding | Encoding of the log files, e.g. `UTF-8`, `MS949` |
 | Time zone | Time zone the apps write log times in |
-| Apps | One row per app: app name + log folder on that machine |
+| Apps | One row per app: app name + log folder on that machine + health check URL (optional) |
 
 3. **Save** → the install code appears
 4. Pick an install method, copy the code, run it on the machine
@@ -155,6 +155,23 @@ Kubernetes:
 - Only lines written **while the collector is running**
 - Spring Boot default log format
 - If the server is down, the collector waits and continues where it left off
+
+### Connection map
+
+The top of **Overview** shows every app → collector → Meerlog link.
+
+| Link | Connected | Broken |
+|---|---|---|
+| Collector → Meerlog | A signal arrived in the last 90 seconds (collectors send one every 30 seconds) | No signal for 90 seconds, or never |
+| App → collector | Log folder and `*.log` file read fine, and the health check passed | Health check failed, log folder or file missing, or read error |
+
+- If the collector is disconnected, its apps show as unknown
+- Health check URL (optional): the collector calls it every 30 seconds
+  - Any response from 200 to 499 → alive. 500 or above, timeout (3 seconds) or no connection → down
+  - Just the app address works, e.g. `http://localhost:8080`. `/actuator/health` is more accurate (DB problems → 503)
+  - Must be reachable from the collector: Docker / Docker Compose collector → `localhost` is the collector container, not your app. Kubernetes → use the app's service address
+  - Empty → only the log folder and file are checked
+- Collectors older than 0.3.0 send no signal → shown as never connected. Run the install code again
 
 ### Check the collector
 

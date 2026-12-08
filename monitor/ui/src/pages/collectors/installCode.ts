@@ -9,6 +9,7 @@ export type InstallStep = { title: string; code: string };
 export type InstallMethod = {
   name: string;
   note: MessageKey;
+  runsInContainer: boolean;
   findProblem: (apps: CollectorApp[]) => string;
   createSteps: (collector: InstallValues) => InstallStep[];
 };
@@ -16,35 +17,54 @@ export type InstallMethod = {
 export const INSTALL_METHODS: InstallMethod[] = [
   {
     name: 'Docker Compose',
+    runsInContainer: true,
     note: 'install.note.docker',
     findProblem: findMixedPaths,
     createSteps: createComposeSteps,
   },
   {
     name: 'Docker',
+    runsInContainer: true,
     note: 'install.note.docker',
     findProblem: findMixedPaths,
     createSteps: createDockerSteps,
   },
   {
     name: 'Kubernetes',
+    runsInContainer: true,
     note: 'install.note.kubernetes',
     findProblem: findWindowsPath,
     createSteps: createKubernetesSteps,
   },
   {
     name: 'Linux',
+    runsInContainer: false,
     note: 'install.note.linux',
     findProblem: findWindowsPath,
     createSteps: createLinuxSteps,
   },
   {
     name: 'Windows',
+    runsInContainer: false,
     note: 'install.note.windows',
     findProblem: findLinuxPath,
     createSteps: createWindowsSteps,
   },
 ];
+
+function joinHealthUrls(apps: CollectorApp[]) {
+  return apps
+    .filter(({ healthUrl }) => healthUrl)
+    .map(({ name, healthUrl }) => `${name}=${healthUrl}`)
+    .join(',');
+}
+
+function onlyIf(condition: boolean, lines: string[]) {
+  if (condition) {
+    return lines;
+  }
+  return [];
+}
 
 function isWindowsPath({ logDir }: CollectorApp) {
   return /^[A-Za-z]:/.test(logDir);
@@ -74,6 +94,15 @@ function findMixedPaths(apps: CollectorApp[]) {
 }
 
 function createComposeSteps(collector: InstallValues): InstallStep[] {
+  const healthUrls = joinHealthUrls(collector.apps);
+  const environment = [
+    `      SERVER_URL: '${collector.serverUrl}'`,
+    `      SERVER_TOKEN: '${collector.token}'`,
+    `      HOST_NAME: '${collector.name}'`,
+    `      LOG_CHARSET: '${collector.logCharset}'`,
+    `      TZ: '${collector.timeZone}'`,
+    ...onlyIf(healthUrls !== '', [`      HEALTH_URLS: '${healthUrls}'`]),
+  ];
   const volumes = collector.apps.map(
     ({ name, logDir }) => `      - type: bind
         source: '${logDir}'
@@ -87,11 +116,7 @@ services:
     image: '${collector.image}'
     restart: unless-stopped
     environment:
-      SERVER_URL: '${collector.serverUrl}'
-      SERVER_TOKEN: '${collector.token}'
-      HOST_NAME: '${collector.name}'
-      LOG_CHARSET: '${collector.logCharset}'
-      TZ: '${collector.timeZone}'
+${environment.join('\n')}
     volumes:
 ${volumes.join('\n')}`;
   return [
@@ -101,6 +126,7 @@ ${volumes.join('\n')}`;
 }
 
 function createDockerSteps(collector: InstallValues): InstallStep[] {
+  const healthUrls = joinHealthUrls(collector.apps);
   const run = [
     'docker run -d --name meerlog-collector --restart unless-stopped',
     `-e "SERVER_URL=${collector.serverUrl}"`,
@@ -108,6 +134,7 @@ function createDockerSteps(collector: InstallValues): InstallStep[] {
     `-e "HOST_NAME=${collector.name}"`,
     `-e "LOG_CHARSET=${collector.logCharset}"`,
     `-e "TZ=${collector.timeZone}"`,
+    ...onlyIf(healthUrls !== '', [`-e "HEALTH_URLS=${healthUrls}"`]),
     ...collector.apps.map(
       ({ name, logDir }) => `--mount "type=bind,source=${logDir},target=/logs/${name},readonly"`,
     ),
@@ -120,6 +147,11 @@ function createDockerSteps(collector: InstallValues): InstallStep[] {
 }
 
 function createKubernetesSteps(collector: InstallValues): InstallStep[] {
+  const healthUrls = joinHealthUrls(collector.apps);
+  const healthEnv = onlyIf(healthUrls !== '', [
+    `            - name: HEALTH_URLS
+              value: '${healthUrls}'\n`,
+  ]);
   const mounts = collector.apps.map(
     ({ name }, index) => `            - name: logs-${index}
               mountPath: '/logs/${name}'
@@ -171,7 +203,7 @@ spec:
               value: '${collector.logCharset}'
             - name: TZ
               value: '${collector.timeZone}'
-          volumeMounts:
+${healthEnv.join('')}          volumeMounts:
 ${mounts.join('\n')}
       volumes:
 ${volumes.join('\n')}`;
@@ -186,6 +218,8 @@ kubectl rollout restart daemonset/meerlog-collector`,
 }
 
 function createLinuxSteps(collector: InstallValues): InstallStep[] {
+  const healthUrls = joinHealthUrls(collector.apps);
+  const healthEnv = onlyIf(healthUrls !== '', [`Environment="HEALTH_URLS=${healthUrls}"\n`]);
   const links = collector.apps.map(({ name, logDir }) => `ln -sfn '${logDir}' 'logs/${name}'`);
   const code = `(
 set -e
@@ -216,7 +250,7 @@ Environment="SERVER_URL=${collector.serverUrl}"
 Environment="HOST_NAME=${collector.name}"
 Environment="LOG_CHARSET=${collector.logCharset}"
 Environment="TZ=${collector.timeZone}"
-Environment="LOG_DIR=/opt/meerlog-collector/logs"
+${healthEnv.join('')}Environment="LOG_DIR=/opt/meerlog-collector/logs"
 Environment="LC_ALL=C.UTF-8"
 EnvironmentFile=/opt/meerlog-collector/collector.env
 ExecStart=/opt/meerlog-collector/jre/bin/java -jar /opt/meerlog-collector/collector.jar
@@ -234,6 +268,7 @@ systemctl --no-pager status meerlog-collector
 }
 
 function createWindowsSteps(collector: InstallValues): InstallStep[] {
+  const healthUrls = joinHealthUrls(collector.apps);
   const apps = collector.apps.map(({ name, logDir }) => ({
     name,
     logDir: logDir.replaceAll('/', '\\'),
@@ -250,6 +285,7 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
     `--collector.host=${collector.name}`,
     '--collector.log-dir=C:\\meerlog-collector\\logs',
     `--collector.log-charset=${collector.logCharset}`,
+    ...onlyIf(healthUrls !== '', [`--collector.health-urls=${healthUrls}`]),
     '--logging.file.name=C:\\meerlog-collector\\collector.log',
     '--spring.config.additional-location=file:C:/meerlog-collector/collector.properties',
   ];

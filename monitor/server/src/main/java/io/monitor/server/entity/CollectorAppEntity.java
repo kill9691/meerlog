@@ -18,4 +18,5 @@ public class CollectorAppEntity {
 
   private String name;
   private String logDir;
+  private String healthUrl;
 }

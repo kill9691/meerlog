@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextImpl;
@@ -46,32 +47,35 @@ class LoginOrTokenFilter extends OncePerRequestFilter {
       final FilterChain filterChain)
       throws ServletException, IOException {
     final Optional<String> token = findToken(request);
-    final Optional<String> role;
+    final Optional<Authentication> authentication;
     if (token.isPresent()) {
-      role = token.flatMap(this::findTokenRole);
+      authentication = token.flatMap(this::findTokenAuthentication);
     } else {
-      role = findLoginRole(request);
+      authentication = findLoginAuthentication(request);
     }
-    if (token.isPresent() && role.isEmpty()) {
+    if (token.isPresent() && authentication.isEmpty()) {
       response.setStatus(HttpStatus.UNAUTHORIZED.value());
       return;
     }
-    role.ifPresent(LoginOrTokenFilter::authenticate);
+    authentication.ifPresent(LoginOrTokenFilter::authenticate);
     filterChain.doFilter(request, response);
   }
 
-  private Optional<String> findTokenRole(final String token) {
-    if (collectorsService.isCollectorToken(token)) {
-      return Optional.of(COLLECT);
+  private Optional<Authentication> findTokenAuthentication(final String token) {
+    final Optional<Long> collectorId = collectorsService.findIdByToken(token);
+    if (collectorId.isPresent()) {
+      return collectorId.map(id -> authentication(new CollectorPrincipal(id), COLLECT));
     }
     if (tokensService.use(token)) {
-      return Optional.of(READ);
+      return Optional.of(authentication(READ, READ));
     }
     return Optional.empty();
   }
 
-  private Optional<String> findLoginRole(final HttpServletRequest request) {
-    return LoginSession.findSessionKey(request).filter(sessionService::isValid).map(key -> ADMIN);
+  private Optional<Authentication> findLoginAuthentication(final HttpServletRequest request) {
+    return LoginSession.findSessionKey(request)
+        .filter(sessionService::isValid)
+        .map(key -> authentication(ADMIN, ADMIN));
   }
 
   private static Optional<String> findToken(final HttpServletRequest request) {
@@ -80,10 +84,12 @@ class LoginOrTokenFilter extends OncePerRequestFilter {
         .map(header -> header.substring(BEARER.length()).trim());
   }
 
-  private static void authenticate(final String role) {
-    SecurityContextHolder.setContext(
-        new SecurityContextImpl(
-            UsernamePasswordAuthenticationToken.authenticated(
-                role, null, AuthorityUtils.createAuthorityList(ROLE_PREFIX + role))));
+  private static Authentication authentication(final Object principal, final String role) {
+    return UsernamePasswordAuthenticationToken.authenticated(
+        principal, null, AuthorityUtils.createAuthorityList(ROLE_PREFIX + role));
+  }
+
+  private static void authenticate(final Authentication authentication) {
+    SecurityContextHolder.setContext(new SecurityContextImpl(authentication));
   }
 }

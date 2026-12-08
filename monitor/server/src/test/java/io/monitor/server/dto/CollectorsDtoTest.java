@@ -1,6 +1,7 @@
 package io.monitor.server.dto;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.validation.Validation;
@@ -32,7 +33,12 @@ class CollectorsDtoTest {
   }
 
   private static CollectorsDto.Post.App app(final String name, final String logDir) {
-    return new CollectorsDto.Post.App(name, logDir);
+    return new CollectorsDto.Post.App(name, logDir, null);
+  }
+
+  private static boolean isValidHealthUrl(final String healthUrl) {
+    return isValid(
+        "PC1", URL, "UTF-8", "Asia/Seoul", new CollectorsDto.Post.App("order", "/logs", healthUrl));
   }
 
   private static boolean isValidName(final String name) {
@@ -103,6 +109,35 @@ class CollectorsDtoTest {
       })
   void 잘못된_서버_주소(final String serverUrl) {
     assertFalse(isValidUrl(serverUrl));
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(
+      strings = {
+        "http://localhost:8080", "https://order.example.com/actuator/health", "http://[::1]:8081/"
+      })
+  void 올바른_헬스_체크_주소(final String healthUrl) {
+    assertTrue(isValidHealthUrl(healthUrl));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        " ", "localhost:8080", "ftp://a", "http://a b", "http://a'", "http://a\"", "http://$a",
+        "http://a;b", "http://a&b", "http://a|b", "http://a,b", "http://a=b", "http://a/#b",
+        "http://a\n", "http://a/health?full=1"
+      })
+  void 잘못된_헬스_체크_주소(final String healthUrl) {
+    assertFalse(isValidHealthUrl(healthUrl));
+  }
+
+  @Test
+  void 헬스_체크_주소는_500자까지고_빈_문자열은_null이다() {
+    final String prefix = "http://a/";
+    assertTrue(isValidHealthUrl(prefix + "a".repeat(500 - prefix.length())));
+    assertFalse(isValidHealthUrl(prefix + "a".repeat(501 - prefix.length())));
+    assertNull(new CollectorsDto.Post.App("order", "/logs", "").healthUrl());
   }
 
   @ParameterizedTest

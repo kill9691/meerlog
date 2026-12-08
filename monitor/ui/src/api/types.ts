@@ -42,7 +42,7 @@ export type LogCounts = {
 
 export type Settings = { logRetentionDays: number };
 
-export type CollectorApp = { name: string; logDir: string };
+export type CollectorApp = { name: string; logDir: string; healthUrl?: string | null };
 
 export type CollectorValues = {
   name: string;
@@ -55,5 +55,29 @@ export type CollectorValues = {
 export type Collector = CollectorValues & { id: number };
 
 export type CollectorDetail = Collector & { token: string; image: string };
+
+export type CollectorConnection = 'ONLINE' | 'OFFLINE' | 'NEVER';
+
+export type AppCondition = 'OK' | 'DOWN' | 'UNKNOWN';
+
+export type LogStatus = 'OK' | 'NO_DIR' | 'NO_FILE' | 'READ_ERROR';
+
+export type Health = 'UP' | 'DOWN';
+
+export type AppState = {
+  name: string;
+  status: AppCondition;
+  logStatus: LogStatus | null;
+  health: Health | null;
+  lastLogAt: string | null;
+};
+
+export type CollectorState = {
+  id: number;
+  name: string;
+  status: CollectorConnection;
+  lastHeartbeatAt: string | null;
+  apps: AppState[];
+};
 
 export type Params = Record<string, string>;

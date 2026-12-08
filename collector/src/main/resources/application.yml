@@ -10,3 +10,4 @@ collector:
   host: ${HOST_NAME:${COMPUTERNAME:unknown}}                       # 이 PC를 구분할 이름
   log-dir: ${LOG_DIR:../demo-app/logs}                             # 앱마다 로그 폴더가 하나씩 있는 폴더. 폴더 이름이 앱 이름
   log-charset: ${LOG_CHARSET:UTF-8}                                # 로그 파일 인코딩 (UTF-8, MS949 등)
+  health-urls: ${HEALTH_URLS:}                                     # 앱별 헬스 체크 주소. 앱이름=주소,앱이름=주소. 비우면 안 함

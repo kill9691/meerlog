@@ -4,6 +4,7 @@ import { client, isLoggedOut, statusOf } from './client';
 import type {
   Collector,
   CollectorDetail,
+  CollectorState,
   Issue,
   Log,
   LogCounts,
@@ -148,4 +149,8 @@ export function useCollector(id: string) {
     path: `/collectors/${id}`,
     refreshesUntilLoaded: true,
   });
+}
+
+export function useCollectorStates() {
+  return useApiQuery<CollectorState[]>({ key: KEYS.collectors, path: '/collectors/status' });
 }

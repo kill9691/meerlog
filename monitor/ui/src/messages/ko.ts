@@ -59,6 +59,28 @@ export const ko: Translation = {
   'dashboard.selectApp': '앱 선택',
   'dashboard.summary': '{count}건 · {seconds}초 단위',
 
+  'topology.title': '연결 상태',
+  'topology.empty':
+    '아직 수집기가 없어요. 수집기를 추가하면 앱이 Meerlog에 어떻게 연결되는지 보여줘요.',
+  'topology.connected': '연결됨',
+  'topology.broken': '끊김 또는 문제',
+  'topology.unknown': '알 수 없음',
+  'topology.online': '연결됨',
+  'topology.offline': '끊김',
+  'topology.never': '연결된 적 없음',
+  'topology.lastSignal': '마지막 신호 {ago}',
+  'topology.noSignal': '신호 없음',
+  'topology.appsOf': '{name}에서 수집하는 앱',
+  'topology.appOk': '정상',
+  'topology.appDown': '문제 있음',
+  'topology.appUnknown': '상태 모름',
+  'topology.reason.health': '헬스 체크 실패',
+  'topology.reason.noDir': '로그 폴더 없음',
+  'topology.reason.noFile': '로그 파일 없음',
+  'topology.reason.readError': '읽기 오류',
+  'topology.lastLog': '마지막 로그 {ago}',
+  'topology.noLog': '로그 없음',
+
   'chart.levels': '표시할 로그 등급',
   'chart.showTable': '숫자로 보기',
   'chart.tableTime': '시각부터 {seconds}초',
@@ -125,6 +147,11 @@ export const ko: Translation = {
   'collectorForm.appsHint': '앱마다 로그 폴더를 하나씩 적어 주세요. 폴더 안의 *.log를 수집해요.',
   'collectorForm.appName': '앱 이름',
   'collectorForm.logDir': '로그 폴더',
+  'collectorForm.healthUrl': '헬스 체크 주소 (선택)',
+  'collectorForm.healthUrlHint':
+    '헬스 체크 주소: 수집기에서 접속할 수 있는 앱 주소예요. 앱 주소만 넣어도 되고(예: http://localhost:8080), /actuator/health면 더 정확해요. 비우면 로그 상태만 봐요.',
+  'collectorForm.healthUrlLocalhostWarning':
+    'Docker, Docker Compose, Kubernetes로 설치하면 localhost는 앱이 아니라 수집기 컨테이너예요. 이때는 PC의 IP를 적어 주세요.',
   'collectorForm.removeApp': '앱 {number} 삭제',
   'collectorForm.remove': '삭제',
   'collectorForm.addApp': '앱 추가',
@@ -137,6 +164,7 @@ export const ko: Translation = {
   'rules.duplicateApp': '앱 이름이 겹쳐요.',
   'rules.windowsReserved': 'Windows에서 폴더 이름으로 쓸 수 없는 이름이에요.',
   'rules.serverUrlFormat': 'http://10.0.0.5:8081 같은 형식으로 입력해 주세요.',
+  'rules.healthUrlFormat': 'http://localhost:8080/actuator/health 같은 형식으로 입력해 주세요.',
   'rules.logDirFormat': '/var/log/order 또는 C:\\order\\logs 같은 전체 경로를 입력해 주세요.',
   'rules.logDirForbidden': '따옴표와 ` $ % , ; & | < > ! 는 쓸 수 없어요.',
 
@@ -156,6 +184,8 @@ export const ko: Translation = {
     'Docker 없이 설치해요. systemd를 쓰는 64비트(x64) Linux에서 root로 붙여 넣어 주세요. 수집기 로그는 journalctl -u meerlog-collector로 볼 수 있어요.',
   'install.note.windows':
     'Docker 없이 설치해요. 64비트 Windows에서 관리자 Windows PowerShell에 붙여 넣어 주세요. 수집기 로그는 C:\\meerlog-collector\\collector.log에 남아요.',
+  'install.localhostHealth':
+    '헬스 체크 주소에 localhost가 있어요. 수집기 컨테이너 안의 localhost는 앱이 아니라서 확인에 실패해요. PC의 IP를 적거나 Linux·Windows 방법으로 설치해 주세요.',
   'install.problem.windowsPath':
     '{app}의 로그 폴더({path})가 Windows 경로라서 이 방법으로 설치할 수 없어요.',
   'install.problem.linuxPath':

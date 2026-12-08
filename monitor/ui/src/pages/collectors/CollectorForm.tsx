@@ -16,6 +16,7 @@ import styles from './CollectorForm.module.scss';
 import {
   cleanValues,
   findAppNameProblem,
+  findHealthUrlProblem,
   findLogDirProblem,
   findNameProblem,
   findServerUrlProblem,
@@ -27,7 +28,7 @@ const MAX_NAME_LENGTH = 100;
 const MAX_TEXT_LENGTH = 500;
 const CHARSETS = ['UTF-8', 'MS949'];
 const TIME_ZONES = ['UTC', ...Intl.supportedValuesOf('timeZone')];
-const EMPTY_APP: CollectorApp = { name: '', logDir: '' };
+const EMPTY_APP: CollectorApp = { name: '', logDir: '', healthUrl: null };
 const SAVE_PROBLEMS: Record<number, MessageKey> = {
   400: 'problem.invalid',
   401: LOGGED_OUT_PROBLEM,
@@ -117,6 +118,7 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
       />
       <Fieldset legend={t('collectorForm.apps')} variable="LOG_DIR">
         <Hint spacing="compact">{t('collectorForm.appsHint')}</Hint>
+        <Hint spacing="compact">{t('collectorForm.healthUrlHint')}</Hint>
         {values.apps.map((app, index) => (
           <div className={styles.appRow} key={index}>
             <TextField
@@ -137,6 +139,21 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
               problem={findLogDirProblem(app.logDir)}
               onChange={(logDir) => changeApp(index, { logDir })}
             />
+            <TextField
+              label={t('collectorForm.healthUrl')}
+              labelTone="subtle"
+              placeholder="http://localhost:8080/actuator/health"
+              maxLength={MAX_TEXT_LENGTH}
+              value={app.healthUrl ?? ''}
+              problem={findHealthUrlProblem(app.healthUrl ?? '')}
+              onChange={(healthUrl) => changeApp(index, { healthUrl })}
+            >
+              {isThisPcUrl(app.healthUrl ?? '') && (
+                <FieldMessage tone="warning">
+                  {t('collectorForm.healthUrlLocalhostWarning')}
+                </FieldMessage>
+              )}
+            </TextField>
             <Button
               variant="outlined"
               className={styles.removeApp}

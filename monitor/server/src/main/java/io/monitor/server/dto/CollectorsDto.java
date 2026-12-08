@@ -56,7 +56,15 @@ public interface CollectorsDto {
 
     record App(
         @NotNull @Size(max = MAX_NAME_LENGTH) @Pattern(regexp = APP_NAME_PATTERN) String name,
-        @NotNull @Size(max = MAX_TEXT_LENGTH) @Pattern(regexp = LOG_DIR_PATTERN) String logDir) {}
+        @NotNull @Size(max = MAX_TEXT_LENGTH) @Pattern(regexp = LOG_DIR_PATTERN) String logDir,
+        @Size(max = MAX_TEXT_LENGTH) @Pattern(regexp = SERVER_URL_PATTERN) String healthUrl) {
+
+      public App {
+        if (healthUrl != null && healthUrl.isEmpty()) {
+          healthUrl = null;
+        }
+      }
+    }
 
     private static long countAppNames(final List<App> apps) {
       return apps.stream().filter(Post::hasName).count();

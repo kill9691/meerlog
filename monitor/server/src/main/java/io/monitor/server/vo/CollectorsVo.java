@@ -40,10 +40,10 @@ public interface CollectorsVo {
       }
     }
 
-    record App(String name, String logDir) {
+    record App(String name, String logDir, String healthUrl) {
 
       private static App from(final CollectorAppEntity entity) {
-        return new App(entity.getName(), entity.getLogDir());
+        return new App(entity.getName(), entity.getLogDir(), entity.getHealthUrl());
       }
     }
   }

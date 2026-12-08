@@ -9,6 +9,7 @@ import { Select } from '../../components/inputs/Select';
 import { t } from '../../i18n';
 import styles from './DashboardPage.module.scss';
 import { type Line, LogChart } from './LogChart';
+import { Topology } from './Topology';
 
 const MIN_SECONDS = 60;
 const MAX_SECONDS = 3600;
@@ -134,6 +135,7 @@ export function DashboardPage() {
   return (
     <>
       <h1>{t('nav.dashboard')}</h1>
+      <Topology />
       <Status failed={latest.failed} loading={!shown} empty={false}>
         {null}
       </Status>

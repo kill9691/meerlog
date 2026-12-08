@@ -36,7 +36,7 @@ class LogSender {
         builder
             .baseUrl(properties.serverUrl())
             .defaultHeaders(headers -> addToken(headers, properties.serverToken().strip()))
-            .requestFactory(requestFactory())
+            .requestFactory(requestFactory(READ_TIMEOUT))
             .build();
   }
 
@@ -83,7 +83,7 @@ class LogSender {
     }
   }
 
-  private static void addToken(final HttpHeaders headers, final String token) {
+  static void addToken(final HttpHeaders headers, final String token) {
     if (token.isEmpty()) {
       return;
     }
@@ -93,14 +93,14 @@ class LogSender {
     headers.setBearerAuth(token);
   }
 
-  private static JdkClientHttpRequestFactory requestFactory() {
+  static JdkClientHttpRequestFactory requestFactory(final Duration readTimeout) {
     final HttpClient httpClient =
         HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
     final JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-    factory.setReadTimeout(READ_TIMEOUT);
+    factory.setReadTimeout(readTimeout);
     return factory;
   }
 }

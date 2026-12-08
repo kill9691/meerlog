@@ -226,8 +226,8 @@ class McpToolsTest {
     CollectorsService collectorsService() {
       return new CollectorsService(null, null, null) {
         @Override
-        public boolean isCollectorToken(final String token) {
-          return "COLLECT".equals(token);
+        public Optional<Long> findIdByToken(final String token) {
+          return Optional.of(1L).filter(id -> "COLLECT".equals(token));
         }
       };
     }

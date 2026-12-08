@@ -62,6 +62,27 @@ export const en = {
     other: '{count} logs · {seconds}s intervals',
   },
 
+  'topology.title': 'Connections',
+  'topology.empty': 'No collectors yet. Add a collector to see how your apps connect to Meerlog.',
+  'topology.connected': 'Connected',
+  'topology.broken': 'Disconnected or failing',
+  'topology.unknown': 'Unknown',
+  'topology.online': 'Connected',
+  'topology.offline': 'Disconnected',
+  'topology.never': 'Never connected',
+  'topology.lastSignal': 'Last signal {ago}',
+  'topology.noSignal': 'No signal yet',
+  'topology.appsOf': 'Apps collected by {name}',
+  'topology.appOk': 'Running',
+  'topology.appDown': 'Problem',
+  'topology.appUnknown': 'Status unknown',
+  'topology.reason.health': 'Health check failed',
+  'topology.reason.noDir': 'Log folder not found',
+  'topology.reason.noFile': 'No log files',
+  'topology.reason.readError': 'Couldn’t read logs',
+  'topology.lastLog': 'Last log {ago}',
+  'topology.noLog': 'No logs yet',
+
   'chart.levels': 'Log levels to show',
   'chart.showTable': 'Show as table',
   'chart.tableTime': 'Time (+{seconds}s)',
@@ -130,6 +151,11 @@ export const en = {
     'Add one log folder per app. The *.log files in each folder are collected.',
   'collectorForm.appName': 'App name',
   'collectorForm.logDir': 'Log folder',
+  'collectorForm.healthUrl': 'Health check URL (optional)',
+  'collectorForm.healthUrlHint':
+    'Health check URL: an address of the app that the collector can reach. The app’s address alone works (like http://localhost:8080); /actuator/health is more accurate. Leave it empty to check logs only.',
+  'collectorForm.healthUrlLocalhostWarning':
+    'With Docker, Docker Compose, or Kubernetes installs, localhost is the collector’s container, not your app. Use the machine’s IP address there.',
   'collectorForm.removeApp': 'Remove app {number}',
   'collectorForm.remove': 'Remove',
   'collectorForm.addApp': 'Add app',
@@ -144,6 +170,7 @@ export const en = {
   'rules.duplicateApp': 'This app name is already used.',
   'rules.windowsReserved': 'Windows doesn’t allow this as a folder name.',
   'rules.serverUrlFormat': 'Enter a URL like http://10.0.0.5:8081.',
+  'rules.healthUrlFormat': 'Enter a URL like http://localhost:8080/actuator/health.',
   'rules.logDirFormat': 'Enter a full path like /var/log/order or C:\\order\\logs.',
   'rules.logDirForbidden': 'Quotes and ` $ % , ; & | < > ! aren’t allowed.',
 
@@ -162,6 +189,8 @@ export const en = {
     'Installs without Docker. Paste this as root on 64-bit (x64) Linux with systemd. View the collector’s own logs with journalctl -u meerlog-collector.',
   'install.note.windows':
     'Installs without Docker. Paste this into Windows PowerShell running as administrator on 64-bit Windows. The collector’s own logs are written to C:\\meerlog-collector\\collector.log.',
+  'install.localhostHealth':
+    'A health check URL uses localhost. Inside the collector’s container, localhost isn’t your app, so the check will fail. Use the machine’s IP address, or install with Linux or Windows.',
   'install.problem.windowsPath':
     'The log folder for {app} ({path}) is a Windows path, so this method can’t be used.',
   'install.problem.linuxPath':

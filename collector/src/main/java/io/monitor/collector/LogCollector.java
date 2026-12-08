@@ -24,14 +24,19 @@ class LogCollector implements ApplicationRunner {
 
   private final CollectorProperties properties;
   private final LogSender logSender;
+  private final AppStatusTracker tracker;
   private final Set<AppLog> collecting = new HashSet<>();
   private final ExecutorCompletionService<Void> running =
       new ExecutorCompletionService<>(
           Executors.newThreadPerTaskExecutor(Thread.ofPlatform().daemon().factory()));
 
-  LogCollector(final CollectorProperties properties, final LogSender logSender) {
+  LogCollector(
+      final CollectorProperties properties,
+      final LogSender logSender,
+      final AppStatusTracker tracker) {
     this.properties = properties;
     this.logSender = logSender;
+    this.tracker = tracker;
   }
 
   @Override
@@ -65,7 +70,7 @@ class LogCollector implements ApplicationRunner {
 
   private void start(final AppLog appLog, final FileTailer tailer) {
     collecting.add(appLog);
-    running.submit(new AppLogCollector(appLog.app(), tailer, logSender));
+    running.submit(new AppLogCollector(appLog, tailer, logSender, tracker));
     log.info("수집 시작: {} ({})", appLog.app(), appLog.file());
   }
 

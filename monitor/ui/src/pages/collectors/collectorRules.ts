@@ -40,6 +40,13 @@ export function findServerUrlProblem(value: string): Problem {
   return '';
 }
 
+export function findHealthUrlProblem(value: string): Problem {
+  if (value.trim() !== '' && !SERVER_URL.test(value.trim())) {
+    return 'rules.healthUrlFormat';
+  }
+  return '';
+}
+
 export function findLogDirProblem(value: string): Problem {
   if (!LOG_DIR_START.test(value.trim())) {
     return 'rules.logDirFormat';
@@ -60,9 +67,18 @@ export function cleanValues(values: CollectorValues): CollectorValues {
     serverUrl: values.serverUrl.trim().replace(/\/+$/, ''),
     logCharset: values.logCharset,
     timeZone: values.timeZone,
-    apps: values.apps.map(({ name, logDir }) => ({
+    apps: values.apps.map(({ name, logDir, healthUrl }) => ({
       name: name.trim(),
       logDir: logDir.trim().replace(TRAILING_SEPARATORS, ''),
+      healthUrl: cleanHealthUrl(healthUrl),
     })),
   };
+}
+
+function cleanHealthUrl(value: string | null | undefined) {
+  const trimmed = value?.trim() ?? '';
+  if (trimmed === '') {
+    return null;
+  }
+  return trimmed;
 }

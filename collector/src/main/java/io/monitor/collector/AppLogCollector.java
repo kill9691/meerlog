@@ -13,15 +13,23 @@ final class AppLogCollector implements Callable<Void> {
   private static final Logger log = LoggerFactory.getLogger(AppLogCollector.class);
   private static final Duration IDLE_DELAY = Duration.ofSeconds(1);
 
+  private final AppLog appLog;
   private final String app;
   private final FileTailer tailer;
   private final LogSender logSender;
+  private final AppStatusTracker tracker;
   private final LogParser parser = new LogParser();
 
-  AppLogCollector(final String app, final FileTailer tailer, final LogSender logSender) {
-    this.app = app;
+  AppLogCollector(
+      final AppLog appLog,
+      final FileTailer tailer,
+      final LogSender logSender,
+      final AppStatusTracker tracker) {
+    this.appLog = appLog;
+    this.app = appLog.app();
     this.tailer = tailer;
     this.logSender = logSender;
+    this.tracker = tracker;
   }
 
   @Override
@@ -55,9 +63,15 @@ final class AppLogCollector implements Callable<Void> {
 
   private List<String> readLines() {
     try {
-      return tailer.readLines();
+      final List<String> lines = tailer.readLines();
+      tracker.readSucceeded(appLog);
+      if (!lines.isEmpty()) {
+        tracker.linesRead(app);
+      }
+      return lines;
     } catch (final IOException e) {
       log.warn("로그 파일을 읽지 못했습니다: {}", e.toString());
+      tracker.readFailed(appLog);
       return List.of();
     }
   }
