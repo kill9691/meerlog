@@ -2,9 +2,38 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-Self-hosted log monitoring you can install with a single container.
-Like a meerkat on lookout, it keeps watch over your apps.
-Collect logs from your apps, group errors into issues, and search everything in one place.
+[![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+**Self-hosted log monitoring for Spring Boot apps, in a single container.**
+
+Like a meerkat on lookout, Meerlog keeps watch over your apps.
+It reads the log files your apps already write, groups the same error from many machines into one issue, and lets you search everything in one place.
+No code changes in your apps, no Elasticsearch, no SaaS bill.
+
+![Overview](docs/images/dashboard.png)
+
+## Why Meerlog
+
+- **One container**: web UI, server and PostgreSQL in a single image. `docker run` and you're done
+- **No app changes**: a small collector tails the Spring Boot log files on each machine. No SDK, no agent in your app
+- **Errors become issues**: the same exception from the same code location is counted once, across all machines
+- **Install collectors from the UI**: fill in a form, copy the generated install code for Docker, Docker Compose, Kubernetes, Linux or Windows
+- **AI ready**: connect AI tools through MCP (`/api/mcp`, read only), or query logs and issues with read tokens
+- **Light, dark, English, Korean**; the UI loads no external fonts or CDNs
+
+| Issues | Issue detail |
+|---|---|
+| ![Issues](docs/images/issues.png) | ![Issue detail](docs/images/issue.png) |
+
+<details>
+<summary>Collector install code</summary>
+
+![Install code](docs/images/install.png)
+
+</details>
+
+### How it works
 
 ```
 [PC1, PC3, ...]                          [PC2]
@@ -12,17 +41,6 @@ app → log files → collector ── HTTP ──▶ Meerlog (UI + server + Pos
                                           ▲
                                         you
 ```
-
-## Features
-
-- **Log collection**: a lightweight collector tails Spring Boot log files on each machine and ships them to the server
-- **Error grouping**: the same error from many machines becomes one issue, grouped by exception type and code location
-- **Dashboard**: live overview, issue list, log search, settings
-- **One image**: web UI, server and PostgreSQL in a single image. Data lives in a separate volume
-- **Collector install from the UI**: save collector settings, copy the generated install code (Docker, Kubernetes, Linux systemd, Windows)
-- **Read tokens & MCP**: query logs and issues from scripts, or connect AI tools through MCP (`/api/mcp`, read only)
-- **Offline-friendly UI**: no external fonts or CDNs
-- **English / Korean UI**
 
 ## Quick start
 

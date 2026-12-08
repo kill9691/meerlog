@@ -2,9 +2,38 @@
 
 [English](README.md) | [한국어](README.ko.md)
 
-컨테이너 하나로 설치하는 셀프호스팅 로그 모니터링입니다.
+[![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+**컨테이너 하나로 설치하는 Spring Boot 앱용 셀프호스팅 로그 모니터링입니다.**
+
 망보는 미어캣처럼 앱을 지켜봅니다.
-여러 PC의 앱 로그를 모으고, 같은 에러를 이슈로 묶고, 한곳에서 검색합니다.
+앱이 이미 쓰고 있는 로그 파일을 읽어, 여러 PC에서 난 같은 에러를 이슈 하나로 묶고, 한곳에서 검색합니다.
+앱 코드 수정도, Elasticsearch도, SaaS 요금도 필요 없습니다.
+
+![현황](docs/images/dashboard.ko.png)
+
+## 특징
+
+- **컨테이너 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. `docker run` 한 번이면 끝
+- **앱 수정 없음**: PC마다 작은 수집기가 Spring Boot 로그 파일을 읽음. 앱에 SDK·에이전트 추가 없음
+- **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계
+- **화면에서 수집기 설치**: 양식 입력 → Docker, Docker Compose, Kubernetes, Linux, Windows 설치 코드 복사
+- **AI 도구 연결**: MCP(`/api/mcp`, 읽기 전용)로 AI 도구 연결, 조회용 토큰으로 스크립트 조회
+- **밝은·어두운 화면, 영어·한국어**. 화면은 외부 글꼴·CDN을 쓰지 않음
+
+| 이슈 | 이슈 상세 |
+|---|---|
+| ![이슈](docs/images/issues.ko.png) | ![이슈 상세](docs/images/issue.ko.png) |
+
+<details>
+<summary>수집기 설치 코드</summary>
+
+![설치 코드](docs/images/install.ko.png)
+
+</details>
+
+### 구조
 
 ```
 [PC1, PC3, ...]                       [PC2]
@@ -12,17 +41,6 @@
                                        ▲
                                      사용자
 ```
-
-## 기능
-
-- **로그 수집**: PC마다 가벼운 수집기가 Spring Boot 로그 파일을 읽어 서버로 보냄
-- **에러 묶기**: 여러 PC에서 난 같은 에러를 이슈 하나로. 예외 종류 + 코드 위치 기준
-- **화면**: 실시간 현황, 이슈 목록, 로그 검색, 설정
-- **이미지 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. 데이터는 별도 볼륨
-- **화면에서 수집기 설치**: 수집기 설정 저장 → 설치 코드 복사 (Docker, Kubernetes, Linux systemd, Windows)
-- **조회용 토큰, MCP**: 스크립트로 로그·이슈 조회, AI 도구는 MCP(`/api/mcp`, 읽기 전용)로 연결
-- **인터넷 없이 동작하는 화면**: 외부 글꼴·CDN 없음
-- **화면 언어**: 영어, 한국어
 
 ## 빠른 시작
 
