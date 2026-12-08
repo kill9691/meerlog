@@ -126,7 +126,8 @@ export const en = {
   'collectorForm.charset': 'Log encoding',
   'collectorForm.timeZone': 'Time zone',
   'collectorForm.apps': 'Apps',
-  'collectorForm.appsHint': 'Add one log folder per app. The *.log files in each folder are collected.',
+  'collectorForm.appsHint':
+    'Add one log folder per app. The *.log files in each folder are collected.',
   'collectorForm.appName': 'App name',
   'collectorForm.logDir': 'Log folder',
   'collectorForm.removeApp': 'Remove app {number}',
@@ -134,7 +135,8 @@ export const en = {
   'collectorForm.addApp': 'Add app',
   'collectorForm.saved': 'Saved. Run the install code below again to apply it on the machine.',
   'collectorForm.alreadyDeleted': 'This collector has already been deleted.',
-  'collectorForm.duplicateName': 'A collector with this machine name already exists. Use another name.',
+  'collectorForm.duplicateName':
+    'A collector with this machine name already exists. Use another name.',
 
   'rules.nameFormat':
     'Use only letters, numbers, dots (.), underscores (_), and hyphens (-), starting with a letter or number.',

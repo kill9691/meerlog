@@ -1,3 +1,4 @@
+import { omitBy } from 'lodash-es';
 import { useSyncExternalStore } from 'react';
 
 export type Query = Record<string, string>;
@@ -36,8 +37,7 @@ export function followLinkWithoutReload(event: MouseEvent) {
 }
 
 export function toSearch(query: Query) {
-  const filled = Object.entries(query).filter(([, value]) => value !== '');
-  return new URLSearchParams(filled).toString();
+  return new URLSearchParams(omitBy(query, (value) => value === '')).toString();
 }
 
 export function logsLink(query: Query) {

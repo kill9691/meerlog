@@ -132,8 +132,7 @@ export const ko: Translation = {
   'collectorForm.alreadyDeleted': '이미 지워진 수집기예요.',
   'collectorForm.duplicateName': '같은 PC 이름이 이미 있어요. 다른 이름을 써 주세요.',
 
-  'rules.nameFormat':
-    '글자, 숫자, 점(.), 밑줄(_), 하이픈(-)만 쓰고 글자나 숫자로 시작해 주세요.',
+  'rules.nameFormat': '글자, 숫자, 점(.), 밑줄(_), 하이픈(-)만 쓰고 글자나 숫자로 시작해 주세요.',
   'rules.nameTrailingDot': '이름 끝에는 점(.)을 쓸 수 없어요.',
   'rules.duplicateApp': '앱 이름이 겹쳐요.',
   'rules.windowsReserved': 'Windows에서 폴더 이름으로 쓸 수 없는 이름이에요.',
@@ -146,7 +145,8 @@ export const ko: Translation = {
     '저장한 설정으로 만들어요. 설정을 바꾸면 저장한 뒤 설치 코드를 다시 실행해 주세요. 한 PC에는 한 가지 방법으로만 설치해 주세요.',
   'install.otherServer':
     '이 코드는 {url}에 연결해요. 지금 접속한 주소와 달라요. 맞는 주소인지 확인해 주세요.',
-  'install.tokenHint': '설치 코드에 이 수집기의 토큰이 들어 있어요. 다른 사람에게 보이지 않게 해 주세요.',
+  'install.tokenHint':
+    '설치 코드에 이 수집기의 토큰이 들어 있어요. 다른 사람에게 보이지 않게 해 주세요.',
   'install.methods': '설치 방법',
   'install.note.docker':
     '앱이 있는 PC에서 실행해 주세요. Windows에서는 PowerShell을 써 주세요. 이 PC가 수집기 이미지를 받을 수 있어야 해요.',
@@ -158,7 +158,8 @@ export const ko: Translation = {
     'Docker 없이 설치해요. 64비트 Windows에서 관리자 Windows PowerShell에 붙여 넣어 주세요. 수집기 로그는 C:\\meerlog-collector\\collector.log에 남아요.',
   'install.problem.windowsPath':
     '{app}의 로그 폴더({path})가 Windows 경로라서 이 방법으로 설치할 수 없어요.',
-  'install.problem.linuxPath': '{app}의 로그 폴더({path})가 Linux 경로라서 이 방법으로 설치할 수 없어요.',
+  'install.problem.linuxPath':
+    '{app}의 로그 폴더({path})가 Linux 경로라서 이 방법으로 설치할 수 없어요.',
   'install.problem.mixed':
     '로그 폴더에 Windows 경로와 Linux 경로가 섞여 있어요. 한 PC의 경로만 적어 주세요.',
   'install.step.saveCompose': 'docker-compose.yml 파일로 저장',

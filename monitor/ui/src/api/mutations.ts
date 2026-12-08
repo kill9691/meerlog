@@ -1,0 +1,80 @@
+import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
+import { client, notifySessionChange } from './client';
+import { KEYS } from './queries';
+import type { Collector, CollectorValues, Credentials, IssuedToken, Settings } from './types';
+
+const COLLECTOR_LIST_KEY = [...KEYS.collectors, '/collectors'];
+
+export async function createAccount(credentials: Credentials) {
+  await client.post('/account', credentials);
+  notifySessionChange();
+}
+
+export async function logIn(credentials: Credentials) {
+  await client.post('/session', credentials);
+  notifySessionChange();
+}
+
+export async function logOut() {
+  await client.delete('/session');
+  notifySessionChange();
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await client.put('/account/password', { currentPassword, newPassword });
+}
+
+function useInvalidating<Input, Output>(key: QueryKey, send: (input: Input) => Promise<Output>) {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: send,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+  return mutation.mutateAsync;
+}
+
+export function useCreateToken() {
+  return useInvalidating(KEYS.tokens, async (name: string) => {
+    const response = await client.post<IssuedToken>('/tokens', { name });
+    return response.data;
+  });
+}
+
+export function useDeleteToken() {
+  return useInvalidating(KEYS.tokens, async (id: number) => {
+    await client.delete(`/tokens/${id}`);
+  });
+}
+
+export function useSaveSettings() {
+  return useInvalidating(KEYS.settings, async (settings: Settings) => {
+    await client.put('/settings', settings);
+  });
+}
+
+export function useHideIssue() {
+  return useInvalidating(KEYS.issues, async (id: number) => {
+    await client.post(`/issues/${id}/hide`);
+  });
+}
+
+export function useCreateCollector() {
+  return useInvalidating(COLLECTOR_LIST_KEY, async (values: CollectorValues) => {
+    const response = await client.post<Collector>('/collectors', values);
+    return response.data;
+  });
+}
+
+export function useUpdateCollector(id: number) {
+  return useInvalidating(COLLECTOR_LIST_KEY, async (values: CollectorValues) => {
+    await client.put(`/collectors/${id}`, values);
+  });
+}
+
+export function useDeleteCollector() {
+  return useInvalidating(COLLECTOR_LIST_KEY, async (id: number) => {
+    await client.delete(`/collectors/${id}`);
+  });
+}

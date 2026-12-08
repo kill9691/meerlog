@@ -1,0 +1,111 @@
+:root {
+  --bg: #f4f6f6;
+  --surface: #ffffff;
+  --text: #182124;
+  --muted: #56656a;
+  --line: #d9e0e1;
+  --hover: #edf3f3;
+  --accent: #0a6668;
+  --level-error: #c22f2f;
+  --level-warn: #c98500;
+  --level-info: #009088;
+  --level-debug: #7a52cc;
+  --error: #b02a20;
+  --warn: #855300;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, 'Malgun Gothic', monospace;
+  --sans: system-ui, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+
+  --font-xs: 12px;
+  --font-sm: 13px;
+  --font-md: 15px;
+  --font-lg: 17px;
+  --font-xl: 19px;
+  --font-2xl: 22px;
+
+  --space-2xs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --space-4xl: 48px;
+  --space-5xl: 64px;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-full: 999px;
+
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 40px;
+
+  --width-account: 360px;
+  --width-login: 400px;
+  --width-form: 760px;
+  --width-page: 1200px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111718;
+    --surface: #192122;
+    --text: #e3eaea;
+    --muted: #9aabae;
+    --line: #2d393b;
+    --hover: #212c2d;
+    --accent: #62c4c1;
+    --level-error: #cc3d3d;
+    --level-warn: #bf8f00;
+    --level-info: #1fa8a2;
+    --level-debug: #8a6be0;
+    --error: #ff9388;
+    --warn: #e9b55c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--font-md) / 1.5 var(--sans);
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-2xs);
+}
+
+h1 {
+  margin: 0 0 var(--space-lg);
+  font-size: var(--font-2xl);
+}
+
+h2 {
+  margin: var(--space-2xl) 0 var(--space-md);
+  font-size: var(--font-lg);
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: var(--font-sm);
+}
+
+.copy-source {
+  position: fixed;
+  top: 0;
+  opacity: 0;
+}

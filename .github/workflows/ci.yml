@@ -43,6 +43,8 @@ jobs:
           cache: npm
           cache-dependency-path: monitor/ui/package-lock.json
       - run: npm ci --no-fund --no-audit
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm run build
 
   image:

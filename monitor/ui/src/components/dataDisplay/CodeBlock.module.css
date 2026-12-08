@@ -1,0 +1,30 @@
+.codeBlock {
+  margin-top: var(--space-xl);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-md);
+}
+
+.status {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+
+.code {
+  margin: var(--space-sm) 0 0;
+  padding: var(--space-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

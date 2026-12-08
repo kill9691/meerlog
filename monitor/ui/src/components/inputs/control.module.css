@@ -1,0 +1,22 @@
+.control {
+  min-height: var(--control-md);
+  padding: 0 var(--space-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font: inherit;
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.full {
+  width: 100%;
+}
+
+.small {
+  min-height: var(--control-sm);
+  font-size: var(--font-sm);
+}

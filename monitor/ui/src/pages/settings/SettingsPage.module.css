@@ -1,0 +1,14 @@
+.label {
+  font-weight: 600;
+}
+
+.days {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.daysInput {
+  width: 90px;
+}

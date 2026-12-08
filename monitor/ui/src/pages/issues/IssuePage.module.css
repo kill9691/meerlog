@@ -1,0 +1,20 @@
+.heading {
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-3xl);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

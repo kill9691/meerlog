@@ -1,18 +1,28 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Activity, useEffect, useState } from 'react';
-import { findProblem, logOut, type Session, SESSION_CHANGE, useApi } from './api';
+import { SESSION_CHANGE } from './api/client';
+import { logOut } from './api/mutations';
+import { findProblem } from './api/problems';
+import { KEYS, useSession } from './api/queries';
+import type { Session } from './api/types';
+import styles from './App.module.css';
+import { Status } from './components/feedback/Status';
+import { Button } from './components/inputs/Button';
+import { LanguageSelect } from './components/inputs/LanguageSelect';
+import { Brand } from './components/layout/Brand';
+import { Main } from './components/layout/Main';
+import { TabLink } from './components/navigation/Tab';
 import { t, useLanguage } from './i18n';
-import { LanguageSelect } from './LanguageSelect';
 import type { MessageKey } from './messages/types';
-import { CollectorPage } from './pages/CollectorPage';
-import { CollectorsPage } from './pages/CollectorsPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { IssuePage } from './pages/IssuePage';
-import { IssuesPage } from './pages/IssuesPage';
-import { LoginPage } from './pages/LoginPage';
-import { LogsPage } from './pages/LogsPage';
-import { SettingsPage } from './pages/SettingsPage';
+import { CollectorPage } from './pages/collectors/CollectorPage';
+import { CollectorsPage } from './pages/collectors/CollectorsPage';
+import { DashboardPage } from './pages/dashboard/DashboardPage';
+import { IssuePage } from './pages/issues/IssuePage';
+import { IssuesPage } from './pages/issues/IssuesPage';
+import { LoginPage } from './pages/login/LoginPage';
+import { LogsPage } from './pages/logs/LogsPage';
+import { SettingsPage } from './pages/settings/SettingsPage';
 import { useRoute } from './route';
-import { Status } from './Status';
 
 const MENU: [string, MessageKey][] = [
   ['dashboard', 'nav.dashboard'],
@@ -26,16 +36,20 @@ export function App() {
   useLanguage();
   const [session, setSession] = useState<Session>();
   const [opened, setOpened] = useState(false);
+  const queryClient = useQueryClient();
   let pagesMode: 'visible' | 'hidden' = 'hidden';
   if (session?.loggedIn) {
     pagesMode = 'visible';
   }
 
   useEffect(() => {
-    const checkAgain = () => setSession(undefined);
+    const checkAgain = () => {
+      queryClient.removeQueries({ queryKey: KEYS.session });
+      setSession(undefined);
+    };
     window.addEventListener(SESSION_CHANGE, checkAgain);
     return () => window.removeEventListener(SESSION_CHANGE, checkAgain);
-  }, []);
+  }, [queryClient]);
 
   function applySession(checked: Session) {
     setSession(checked);
@@ -60,20 +74,20 @@ export function App() {
 }
 
 function SessionCheck({ onCheck }: { onCheck: (session: Session) => void }) {
-  const { data: session, failed } = useApi<Session>('/api/session');
+  const { data: session, failed } = useSession();
 
   useEffect(() => {
     if (session) {
       onCheck(session);
     }
-  }, [session]);
+  }, [session, onCheck]);
 
   return (
-    <main>
+    <Main>
       <Status failed={failed} loading empty={false}>
         {null}
       </Status>
-    </main>
+    </Main>
   );
 }
 
@@ -91,27 +105,25 @@ function Pages({ onLogOut }: { onLogOut: () => void }) {
 
   return (
     <>
-      <header>
-        <a className="brand" href="/">
-          {t('app.name')}
-        </a>
-        <nav aria-label={t('nav.label')}>
+      <header className={styles.header}>
+        <Brand href="/" />
+        <nav className={styles.nav} aria-label={t('nav.label')}>
           {MENU.map(([name, label]) => (
-            <a key={name} href={`/${name}`} aria-current={page === name && 'page'}>
+            <TabLink key={name} href={`/${name}`} current={page === name} size="large">
               {t(label)}
-            </a>
+            </TabLink>
           ))}
         </nav>
-        <div className="header-tools">
+        <div className={styles.tools}>
           <LanguageSelect />
-          <button type="button" className="log-out" onClick={logOutAndClose}>
+          <Button variant="ghost" onClick={logOutAndClose}>
             {t('auth.logOut')}
-          </button>
+          </Button>
         </div>
       </header>
-      <main>
+      <Main>
         <CurrentPage />
-      </main>
+      </Main>
     </>
   );
 }

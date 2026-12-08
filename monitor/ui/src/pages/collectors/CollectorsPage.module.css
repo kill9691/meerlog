@@ -1,0 +1,25 @@
+@import '../../styles/media.css';
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.head h1 {
+  margin: 0;
+}
+
+.row {
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-lg);
+  overflow-wrap: anywhere;
+}
+
+@media (--narrow) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

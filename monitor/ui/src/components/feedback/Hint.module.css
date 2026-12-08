@@ -1,0 +1,8 @@
+.hint {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+
+.compact {
+  margin: 0 0 var(--space-md);
+}

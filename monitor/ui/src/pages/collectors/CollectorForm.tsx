@@ -1,0 +1,238 @@
+import { uniq } from 'lodash-es';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
+import { statusOf } from '../../api/client';
+import { LOGGED_OUT_PROBLEM, type Problem } from '../../api/problems';
+import type { CollectorApp, CollectorValues } from '../../api/types';
+import { Hint } from '../../components/feedback/Hint';
+import { Button } from '../../components/inputs/Button';
+import { Field, FieldMessage, Fieldset, type LabelTone } from '../../components/inputs/Field';
+import { Select } from '../../components/inputs/Select';
+import { TextInput } from '../../components/inputs/TextInput';
+import { Actions } from '../../components/layout/Actions';
+import { FormLayout } from '../../components/layout/FormLayout';
+import { t, tOrEmpty } from '../../i18n';
+import type { MessageKey } from '../../messages/types';
+import styles from './CollectorForm.module.css';
+import {
+  cleanValues,
+  findAppNameProblem,
+  findLogDirProblem,
+  findNameProblem,
+  findServerUrlProblem,
+  isThisPcUrl,
+} from './collectorRules';
+
+const MAX_APPS = 50;
+const MAX_NAME_LENGTH = 100;
+const MAX_TEXT_LENGTH = 500;
+const CHARSETS = ['UTF-8', 'MS949'];
+const TIME_ZONES = ['UTC', ...Intl.supportedValuesOf('timeZone')];
+const EMPTY_APP: CollectorApp = { name: '', logDir: '' };
+const SAVE_PROBLEMS: Record<number, MessageKey> = {
+  400: 'problem.invalid',
+  401: LOGGED_OUT_PROBLEM,
+  404: 'collectorForm.alreadyDeleted',
+  409: 'collectorForm.duplicateName',
+};
+
+type Props = {
+  initialValues: CollectorValues;
+  onSave: (values: CollectorValues) => Promise<void>;
+  children?: ReactNode;
+};
+
+export function newCollectorValues(): CollectorValues {
+  return {
+    name: '',
+    serverUrl: window.location.origin,
+    logCharset: CHARSETS[0],
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    apps: [EMPTY_APP],
+  };
+}
+
+export function CollectorForm({ initialValues, onSave, children }: Props) {
+  const [values, setValues] = useState(initialValues);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<Problem>('');
+
+  function change(changed: Partial<CollectorValues>) {
+    setValues({ ...values, ...changed });
+    setMessage('');
+  }
+
+  function changeApp(index: number, changed: Partial<CollectorApp>) {
+    change({ apps: values.apps.with(index, { ...values.apps[index], ...changed }) });
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await onSave(cleanValues(values));
+      setMessage('collectorForm.saved');
+    } catch (error) {
+      setMessage(describeSaveProblem(error));
+    }
+    setSaving(false);
+  }
+
+  return (
+    <FormLayout width="wide" onSubmit={save}>
+      <TextField
+        label={t('collectorForm.hostName')}
+        variable="HOST_NAME"
+        placeholder="PC1"
+        maxLength={MAX_NAME_LENGTH}
+        value={values.name}
+        problem={findNameProblem(values.name)}
+        onChange={(name) => change({ name })}
+      />
+      <TextField
+        label={t('collectorForm.serverUrl')}
+        variable="SERVER_URL"
+        placeholder="http://10.0.0.5:8081"
+        maxLength={MAX_TEXT_LENGTH}
+        value={values.serverUrl}
+        problem={findServerUrlProblem(values.serverUrl)}
+        onChange={(serverUrl) => change({ serverUrl })}
+      >
+        {isThisPcUrl(values.serverUrl) && (
+          <FieldMessage tone="warning">{t('collectorForm.localhostWarning')}</FieldMessage>
+        )}
+      </TextField>
+      <SelectField
+        label={t('collectorForm.charset')}
+        variable="LOG_CHARSET"
+        options={CHARSETS}
+        value={values.logCharset}
+        onChange={(logCharset) => change({ logCharset })}
+      />
+      <SelectField
+        label={t('collectorForm.timeZone')}
+        variable="TZ"
+        options={TIME_ZONES}
+        value={values.timeZone}
+        onChange={(timeZone) => change({ timeZone })}
+      />
+      <Fieldset legend={t('collectorForm.apps')} variable="LOG_DIR">
+        <Hint spacing="compact">{t('collectorForm.appsHint')}</Hint>
+        {values.apps.map((app, index) => (
+          <div className={styles.appRow} key={index}>
+            <TextField
+              label={t('collectorForm.appName')}
+              labelTone="subtle"
+              placeholder="order"
+              maxLength={MAX_NAME_LENGTH}
+              value={app.name}
+              problem={findAppNameProblem(values.apps, index)}
+              onChange={(name) => changeApp(index, { name })}
+            />
+            <TextField
+              label={t('collectorForm.logDir')}
+              labelTone="subtle"
+              placeholder="/var/log/order"
+              maxLength={MAX_TEXT_LENGTH}
+              value={app.logDir}
+              problem={findLogDirProblem(app.logDir)}
+              onChange={(logDir) => changeApp(index, { logDir })}
+            />
+            <Button
+              variant="outlined"
+              className={styles.removeApp}
+              aria-label={t('collectorForm.removeApp', { number: index + 1 })}
+              disabled={values.apps.length === 1}
+              onClick={() => change({ apps: values.apps.toSpliced(index, 1) })}
+            >
+              {t('collectorForm.remove')}
+            </Button>
+          </div>
+        ))}
+        <Button
+          variant="outlined"
+          disabled={values.apps.length >= MAX_APPS}
+          onClick={() => change({ apps: [...values.apps, EMPTY_APP] })}
+        >
+          {t('collectorForm.addApp')}
+        </Button>
+      </Fieldset>
+      <Actions>
+        <Button type="submit" disabled={saving}>
+          {t('common.save')}
+        </Button>
+        {children}
+        <span role="status">{tOrEmpty(message)}</span>
+      </Actions>
+    </FormLayout>
+  );
+}
+
+function describeSaveProblem(error: unknown): MessageKey {
+  const status = statusOf(error);
+  if (status !== undefined && status in SAVE_PROBLEMS) {
+    return SAVE_PROBLEMS[status];
+  }
+  return 'problem.saveFailed';
+}
+
+type FieldProps = {
+  label: string;
+  variable?: string;
+  value: string;
+  onChange: (value: string) => void;
+};
+
+type TextFieldProps = FieldProps & {
+  labelTone?: LabelTone;
+  placeholder: string;
+  maxLength: number;
+  problem: Problem;
+  children?: ReactNode;
+};
+
+function TextField({
+  label,
+  variable,
+  labelTone,
+  problem,
+  onChange,
+  children,
+  ...input
+}: TextFieldProps) {
+  const id = useId();
+  const showsProblem = input.value !== '' && problem !== '';
+  return (
+    <Field label={label} htmlFor={id} variable={variable} labelTone={labelTone}>
+      <TextInput
+        {...input}
+        width="full"
+        id={id}
+        autoComplete="off"
+        spellCheck={false}
+        aria-invalid={showsProblem}
+        aria-describedby={`${id}-problem`}
+        ref={(element) => element?.setCustomValidity(tOrEmpty(problem))}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <FieldMessage id={`${id}-problem`} tone="problem">
+        {showsProblem && tOrEmpty(problem)}
+      </FieldMessage>
+      {children}
+    </Field>
+  );
+}
+
+type SelectFieldProps = FieldProps & { options: string[] };
+
+function SelectField({ label, variable, value, options, onChange }: SelectFieldProps) {
+  const id = useId();
+  return (
+    <Field label={label} htmlFor={id} variable={variable}>
+      <Select width="full" id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        {uniq([...options, value]).map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </Select>
+    </Field>
+  );
+}

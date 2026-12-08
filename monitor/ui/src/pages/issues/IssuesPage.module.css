@@ -1,0 +1,66 @@
+@import '../../styles/media.css';
+
+.row {
+  grid-template-columns: 84px minmax(0, 1fr) 200px 80px;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.count {
+  color: var(--muted);
+  text-align: right;
+}
+
+.count strong {
+  margin-right: var(--space-2xs);
+  color: var(--error);
+  font-size: var(--font-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  display: grid;
+  min-width: 0;
+}
+
+.title strong,
+.title code,
+.source {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title strong {
+  font-weight: 600;
+}
+
+.title code,
+.source,
+.time {
+  color: var(--muted);
+}
+
+.source,
+.time {
+  font-size: var(--font-sm);
+}
+
+.time {
+  text-align: right;
+}
+
+@media (--narrow) {
+  .row {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: var(--space-xs) var(--space-md);
+  }
+
+  .title {
+    grid-column: 2 / -1;
+  }
+
+  .source {
+    grid-column: 2;
+  }
+}

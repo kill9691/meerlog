@@ -1,0 +1,12 @@
+.form {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.narrow {
+  max-width: var(--width-account);
+}
+
+.wide {
+  max-width: var(--width-form);
+}

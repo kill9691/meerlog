@@ -1,0 +1,18 @@
+@import '../../styles/media.css';
+
+.main {
+  max-width: var(--width-page);
+  margin: 0 auto;
+  padding: var(--space-2xl);
+}
+
+@media (--narrow) {
+  .main {
+    padding: var(--space-lg);
+  }
+}
+
+.narrow {
+  max-width: var(--width-login);
+  padding-top: var(--space-5xl);
+}
