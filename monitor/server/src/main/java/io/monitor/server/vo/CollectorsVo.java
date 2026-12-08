@@ -28,10 +28,10 @@ public interface CollectorsVo {
       }
     }
 
-    record CollectorWithToken(@JsonUnwrapped Collector collector, String token) {
+    record CollectorWithToken(@JsonUnwrapped Collector collector, String token, String image) {
 
-      public static CollectorWithToken from(final CollectorEntity entity) {
-        return new CollectorWithToken(Collector.from(entity), entity.getToken());
+      public static CollectorWithToken from(final CollectorEntity entity, final String image) {
+        return new CollectorWithToken(Collector.from(entity), entity.getToken(), image);
       }
 
       @Override

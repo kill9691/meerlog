@@ -1,5 +1,6 @@
 package io.monitor.server.service;
 
+import io.monitor.server.CollectorImageProperties;
 import io.monitor.server.dto.CollectorsDto;
 import io.monitor.server.entity.CollectorAppEntity;
 import io.monitor.server.entity.CollectorEntity;
@@ -21,12 +22,15 @@ public class CollectorsService {
 
   private final CollectorRepository collectorRepository;
   private final CollectorQueryRepository collectorQueryRepository;
+  private final CollectorImageProperties collectorImageProperties;
 
   public CollectorsService(
       final CollectorRepository collectorRepository,
-      final CollectorQueryRepository collectorQueryRepository) {
+      final CollectorQueryRepository collectorQueryRepository,
+      final CollectorImageProperties collectorImageProperties) {
     this.collectorRepository = collectorRepository;
     this.collectorQueryRepository = collectorQueryRepository;
+    this.collectorImageProperties = collectorImageProperties;
   }
 
   public List<CollectorsVo.Get.Collector> findAll() {
@@ -37,7 +41,7 @@ public class CollectorsService {
 
   @Transactional(readOnly = true)
   public Optional<CollectorsVo.Get.CollectorWithToken> findById(final long id) {
-    return collectorRepository.findById(id).map(CollectorsVo.Get.CollectorWithToken::from);
+    return collectorRepository.findById(id).map(this::toDetail);
   }
 
   public boolean isCollectorToken(final String token) {
@@ -47,7 +51,7 @@ public class CollectorsService {
   @Transactional
   public CollectorsVo.Get.CollectorWithToken create(final CollectorsDto.Post.Req req) {
     final CollectorEntity collector = toBuilder(req).token(TokensService.randomToken()).build();
-    return CollectorsVo.Get.CollectorWithToken.from(saveWithUniqueName(collector));
+    return toDetail(saveWithUniqueName(collector));
   }
 
   @Transactional
@@ -60,6 +64,11 @@ public class CollectorsService {
   @Transactional
   public void delete(final long id) {
     collectorRepository.delete(findForUpdate(id));
+  }
+
+  private CollectorsVo.Get.CollectorWithToken toDetail(final CollectorEntity collector) {
+    return CollectorsVo.Get.CollectorWithToken.from(
+        collector, collectorImageProperties.collectorImage());
   }
 
   private CollectorEntity findForUpdate(final long id) {

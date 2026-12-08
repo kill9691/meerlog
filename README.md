@@ -21,7 +21,7 @@ app → log files → collector ── HTTP ──▶ Meerlog (UI + server + Pos
 - **One image**: web UI, server and PostgreSQL in a single image. Data lives in a separate volume
 - **Collector install from the UI**: save collector settings, copy the generated install code (Docker, Kubernetes, Linux systemd, Windows)
 - **Read tokens & MCP**: query logs and issues from scripts, or connect AI tools through MCP (`/api/mcp`, read only)
-- **Offline friendly**: no external fonts or CDNs
+- **Offline-friendly UI**: no external fonts or CDNs
 - **English / Korean UI**
 
 ## Quick start
@@ -72,10 +72,8 @@ Configuration, HTTPS, upgrade, backup: [install guide](docs/install.md)
 Requirements: JDK 25, Node.js 26, Docker or Podman.
 
 ```bash
-# collector image (bundled into the Meerlog image)
+# collector image (the Meerlog image takes collector.jar from it)
 docker build -t meerlog-collector collector
-docker tag meerlog-collector docker.io/library/meerlog-collector
-docker save -o monitor/collector.tar docker.io/library/meerlog-collector
 
 # Meerlog image
 docker compose -f monitor/docker-compose.yml up -d --build

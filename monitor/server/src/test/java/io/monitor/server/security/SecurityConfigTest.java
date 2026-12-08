@@ -94,7 +94,7 @@ class SecurityConfigTest {
 
     @Bean
     CollectorsService collectorsService() {
-      return new CollectorsService(null, null) {
+      return new CollectorsService(null, null, null) {
         @Override
         public boolean isCollectorToken(final String token) {
           return "COLLECT".equals(token);

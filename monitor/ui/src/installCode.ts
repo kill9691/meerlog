@@ -2,7 +2,7 @@ import type { CollectorApp, CollectorValues } from './api';
 import { t } from './i18n';
 import type { MessageKey } from './messages/types';
 
-export type InstallValues = CollectorValues & { token: string };
+export type InstallValues = CollectorValues & { token: string; image: string };
 
 export type InstallStep = { title: string; code: string };
 
@@ -73,18 +73,6 @@ function findMixedPaths(apps: CollectorApp[]) {
   return '';
 }
 
-function createImageStep({ serverUrl, apps }: CollectorValues): InstallStep {
-  let curl = 'curl';
-  if (apps.some(isWindowsPath)) {
-    curl = 'curl.exe';
-  }
-  return {
-    title: t('install.step.getImage'),
-    code: `${curl} -fO "${serverUrl}/downloads/collector.tar.gz"
-docker load -i collector.tar.gz`,
-  };
-}
-
 function createComposeSteps(collector: InstallValues): InstallStep[] {
   const volumes = collector.apps.map(
     ({ name, logDir }) => `      - type: bind
@@ -96,7 +84,7 @@ function createComposeSteps(collector: InstallValues): InstallStep[] {
 
 services:
   collector:
-    image: meerlog-collector:latest
+    image: '${collector.image}'
     restart: unless-stopped
     environment:
       SERVER_URL: '${collector.serverUrl}'
@@ -107,7 +95,6 @@ services:
     volumes:
 ${volumes.join('\n')}`;
   return [
-    createImageStep(collector),
     { title: t('install.step.saveCompose'), code: file },
     { title: t('install.step.run'), code: 'docker compose up -d' },
   ];
@@ -124,10 +111,9 @@ function createDockerSteps(collector: InstallValues): InstallStep[] {
     ...collector.apps.map(
       ({ name, logDir }) => `--mount "type=bind,source=${logDir},target=/logs/${name},readonly"`,
     ),
-    'meerlog-collector',
+    `"${collector.image}"`,
   ];
   return [
-    createImageStep(collector),
     { title: t('install.step.removeOld'), code: 'docker rm -f meerlog-collector' },
     { title: t('install.step.run'), code: run.join(' ') },
   ];
@@ -167,7 +153,7 @@ spec:
     spec:
       containers:
         - name: collector
-          image: meerlog-collector:latest
+          image: '${collector.image}'
           imagePullPolicy: IfNotPresent
           env:
             - name: SERVER_URL
@@ -190,11 +176,6 @@ ${mounts.join('\n')}
       volumes:
 ${volumes.join('\n')}`;
   return [
-    {
-      title: t('install.step.loadImageOnNodes'),
-      code: `curl -fO "${collector.serverUrl}/downloads/collector.tar.gz"
-gunzip -c collector.tar.gz | sudo ctr -n k8s.io images import -`,
-    },
     { title: t('install.step.saveKubernetes'), code: file },
     {
       title: t('install.step.run'),

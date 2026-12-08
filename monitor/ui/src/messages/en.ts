@@ -149,12 +149,13 @@ export const en = {
   'install.hint':
     'Built from the saved settings. After changing settings, save and run the install code again. Use only one install method per machine.',
   'install.otherServer':
-    'This code downloads and runs files from {url}, which isn’t the address you’re using now. Make sure it’s correct.',
+    'This code connects to {url}, which isn’t the address you’re using now. Make sure it’s correct.',
   'install.tokenHint': 'The install code contains this collector’s token. Keep it private.',
   'install.methods': 'Install method',
-  'install.note.docker': 'Run this on the machine that runs your apps. On Windows, use PowerShell.',
+  'install.note.docker':
+    'Run this on the machine that runs your apps. On Windows, use PowerShell. The machine must be able to pull the collector image.',
   'install.note.kubernetes':
-    'Log folders are paths on the node, not in the pod. Each node’s name is used as the machine name. Missing folders are created owned by root, so create them first if your app doesn’t run as root. If you use a private registry, push the image there and change only the image line.',
+    'Log folders are paths on the node, not in the pod. Each node’s name is used as the machine name. Missing folders are created owned by root, so create them first if your app doesn’t run as root. Nodes must be able to pull the collector image. If you use a private registry, push the image there and change the Meerlog server’s COLLECTOR_IMAGE environment variable.',
   'install.note.linux':
     'Installs without Docker. Paste this as root on 64-bit (x64) Linux with systemd. View the collector’s own logs with journalctl -u meerlog-collector.',
   'install.note.windows':
@@ -165,11 +166,9 @@ export const en = {
     'The log folder for {app} ({path}) is a Linux path, so this method can’t be used.',
   'install.problem.mixed':
     'The log folders mix Windows and Linux paths. Use paths from a single machine.',
-  'install.step.getImage': 'Get the image',
   'install.step.saveCompose': 'Save as docker-compose.yml',
   'install.step.run': 'Run',
   'install.step.removeOld': 'Only when reinstalling: remove the old collector',
-  'install.step.loadImageOnNodes': 'Load the image on every node',
   'install.step.saveKubernetes': 'Save as meerlog-collector.yaml',
   'install.step.runAsRoot': 'Run as root',
   'install.step.runAsAdmin': 'Run in Windows PowerShell as administrator',

@@ -65,7 +65,7 @@ export type CollectorValues = {
 
 export type Collector = CollectorValues & { id: number };
 
-export type CollectorDetail = Collector & { token: string };
+export type CollectorDetail = Collector & { token: string; image: string };
 
 type Result<T> = { url: string; data?: T; status?: number; failed: boolean };
 

@@ -21,7 +21,7 @@
 | Server | x64, Docker / Podman / Kubernetes |
 | Machines running your apps | x64 Linux or Windows, with or without Docker, or Kubernetes nodes |
 | Apps | Spring Boot, writing log files in the default format |
-| Network | Collectors must reach the server over HTTP |
+| Network | Collectors must reach the server over HTTP. Docker / Kubernetes collectors pull their image from `ghcr.io` |
 
 ## 1. Install the server
 
@@ -146,7 +146,7 @@ Kubernetes:
 
 - Log folders are paths **on the node**, not in the pod
 - The node name is used as the machine name
-- The first step loads the collector image into containerd on each node (`ctr`). With a private registry, push the image there and change only the `image` line instead
+- Nodes pull the collector image from `ghcr.io`
 - Missing log folders are created owned by root → create them first if your app doesn't run as root
 
 ### What gets collected
@@ -176,6 +176,7 @@ Set as environment variables on the server container.
 | `LOG_RETENTION_DAYS` | `30` | Days to keep logs. The value set in the UI takes precedence |
 | `DB_URL` | (built-in PostgreSQL) | Use an external PostgreSQL, e.g. `jdbc:postgresql://db:5432/meerlog` |
 | `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | External PostgreSQL credentials |
+| `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<server version>` | Collector image used in Docker / Kubernetes install codes. Change it if you copy the image to a private registry |
 
 External PostgreSQL:
 

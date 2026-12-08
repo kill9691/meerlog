@@ -21,7 +21,7 @@
 | 서버 | x64, Docker / Podman / Kubernetes |
 | 앱이 도는 PC | x64 Linux 또는 Windows (Docker 있어도 없어도 됨), 또는 Kubernetes 노드 |
 | 앱 | 기본 형식으로 로그 파일을 쓰는 Spring Boot |
-| 네트워크 | 수집기에서 서버로 HTTP 접속 가능 |
+| 네트워크 | 수집기에서 서버로 HTTP 접속 가능. Docker / Kubernetes 수집기는 `ghcr.io`에서 이미지를 받음 |
 
 ## 1. 서버 설치
 
@@ -146,7 +146,7 @@ Kubernetes:
 
 - 로그 폴더는 파드 안이 아니라 **노드의** 경로
 - 노드 이름이 PC 이름으로 쓰임
-- 첫 단계에서 노드마다 containerd에 수집기 이미지를 넣음(`ctr`). 사설 레지스트리를 쓰면 그곳에 이미지를 올리고 `image` 줄만 바꿔도 됨
+- 노드가 `ghcr.io`에서 수집기 이미지를 받음
 - 없는 로그 폴더는 root 소유로 생성 → 앱이 root로 돌지 않으면 폴더를 먼저 만들 것
 
 ### 수집 대상
@@ -176,6 +176,7 @@ Kubernetes:
 | `LOG_RETENTION_DAYS` | `30` | 로그 보관 기간(일). 화면에서 정한 값 우선 |
 | `DB_URL` | (내부 PostgreSQL) | 외부 PostgreSQL 사용. 예: `jdbc:postgresql://db:5432/meerlog` |
 | `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | 외부 PostgreSQL 계정 |
+| `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<서버 버전>` | Docker / Kubernetes 설치 코드에 쓰는 수집기 이미지. 사설 레지스트리로 옮겨 쓰면 변경 |
 
 외부 PostgreSQL:
 

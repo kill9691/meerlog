@@ -21,7 +21,7 @@
 - **이미지 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. 데이터는 별도 볼륨
 - **화면에서 수집기 설치**: 수집기 설정 저장 → 설치 코드 복사 (Docker, Kubernetes, Linux systemd, Windows)
 - **조회용 토큰, MCP**: 스크립트로 로그·이슈 조회, AI 도구는 MCP(`/api/mcp`, 읽기 전용)로 연결
-- **인터넷 차단 환경 지원**: 외부 글꼴·CDN 없음
+- **인터넷 없이 동작하는 화면**: 외부 글꼴·CDN 없음
 - **화면 언어**: 영어, 한국어
 
 ## 빠른 시작
@@ -72,10 +72,8 @@ http://localhost:8081 접속. 다른 PC의 수집기가 접속하려면 Ingress,
 필요: JDK 25, Node.js 26, Docker 또는 Podman
 
 ```bash
-# 수집기 이미지 (Meerlog 이미지에 포함됨)
+# 수집기 이미지 (Meerlog 이미지가 여기서 collector.jar를 가져감)
 docker build -t meerlog-collector collector
-docker tag meerlog-collector docker.io/library/meerlog-collector
-docker save -o monitor/collector.tar docker.io/library/meerlog-collector
 
 # Meerlog 이미지
 docker compose -f monitor/docker-compose.yml up -d --build

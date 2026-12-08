@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/meerlog
+      COLLECTOR_IMAGE: ghcr.io/${{ github.repository_owner }}/meerlog-collector
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -27,9 +28,12 @@ jobs:
 
       - name: Build collector image
         run: |
-          docker build -t meerlog-collector collector
-          docker tag meerlog-collector docker.io/library/meerlog-collector
-          docker save -o monitor/collector.tar docker.io/library/meerlog-collector
+          docker build \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label org.opencontainers.image.version=$VERSION \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            --label org.opencontainers.image.licenses=AGPL-3.0-only \
+            -t "$COLLECTOR_IMAGE:$VERSION" collector
 
       - name: Build monitor image
         run: |
@@ -38,16 +42,19 @@ jobs:
             --label org.opencontainers.image.version=$VERSION \
             --label org.opencontainers.image.revision=${{ github.sha }} \
             --label org.opencontainers.image.licenses=AGPL-3.0-only \
+            --build-arg COLLECTOR_IMAGE="$COLLECTOR_IMAGE:$VERSION" \
             -t "$IMAGE:$VERSION" monitor
 
-      - name: Push image
+      - name: Push images
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMAGE:$VERSION"
-          if [ "$PRERELEASE" = "false" ]; then
-            docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
-            docker push "$IMAGE:latest"
-          fi
+          for image in "$COLLECTOR_IMAGE" "$IMAGE"; do
+            docker push "$image:$VERSION"
+            if [ "$PRERELEASE" = "false" ]; then
+              docker tag "$image:$VERSION" "$image:latest"
+              docker push "$image:latest"
+            fi
+          done
 
       - name: Create GitHub release
         env:

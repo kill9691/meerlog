@@ -145,12 +145,13 @@ export const ko: Translation = {
   'install.hint':
     '저장한 설정으로 만들어요. 설정을 바꾸면 저장한 뒤 설치 코드를 다시 실행해 주세요. 한 PC에는 한 가지 방법으로만 설치해 주세요.',
   'install.otherServer':
-    '이 코드는 {url}에서 파일을 받아 실행해요. 지금 접속한 주소와 달라요. 맞는 주소인지 확인해 주세요.',
+    '이 코드는 {url}에 연결해요. 지금 접속한 주소와 달라요. 맞는 주소인지 확인해 주세요.',
   'install.tokenHint': '설치 코드에 이 수집기의 토큰이 들어 있어요. 다른 사람에게 보이지 않게 해 주세요.',
   'install.methods': '설치 방법',
-  'install.note.docker': '앱이 있는 PC에서 실행해 주세요. Windows에서는 PowerShell을 써 주세요.',
+  'install.note.docker':
+    '앱이 있는 PC에서 실행해 주세요. Windows에서는 PowerShell을 써 주세요. 이 PC가 수집기 이미지를 받을 수 있어야 해요.',
   'install.note.kubernetes':
-    '로그 폴더는 파드가 아니라 노드의 경로예요. PC 이름은 노드 이름으로 정해져요. 없는 폴더는 root 소유로 만들어지니, 앱이 root로 실행되지 않으면 미리 만들어 두세요. 사내 레지스트리를 쓰면 이미지를 올리고 image만 바꿔 주세요.',
+    '로그 폴더는 파드가 아니라 노드의 경로예요. PC 이름은 노드 이름으로 정해져요. 없는 폴더는 root 소유로 만들어지니, 앱이 root로 실행되지 않으면 미리 만들어 두세요. 노드가 수집기 이미지를 받을 수 있어야 해요. 사내 레지스트리를 쓰면 이미지를 그곳에 올리고 Meerlog 서버의 COLLECTOR_IMAGE 환경 변수를 바꿔 주세요.',
   'install.note.linux':
     'Docker 없이 설치해요. systemd를 쓰는 64비트(x64) Linux에서 root로 붙여 넣어 주세요. 수집기 로그는 journalctl -u meerlog-collector로 볼 수 있어요.',
   'install.note.windows':
@@ -160,11 +161,9 @@ export const ko: Translation = {
   'install.problem.linuxPath': '{app}의 로그 폴더({path})가 Linux 경로라서 이 방법으로 설치할 수 없어요.',
   'install.problem.mixed':
     '로그 폴더에 Windows 경로와 Linux 경로가 섞여 있어요. 한 PC의 경로만 적어 주세요.',
-  'install.step.getImage': '이미지 받기',
   'install.step.saveCompose': 'docker-compose.yml 파일로 저장',
   'install.step.run': '실행',
   'install.step.removeOld': '다시 설치할 때만: 기존 수집기 지우기',
-  'install.step.loadImageOnNodes': '모든 노드에 이미지 넣기',
   'install.step.saveKubernetes': 'meerlog-collector.yaml 파일로 저장',
   'install.step.runAsRoot': 'root로 실행',
   'install.step.runAsAdmin': '관리자 Windows PowerShell에서 실행',
