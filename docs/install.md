@@ -1,0 +1,285 @@
+# Install guide
+
+[English](install.md) | [한국어](install.ko.md)
+
+- [Requirements](#requirements)
+- [1. Install the server](#1-install-the-server)
+- [2. Create the admin account](#2-create-the-admin-account)
+- [3. Install collectors](#3-install-collectors)
+- [Configuration](#configuration)
+- [HTTPS](#https)
+- [Upgrade](#upgrade)
+- [Backup and restore](#backup-and-restore)
+- [Reset the admin password](#reset-the-admin-password)
+- [Uninstall](#uninstall)
+- [Troubleshooting](#troubleshooting)
+
+## Requirements
+
+| | |
+|---|---|
+| Server | x64, Docker / Podman / Kubernetes |
+| Machines running your apps | x64 Linux or Windows, with or without Docker, or Kubernetes nodes |
+| Apps | Spring Boot, writing log files in the default format |
+| Network | Collectors must reach the server over HTTP |
+
+## 1. Install the server
+
+Pick one. The image contains the web UI, the server and PostgreSQL. Data is stored in a volume, outside the image.
+
+Image tags: `latest`, or a version such as `0.1.0` ([releases](https://github.com/kill9691/meerlog/releases)). Use a version tag in production so the server only changes when you decide.
+
+### Docker
+
+```bash
+docker run -d --name meerlog \
+  -p 8081:80 \
+  -v meerlog-data:/var/lib/postgresql \
+  --stop-timeout 60 \
+  --restart unless-stopped \
+  ghcr.io/kill9691/meerlog:latest
+```
+
+- `--stop-timeout 60`: gives PostgreSQL time to shut down cleanly
+- Never attach the same volume to two containers → data corruption
+
+### Docker Compose
+
+Save as `docker-compose.yml`, then run `docker compose up -d`.
+
+```yaml
+services:
+  meerlog:
+    image: ghcr.io/kill9691/meerlog:latest
+    container_name: meerlog
+    ports:
+      - "8081:80"
+    environment:
+      LOG_RETENTION_DAYS: 30
+    volumes:
+      - meerlog-data:/var/lib/postgresql
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+volumes:
+  meerlog-data:
+```
+
+### Kubernetes
+
+[`deploy/kubernetes/meerlog.yaml`](../deploy/kubernetes/meerlog.yaml) creates a PersistentVolumeClaim (20Gi), a Deployment and a Service.
+
+```bash
+curl -fLO https://raw.githubusercontent.com/kill9691/meerlog/main/deploy/kubernetes/meerlog.yaml
+# edit if needed: storage size, image tag, LOG_RETENTION_DAYS
+kubectl apply -f meerlog.yaml
+kubectl rollout status deployment/meerlog
+```
+
+- Keep `replicas: 1` and `strategy: Recreate` → two pods on one volume corrupt the data
+- Quick check from your PC: `kubectl port-forward service/meerlog 8081:80` → http://localhost:8081
+- Collectors on other machines need an address outside the cluster: Ingress, `LoadBalancer` or `NodePort`. Example Ingress:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: meerlog
+spec:
+  rules:
+    - host: meerlog.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: meerlog
+                port:
+                  number: 80
+```
+
+- Allow request bodies of at least **20 MB** in your Ingress controller → collectors send logs in batches. How to set this depends on the controller
+
+## 2. Create the admin account
+
+1. Open the server address, e.g. http://localhost:8081
+2. **Create the admin account right away** → until an account exists, the first visitor becomes the admin
+3. Choose the UI language (English / Korean) in the top menu
+
+## 3. Install collectors
+
+One collector per machine. It watches the log folders of the apps on that machine and sends new lines to the server.
+
+### Add a collector in the UI
+
+1. **Collectors** → **Add collector**
+2. Fill in:
+
+| Field | Description |
+|---|---|
+| Machine name | Name shown in Meerlog. Must be unique |
+| Meerlog server URL | Address the machine uses to reach the server, e.g. `http://192.168.0.10:8081`. Not `localhost` → other machines and containers can't reach it |
+| Log encoding | Encoding of the log files, e.g. `UTF-8`, `MS949` |
+| Time zone | Time zone the apps write log times in |
+| Apps | One row per app: app name + log folder on that machine |
+
+3. **Save** → the install code appears
+4. Pick an install method, copy the code, run it on the machine
+
+The install code contains the collector's token. Keep it private.
+
+### Install methods
+
+| Method | Where to run | Notes |
+|---|---|---|
+| Docker Compose | Machine with Docker | Windows: run in PowerShell |
+| Docker | Machine with Docker | Windows: run in PowerShell |
+| Kubernetes | Every node + `kubectl` | DaemonSet: one collector per node |
+| Linux | As root, x64 Linux with systemd | No Docker needed. Installs to `/opt/meerlog-collector` |
+| Windows | Windows PowerShell as administrator, x64 | No Docker needed. Installs to `C:\meerlog-collector`, runs as a scheduled task |
+
+- Use only one method per machine
+- Changed the settings → save, then run the install code again
+
+Kubernetes:
+
+- Log folders are paths **on the node**, not in the pod
+- The node name is used as the machine name
+- The first step loads the collector image into containerd on each node (`ctr`). With a private registry, push the image there and change only the `image` line instead
+- Missing log folders are created owned by root → create them first if your app doesn't run as root
+
+### What gets collected
+
+- `*.log` files directly inside each app's log folder. Rotated files with a date or number are skipped
+- Only lines written **while the collector is running**
+- Spring Boot default log format
+- If the server is down, the collector waits and continues where it left off
+
+### Check the collector
+
+Make your app write a log line, then look for it in **Logs**. If it doesn't show up, see the collector's own log:
+
+| Method | Command |
+|---|---|
+| Docker / Docker Compose | `docker logs meerlog-collector` |
+| Kubernetes | `kubectl logs daemonset/meerlog-collector` |
+| Linux | `journalctl -u meerlog-collector` |
+| Windows | `C:\meerlog-collector\collector.log` |
+
+## Configuration
+
+Set as environment variables on the server container.
+
+| Variable | Default | Description |
+|---|---|---|
+| `LOG_RETENTION_DAYS` | `30` | Days to keep logs. The value set in the UI takes precedence |
+| `DB_URL` | (built-in PostgreSQL) | Use an external PostgreSQL, e.g. `jdbc:postgresql://db:5432/meerlog` |
+| `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | External PostgreSQL credentials |
+
+External PostgreSQL:
+
+- PostgreSQL 18, an empty database. Tables are created on first start
+- With `DB_URL` set, the built-in PostgreSQL doesn't start and the data volume isn't needed
+- Kubernetes: put `DB_PASSWORD` in a Secret and reference it with `valueFrom.secretKeyRef`
+
+## HTTPS
+
+Meerlog has no built-in TLS: passwords and tokens travel in plain text. Outside a trusted internal network, put an HTTPS reverse proxy (or a TLS Ingress) in front.
+
+- Forward every path to port 80 of the container
+- Allow request bodies of at least 20 MB
+- Use the `https://` address as the server URL in collector settings
+
+## Upgrade
+
+Data stays in the volume. Back up first.
+
+| Install | Steps |
+|---|---|
+| Docker | `docker pull ghcr.io/kill9691/meerlog:<tag>` → `docker rm -f meerlog` → run the same `docker run` command with the new tag |
+| Docker Compose | Change the tag → `docker compose pull` → `docker compose up -d` |
+| Kubernetes | `kubectl set image deployment/meerlog meerlog=ghcr.io/kill9691/meerlog:<tag>`. With `latest`: `kubectl rollout restart deployment/meerlog` |
+
+## Backup and restore
+
+Docker, built-in PostgreSQL. Stop the server so the files are consistent.
+
+Backup:
+
+```bash
+docker stop meerlog
+docker run --rm --entrypoint tar \
+  -v meerlog-data:/var/lib/postgresql -v "$(pwd)":/backup \
+  ghcr.io/kill9691/meerlog:latest czf /backup/meerlog-backup.tar.gz -C /var/lib/postgresql .
+docker start meerlog
+```
+
+Restore into a new, empty volume:
+
+```bash
+docker volume create meerlog-data-restored
+docker run --rm --entrypoint tar \
+  -v meerlog-data-restored:/var/lib/postgresql -v "$(pwd)":/backup \
+  ghcr.io/kill9691/meerlog:latest xzf /backup/meerlog-backup.tar.gz -C /var/lib/postgresql
+```
+
+Then start the server with `-v meerlog-data-restored:/var/lib/postgresql`.
+
+- Windows PowerShell: use `${PWD}` instead of `"$(pwd)"`
+- Kubernetes: scale down with `kubectl scale deployment/meerlog --replicas=0`, back up the volume with your storage's snapshot tool, then scale back to 1
+- External PostgreSQL: use your usual database backup
+
+## Reset the admin password
+
+Delete the account, then create a new one right away in the UI.
+
+```bash
+docker exec meerlog psql -U monitor -c "DELETE FROM account"
+# Kubernetes
+kubectl exec deployment/meerlog -- psql -U monitor -c "DELETE FROM account"
+```
+
+- Until the new account is created, the first visitor becomes the admin → do it immediately
+- Built-in PostgreSQL only. External PostgreSQL: run the same SQL there
+
+## Uninstall
+
+Server:
+
+| Install | Remove the server | Also delete all data |
+|---|---|---|
+| Docker | `docker rm -f meerlog` | `docker volume rm meerlog-data` |
+| Docker Compose | `docker compose down` | `docker compose down -v` |
+| Kubernetes | `kubectl delete deployment/meerlog service/meerlog` | `kubectl delete pvc/meerlog-data` |
+
+Collector:
+
+| Method | Command |
+|---|---|
+| Docker | `docker rm -f meerlog-collector` |
+| Docker Compose | `docker compose down` in the folder with the collector's `docker-compose.yml` |
+| Kubernetes | `kubectl delete daemonset/meerlog-collector secret/meerlog-collector` |
+| Linux | `systemctl disable --now meerlog-collector && rm -rf /opt/meerlog-collector /etc/systemd/system/meerlog-collector.service && systemctl daemon-reload` |
+| Windows | See below |
+
+Windows, in Windows PowerShell as administrator:
+
+```powershell
+Unregister-ScheduledTask -TaskName meerlog-collector -Confirm:$false
+Get-Process java -ErrorAction SilentlyContinue | Where-Object Path -like 'C:\meerlog-collector\*' | Stop-Process -Force
+cmd /c rmdir /s /q C:\meerlog-collector
+```
+
+- Use `rmdir`, not `Remove-Item -Recurse` → `C:\meerlog-collector\logs` holds links to your apps' log folders, and `rmdir` removes only the links
+- Then delete the collector in the UI → its token stops working
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `502` right after start | The server is still starting. Wait about a minute |
+| Collector can't connect | Check the server URL in collector settings: not `localhost`, reachable from that machine, firewall open |
+| Other machines can't reach the server on Windows Podman | Podman on Windows publishes ports on `127.0.0.1` only → extra network setup needed |
+| No logs appear | Only lines written after the collector started are sent. Check the log format (Spring Boot default), the `*.log` file name and the log encoding |
+| Collector stopped sending | The collector was deleted in the UI, so its token no longer works → add it again and rerun the install code |

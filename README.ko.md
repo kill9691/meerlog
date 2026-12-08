@@ -26,7 +26,9 @@
 
 ## 빠른 시작
 
-필요: Docker 또는 Podman, x64
+필요: x64, Docker / Podman / Kubernetes. 자세한 설치: [docs/install.ko.md](docs/install.ko.md)
+
+### Docker
 
 ```bash
 docker run -d --name meerlog \
@@ -37,29 +39,24 @@ docker run -d --name meerlog \
   ghcr.io/kill9691/meerlog:latest
 ```
 
-1. http://localhost:8081 접속
-2. **바로 관리자 계정 생성** → 계정이 없으면 처음 접속한 사람이 관리자
-3. **수집기** 메뉴 → 수집기 추가 → 설치 코드 복사
-4. 앱이 로그를 쓰는 PC마다 설치 코드 실행
+http://localhost:8081 접속
 
-### 설정
+### Kubernetes
 
-| 환경 변수 | 기본값 | 설명 |
-|---|---|---|
-| `LOG_RETENTION_DAYS` | `30` | 로그 보관 기간(일). 화면에서 정한 값 우선 |
-| `DB_URL` | (내부 PostgreSQL) | 외부 PostgreSQL 사용. 예: `jdbc:postgresql://db:5432/monitor` |
-| `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | 외부 PostgreSQL 계정 |
+```bash
+kubectl apply -f https://raw.githubusercontent.com/kill9691/meerlog/main/deploy/kubernetes/meerlog.yaml
+kubectl port-forward service/meerlog 8081:80
+```
 
-- 같은 데이터 볼륨을 두 컨테이너에 연결 금지 → 데이터 손상
+http://localhost:8081 접속. 다른 PC의 수집기가 접속하려면 Ingress, `LoadBalancer`, `NodePort`로 서비스 공개 → [가이드](docs/install.ko.md#kubernetes)
 
-### 수집기
+### 다음 단계
 
-- PC 하나에 수집기 하나, 앱 여러 개 수집 가능
-- 앱 하나 = 로그 폴더 하나 = `/logs/앱이름`. 폴더 이름이 앱 이름
-- 앱 폴더의 `*.log`만 수집. 날짜·번호 붙은 옛 파일 제외
-- **수집기가 켜져 있는 동안 추가된 로그만** 수집
-- 로그 형식: Spring Boot 기본 형식
-- 서버가 꺼지면 기다렸다가 이어서 전송
+1. **바로 관리자 계정 생성** → 계정이 없으면 처음 접속한 사람이 관리자
+2. **수집기** 메뉴 → 수집기 추가 → 설치 코드 복사 (Docker, Kubernetes, Linux, Windows)
+3. 앱이 로그를 쓰는 PC마다 설치 코드 실행
+
+설정, HTTPS, 업데이트, 백업: [설치 가이드](docs/install.ko.md)
 
 ## 알려진 한계
 
@@ -93,6 +90,7 @@ docker compose -f demo-app/docker-compose.yml up -d --build
 | `monitor/server/` | 서버: 로그 저장, 조회 API (Spring Boot) |
 | `monitor/ui/` | 화면 (React + TypeScript) |
 | `demo-app/` | 테스트 앱 |
+| `deploy/kubernetes/` | Kubernetes 배포 파일 |
 
 ## 라이선스
 

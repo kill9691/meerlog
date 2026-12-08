@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: meerlog-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meerlog
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: meerlog
+  template:
+    metadata:
+      labels:
+        app: meerlog
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: meerlog
+          image: ghcr.io/kill9691/meerlog:latest
+          ports:
+            - containerPort: 80
+          env:
+            - name: LOG_RETENTION_DAYS
+              value: "30"
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: meerlog-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: meerlog
+spec:
+  selector:
+    app: meerlog
+  ports:
+    - port: 80
+      targetPort: 80

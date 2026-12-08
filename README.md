@@ -26,7 +26,9 @@ app → log files → collector ── HTTP ──▶ Meerlog (UI + server + Pos
 
 ## Quick start
 
-Requirements: Docker or Podman, x64.
+Requirements: x64, Docker / Podman / Kubernetes. Full guide: [docs/install.md](docs/install.md)
+
+### Docker
 
 ```bash
 docker run -d --name meerlog \
@@ -37,29 +39,24 @@ docker run -d --name meerlog \
   ghcr.io/kill9691/meerlog:latest
 ```
 
-1. Open http://localhost:8081
-2. **Create the admin account right away** — the first visitor becomes the admin
-3. Go to **Collectors** → add a collector → copy the install code
-4. Run the install code on each machine where your apps write logs
+Open http://localhost:8081
 
-### Configuration
+### Kubernetes
 
-| Variable | Default | Description |
-|---|---|---|
-| `LOG_RETENTION_DAYS` | `30` | Days to keep logs. The value set in the UI takes precedence |
-| `DB_URL` | (built-in PostgreSQL) | Use an external PostgreSQL, e.g. `jdbc:postgresql://db:5432/monitor` |
-| `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | External PostgreSQL credentials |
+```bash
+kubectl apply -f https://raw.githubusercontent.com/kill9691/meerlog/main/deploy/kubernetes/meerlog.yaml
+kubectl port-forward service/meerlog 8081:80
+```
 
-- Never attach the same data volume to two containers → data corruption
+Open http://localhost:8081. For collectors on other machines, expose the service with an Ingress, `LoadBalancer` or `NodePort` → [guide](docs/install.md#kubernetes)
 
-### Collector
+### Next
 
-- One collector per machine; it can watch many apps
-- One app = one log folder, mounted at `/logs/<app name>`. The folder name becomes the app name
-- Only `*.log` files in each app folder. Rotated files with dates or numbers are skipped
-- Collects only lines written **while the collector is running**
-- Log format: Spring Boot default format
-- If the server is down, the collector waits and resumes where it left off
+1. **Create the admin account right away** — the first visitor becomes the admin
+2. Go to **Collectors** → add a collector → copy the install code (Docker, Kubernetes, Linux, Windows)
+3. Run the install code on each machine where your apps write logs
+
+Configuration, HTTPS, upgrade, backup: [install guide](docs/install.md)
 
 ## Known limitations
 
@@ -93,6 +90,7 @@ docker compose -f demo-app/docker-compose.yml up -d --build
 | `monitor/server/` | Server: log storage, query API (Spring Boot) |
 | `monitor/ui/` | Web UI (React + TypeScript) |
 | `demo-app/` | Demo app for testing |
+| `deploy/kubernetes/` | Kubernetes manifest |
 
 ## License
 
