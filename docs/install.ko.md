@@ -284,3 +284,4 @@ cmd /c rmdir /s /q C:\meerlog-collector
 | Windows Podman에서 다른 PC가 서버에 접속 못 함 | Windows Podman은 포트를 `127.0.0.1`에서만 엶 → 네트워크 설정 필요 |
 | 로그가 안 보임 | 수집기를 켠 뒤 새로 쓰인 줄만 보냄. 로그 형식(Spring Boot 기본), `*.log` 파일 이름, 로그 인코딩 확인 |
 | 수집기가 전송을 멈춤 | 화면에서 수집기를 지워 토큰이 막힘 → 다시 추가하고 설치 코드 재실행 |
+| Windows Podman에서 수집기와 서버를 같은 PC에 설치: `I/O error on POST request for "http://localhost:8081/api/logs"` | 수집기 컨테이너 안의 `localhost`는 컨테이너 자신 → `podman run`에 `--network host` 추가 (Docker Compose: `collector` 아래 `network_mode: host`), 서버 주소는 `http://localhost:8081` |

@@ -284,3 +284,4 @@ cmd /c rmdir /s /q C:\meerlog-collector
 | Other machines can't reach the server on Windows Podman | Podman on Windows publishes ports on `127.0.0.1` only → extra network setup needed |
 | No logs appear | Only lines written after the collector started are sent. Check the log format (Spring Boot default), the `*.log` file name and the log encoding |
 | Collector stopped sending | The collector was deleted in the UI, so its token no longer works → add it again and rerun the install code |
+| Collector and server on the same Windows Podman machine: `I/O error on POST request for "http://localhost:8081/api/logs"` | Inside the collector container, `localhost` is the container itself → add `--network host` to `podman run` (Docker Compose: `network_mode: host` under `collector`) and use `http://localhost:8081` as the server URL |
