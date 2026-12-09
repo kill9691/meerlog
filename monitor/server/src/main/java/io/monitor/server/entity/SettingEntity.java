@@ -16,10 +16,28 @@ public class SettingEntity {
   public static final boolean ONLY_ID = true;
 
   @Id private Boolean id;
-  private int logRetentionDays;
+  private Integer logRetentionDays;
+  private String publicUrl;
 
-  public SettingEntity(final int logRetentionDays) {
-    this.id = ONLY_ID;
-    this.logRetentionDays = logRetentionDays;
+  public static SettingEntity empty() {
+    final SettingEntity setting = new SettingEntity();
+    setting.id = ONLY_ID;
+    return setting;
+  }
+
+  public void update(final Integer logRetentionDays, final String publicUrl) {
+    if (logRetentionDays != null) {
+      this.logRetentionDays = logRetentionDays;
+    }
+    if (publicUrl != null) {
+      this.publicUrl = emptyToNull(publicUrl);
+    }
+  }
+
+  private static String emptyToNull(final String value) {
+    if (value.isEmpty()) {
+      return null;
+    }
+    return value;
   }
 }

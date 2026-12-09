@@ -1,4 +1,4 @@
-import type { ChangeEvent, FormEvent } from 'react';
+import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { Button } from '../../components/inputs/Button';
 import { Select } from '../../components/inputs/Select';
 import { TextInput } from '../../components/inputs/TextInput';
@@ -37,13 +37,13 @@ function periodQuery({ hours, from, to }: Query): Query {
   return period;
 }
 
-function selectedPeriod(form: FormData): Query {
-  const hours = String(form.get('hours'));
+function selectedPeriod(draft: Query, previousHours: string): Query {
+  const { hours, from, to } = draft;
   if (hours !== CUSTOM) {
     return { hours, from: '', to: '' };
   }
-  if (form.has('from')) {
-    return { hours, from: String(form.get('from')), to: String(form.get('to')) };
+  if (previousHours === CUSTOM) {
+    return { hours, from, to };
   }
   const now = Date.now();
   return { hours, from: toDateTimeInput(now - DAY_MILLIS), to: toDateTimeInput(now) };
@@ -55,40 +55,53 @@ export function LogsPage({ query }: { query: Query }) {
   const filters = { app, host, level, keyword, hours, from, to };
   const isReversed = hours === CUSTOM && from !== '' && to !== '' && from > to;
   const params = { app, host, level, keyword, ...periodQuery(filters) };
+  const [draft, setDraft] = useState<Query>(filters);
+  const [shownSearch, setShownSearch] = useState(toSearch(filters));
+
+  if (shownSearch !== toSearch(filters)) {
+    setShownSearch(toSearch(filters));
+    setDraft(filters);
+  }
+
+  function searchWith(next: Query) {
+    const submitted = { ...next, keyword: next.keyword.trim() };
+    setDraft(submitted);
+    navigate(logsLink(submitted));
+  }
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    navigate(
-      logsLink({
-        ...filters,
-        keyword: String(form.get('keyword')).trim(),
-        level: String(form.get('level')),
-        ...selectedPeriod(form),
-      }),
-    );
+    searchWith(draft);
   }
 
-  function submitForm(event: ChangeEvent<HTMLSelectElement>) {
-    event.currentTarget.form?.requestSubmit();
+  function changeDraft(event: ChangeEvent<HTMLInputElement>) {
+    const { name, value } = event.currentTarget;
+    setDraft({ ...draft, [name]: value });
+  }
+
+  function changeFilter(event: ChangeEvent<HTMLSelectElement>) {
+    const { name, value } = event.currentTarget;
+    const next = { ...draft, [name]: value };
+    searchWith({ ...next, ...selectedPeriod(next, draft.hours) });
   }
 
   return (
     <>
       <h1>{t('nav.logs')}</h1>
-      <form className={styles.filters} onSubmit={search} key={toSearch(filters)}>
+      <form className={styles.filters} onSubmit={search}>
         <TextInput
           className={styles.search}
           type="search"
           name="keyword"
-          defaultValue={keyword}
+          value={draft.keyword}
+          onChange={changeDraft}
           placeholder={t('logs.search')}
           aria-label={t('logs.search')}
         />
         <Select
           name="level"
-          defaultValue={level}
-          onChange={submitForm}
+          value={draft.level}
+          onChange={changeFilter}
           aria-label={t('logs.level')}
         >
           <option value="">{t('logs.allLevels')}</option>
@@ -98,8 +111,8 @@ export function LogsPage({ query }: { query: Query }) {
         </Select>
         <Select
           name="hours"
-          defaultValue={hours}
-          onChange={submitForm}
+          value={draft.hours}
+          onChange={changeFilter}
           aria-label={t('logs.period')}
         >
           {PERIODS.map(([value, label]) => (
@@ -113,14 +126,16 @@ export function LogsPage({ query }: { query: Query }) {
             <TextInput
               type="datetime-local"
               name="from"
-              defaultValue={from}
+              value={draft.from}
+              onChange={changeDraft}
               aria-label={t('logs.from')}
             />
             ~
             <TextInput
               type="datetime-local"
               name="to"
-              defaultValue={to}
+              value={draft.to}
+              onChange={changeDraft}
               aria-label={t('logs.to')}
             />
           </span>

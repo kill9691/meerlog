@@ -3,7 +3,7 @@ import { classes } from '../classes';
 import styles from './Field.module.scss';
 
 export type LabelTone = 'strong' | 'subtle';
-export type MessageTone = 'problem' | 'warning';
+export type MessageTone = 'problem' | 'warning' | 'hint';
 
 type FieldProps = {
   label: string;
@@ -30,6 +30,8 @@ function messageToneClass(tone: MessageTone) {
       return styles.problem;
     case 'warning':
       return styles.warning;
+    case 'hint':
+      return styles.hint;
   }
 }
 
@@ -52,13 +54,13 @@ export function FieldMessage({ id, tone, children }: MessageProps) {
   );
 }
 
-type FieldsetProps = { legend: string; variable: string; children: ReactNode };
+type FieldsetProps = { legend: string; variable?: string; children: ReactNode };
 
 export function Fieldset({ legend, variable, children }: FieldsetProps) {
   return (
     <fieldset className={styles.fieldset}>
       <legend className={styles.label}>
-        {legend} <code>{variable}</code>
+        {legend} {variable && <code>{variable}</code>}
       </legend>
       {children}
     </fieldset>

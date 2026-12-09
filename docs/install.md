@@ -6,6 +6,7 @@
 - [1. Install the server](#1-install-the-server)
 - [2. Create the admin account](#2-create-the-admin-account)
 - [3. Install collectors](#3-install-collectors)
+- [4. Notifications](#4-notifications)
 - [Configuration](#configuration)
 - [HTTPS](#https)
 - [Upgrade](#upgrade)
@@ -183,6 +184,33 @@ Make your app write a log line, then look for it in **Logs**. If it doesn't show
 | Kubernetes | `kubectl logs daemonset/meerlog-collector` |
 | Linux | `journalctl -u meerlog-collector` |
 | Windows | `C:\meerlog-collector\collector.log` |
+
+## 4. Notifications
+
+Send alerts to Slack, Discord, Google Chat or Telegram. **Settings** → **Messenger alerts** → **Add channel**.
+
+| Messenger | What to enter | Where to get it |
+|---|---|---|
+| Slack | Webhook URL (`https://hooks.slack.com/...`) | Slack app → Incoming Webhooks → add to a channel |
+| Discord | Webhook URL (`https://discord.com/api/webhooks/...`) | Channel settings → Integrations → Webhooks |
+| Google Chat | Webhook URL (`https://chat.googleapis.com/...`) | Space → Apps & integrations → Webhooks |
+| Telegram | Bot token + chat ID | Create a bot with @BotFather → add the bot to the chat → chat ID |
+
+Events, chosen per channel:
+
+| Event | Default | Sent when |
+|---|---|---|
+| New issue | on | An error is seen for the first time |
+| Issue reopened | on | A hidden issue happens again |
+| Collector | off | A collector disconnects (no signal for 90 seconds) or comes back |
+| App | off | An app goes down (health check failed, log folder or file missing) or recovers |
+
+- **Send test** sends a test message right away
+- **Meerlog address** (optional): adds a link to the issue or collector in each message, e.g. `https://meerlog.example.com`
+- The Meerlog server must reach the messenger over the internet. Proxies aren't supported yet
+- At most 10 messages per minute per channel. Extra ones are dropped and counted in the next message
+- Collector and app alerts start from the state after a server restart: changes while the server was down aren't sent
+- Webhook URLs and bot tokens are stored in the database as is and are never shown again in the UI or API
 
 ## Configuration
 

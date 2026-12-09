@@ -1,7 +1,15 @@
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import { client, notifySessionChange } from './client';
 import { KEYS } from './queries';
-import type { Collector, CollectorValues, Credentials, IssuedToken, Settings } from './types';
+import type {
+  Collector,
+  CollectorValues,
+  Credentials,
+  IssuedToken,
+  NotificationChannelValues,
+  NotificationTestResult,
+  SettingsChange,
+} from './types';
 
 const COLLECTOR_LIST_KEY = [...KEYS.collectors, '/collectors'];
 
@@ -49,7 +57,7 @@ export function useDeleteToken() {
 }
 
 export function useSaveSettings() {
-  return useInvalidating(KEYS.settings, async (settings: Settings) => {
+  return useInvalidating(KEYS.settings, async (settings: SettingsChange) => {
     await client.put('/settings', settings);
   });
 }
@@ -77,4 +85,28 @@ export function useDeleteCollector() {
   return useInvalidating(COLLECTOR_LIST_KEY, async (id: number) => {
     await client.delete(`/collectors/${id}`);
   });
+}
+
+export function useCreateNotificationChannel() {
+  return useInvalidating(KEYS.notificationChannels, async (values: NotificationChannelValues) => {
+    const response = await client.post<{ id: number }>('/notifications/channels', values);
+    return response.data;
+  });
+}
+
+export function useUpdateNotificationChannel(id: number) {
+  return useInvalidating(KEYS.notificationChannels, async (values: NotificationChannelValues) => {
+    await client.put(`/notifications/channels/${id}`, values);
+  });
+}
+
+export function useDeleteNotificationChannel() {
+  return useInvalidating(KEYS.notificationChannels, async (id: number) => {
+    await client.delete(`/notifications/channels/${id}`);
+  });
+}
+
+export async function testNotificationChannel(id: number) {
+  const response = await client.post<NotificationTestResult>(`/notifications/channels/${id}/test`);
+  return response.data;
 }

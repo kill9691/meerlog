@@ -234,7 +234,7 @@ class McpToolsTest {
 
     @Bean
     IssuesService issuesService() {
-      return new IssuesService(null, null) {
+      return new IssuesService(null, null, null) {
         @Override
         public List<IssuesVo.Get.Issue> findRecent(final IssuesDto.Get.Req req) {
           queries++;

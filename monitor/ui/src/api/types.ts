@@ -40,7 +40,43 @@ export type LogCounts = {
   countsByAppAndLevel: Record<string, Record<string, number[]>>;
 };
 
-export type Settings = { logRetentionDays: number };
+export type Settings = { logRetentionDays: number; publicUrl: string | null };
+
+export type SettingsChange = { logRetentionDays?: number; publicUrl?: string };
+
+export type MessengerType = 'SLACK' | 'DISCORD' | 'GOOGLE_CHAT' | 'TELEGRAM';
+
+export type NotificationLanguage = 'en' | 'ko';
+
+export type NotificationEvents = {
+  newIssue: boolean;
+  reopenedIssue: boolean;
+  collector: boolean;
+  app: boolean;
+};
+
+export type NotificationChannel = {
+  id: number;
+  type: MessengerType;
+  name: string;
+  target: string;
+  language: NotificationLanguage;
+  enabled: boolean;
+  events: NotificationEvents;
+};
+
+export type NotificationChannelValues = {
+  type: MessengerType;
+  name: string;
+  url: string | null;
+  botToken: string | null;
+  chatId: string | null;
+  language: NotificationLanguage;
+  enabled: boolean;
+  events: NotificationEvents;
+};
+
+export type NotificationTestResult = { success: boolean; detail: string | null };
 
 export type CollectorApp = { name: string; logDir: string; healthUrl?: string | null };
 

@@ -8,6 +8,7 @@ import type {
   Issue,
   Log,
   LogCounts,
+  NotificationChannel,
   Params,
   Session,
   Settings,
@@ -27,6 +28,7 @@ export const KEYS = {
   tokens: ['tokens'],
   settings: ['settings'],
   collectors: ['collectors'],
+  notificationChannels: ['notificationChannels'],
 } as const;
 
 type QueryOptions = {
@@ -153,4 +155,11 @@ export function useCollector(id: string) {
 
 export function useCollectorStates() {
   return useApiQuery<CollectorState[]>({ key: KEYS.collectors, path: '/collectors/status' });
+}
+
+export function useNotificationChannels() {
+  return useApiQuery<NotificationChannel[]>({
+    key: KEYS.notificationChannels,
+    path: '/notifications/channels',
+  });
 }

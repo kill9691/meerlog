@@ -48,3 +48,5 @@ monitor:
   log-retention:
     days: ${LOG_RETENTION_DAYS:30}   # 로그 보관 기간(일)
   collector-image: ${COLLECTOR_IMAGE:meerlog-collector}   # 설치 코드의 수집기 이미지
+  notification:
+    telegram-api-url: ${TELEGRAM_API_URL:https://api.telegram.org}   # 알림 Telegram API 주소

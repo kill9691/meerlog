@@ -6,15 +6,19 @@ import io.monitor.server.controller.CollectorsController;
 import io.monitor.server.controller.LogsController;
 import io.monitor.server.controller.collectors.CollectorsHeartbeatController;
 import io.monitor.server.controller.collectors.CollectorsStatusController;
+import io.monitor.server.controller.notifications.NotificationsChannelsController;
 import io.monitor.server.dto.LogsDto;
 import io.monitor.server.dto.collectors.CollectorsHeartbeatDto;
+import io.monitor.server.dto.notifications.NotificationsChannelsDto;
 import io.monitor.server.service.CollectorsService;
 import io.monitor.server.service.LogsService;
 import io.monitor.server.service.SessionService;
 import io.monitor.server.service.TokensService;
 import io.monitor.server.service.collectors.CollectorsHeartbeatService;
 import io.monitor.server.service.collectors.CollectorsStatusService;
+import io.monitor.server.service.notifications.NotificationsChannelsService;
 import io.monitor.server.vo.collectors.CollectorsStatusVo;
+import io.monitor.server.vo.notifications.NotificationsChannelsVo;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.net.CookieManager;
@@ -98,7 +102,13 @@ class SecurityConfigTest {
     "GET,/collectors/status,READ,200",
     "GET,/collectors/status,COLLECT,403",
     "GET,/collectors/status,wrong,401",
-    "GET,/collectors/status,,401"
+    "GET,/collectors/status,,401",
+    "GET,/notifications/channels,READ,403",
+    "GET,/notifications/channels,COLLECT,403",
+    "GET,/notifications/channels,wrong,401",
+    "GET,/notifications/channels,,401",
+    "POST,/notifications/channels/1/test,READ,403",
+    "POST,/notifications/channels/1/test,,401"
   })
   void 토큰마다_정해진_경로만_쓸_수_있다(
       final String method, final String path, final String token, final int status)
@@ -140,6 +150,15 @@ class SecurityConfigTest {
             .orElseThrow();
     assertEquals(200, send(client, HttpRequest.newBuilder(uri("/collectors/status")).GET()));
     assertEquals(
+        200, send(client, HttpRequest.newBuilder(uri("/notifications/channels")).GET()));
+    assertEquals(
+        200,
+        send(
+            client,
+            HttpRequest.newBuilder(uri("/notifications/channels/1/test"))
+                .header("X-XSRF-TOKEN", csrf)
+                .POST(HttpRequest.BodyPublishers.noBody())));
+    assertEquals(
         403,
         send(
             client,
@@ -179,7 +198,8 @@ class SecurityConfigTest {
     LogsController.class,
     CollectorsController.class,
     CollectorsHeartbeatController.class,
-    CollectorsStatusController.class
+    CollectorsStatusController.class,
+    NotificationsChannelsController.class
   })
   static class TestServer {
 
@@ -229,6 +249,21 @@ class SecurityConfigTest {
         @Override
         public List<CollectorsStatusVo.Get.Collector> findAll() {
           return List.of();
+        }
+      };
+    }
+
+    @Bean
+    NotificationsChannelsService notificationsChannelsService() {
+      return new NotificationsChannelsService(null, null, null) {
+        @Override
+        public List<NotificationsChannelsVo.Get.Channel> findAll() {
+          return List.of();
+        }
+
+        @Override
+        public NotificationsChannelsDto.Post.Test.Res test(final long id) {
+          return new NotificationsChannelsDto.Post.Test.Res(true, null);
         }
       };
     }

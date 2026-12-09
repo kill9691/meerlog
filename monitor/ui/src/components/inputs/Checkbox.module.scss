@@ -1,0 +1,12 @@
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--control-sm);
+  cursor: pointer;
+}
+
+.box {
+  margin: 0;
+  accent-color: var(--accent);
+}

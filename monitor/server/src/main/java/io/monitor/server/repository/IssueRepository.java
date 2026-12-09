@@ -18,7 +18,7 @@ public interface IssueRepository extends JpaRepository<IssueEntity, Long> {
         (:app, :fingerprint, :title, :location, 0L, :seenAt, :seenAt, :hosts)
       on conflict (app, fingerprint) do nothing
       """)
-  void insertIfMissing(
+  int insertIfMissing(
       String app,
       String fingerprint,
       String title,

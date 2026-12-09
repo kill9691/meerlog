@@ -4,7 +4,9 @@ import io.monitor.server.LogRetentionProperties;
 import io.monitor.server.dto.SettingsDto;
 import io.monitor.server.entity.SettingEntity;
 import io.monitor.server.repository.SettingRepository;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SettingsService {
@@ -20,14 +22,19 @@ public class SettingsService {
   }
 
   public SettingsDto.Get.Res find() {
+    final Optional<SettingEntity> setting = settingRepository.findById(SettingEntity.ONLY_ID);
     return new SettingsDto.Get.Res(
-        settingRepository
-            .findById(SettingEntity.ONLY_ID)
+        setting
             .map(SettingEntity::getLogRetentionDays)
-            .orElseGet(logRetentionProperties::days));
+            .orElseGet(logRetentionProperties::days),
+        setting.map(SettingEntity::getPublicUrl).orElse(null));
   }
 
+  @Transactional
   public void save(final SettingsDto.Put.Req req) {
-    settingRepository.save(new SettingEntity(req.logRetentionDays()));
+    final SettingEntity setting =
+        settingRepository.findById(SettingEntity.ONLY_ID).orElseGet(SettingEntity::empty);
+    setting.update(req.logRetentionDays(), req.publicUrl());
+    settingRepository.save(setting);
   }
 }

@@ -6,6 +6,7 @@
 - [1. 서버 설치](#1-서버-설치)
 - [2. 관리자 계정 만들기](#2-관리자-계정-만들기)
 - [3. 수집기 설치](#3-수집기-설치)
+- [4. 알림](#4-알림)
 - [설정](#설정)
 - [HTTPS](#https)
 - [업데이트](#업데이트)
@@ -183,6 +184,33 @@ Kubernetes:
 | Kubernetes | `kubectl logs daemonset/meerlog-collector` |
 | Linux | `journalctl -u meerlog-collector` |
 | Windows | `C:\meerlog-collector\collector.log` |
+
+## 4. 알림
+
+Slack, Discord, Google Chat, Telegram으로 알림을 보냅니다. **설정** → **메신저 알림** → **채널 추가**.
+
+| 메신저 | 입력값 | 만드는 곳 |
+|---|---|---|
+| Slack | 웹훅 URL (`https://hooks.slack.com/...`) | Slack 앱 → Incoming Webhooks → 채널에 추가 |
+| Discord | 웹훅 URL (`https://discord.com/api/webhooks/...`) | 채널 설정 → 연동 → 웹후크 |
+| Google Chat | 웹훅 URL (`https://chat.googleapis.com/...`) | 스페이스 → 앱 및 통합 → 웹훅 |
+| Telegram | 봇 토큰 + chat ID | @BotFather로 봇 생성 → 봇을 채팅방에 초대 → chat ID |
+
+채널마다 고르는 알림 상황:
+
+| 상황 | 기본 | 보내는 때 |
+|---|---|---|
+| 새 이슈 | 켬 | 처음 보는 에러 발생 |
+| 이슈 재발 | 켬 | 숨긴 이슈가 다시 발생 |
+| 수집기 | 끔 | 수집기 끊김(90초 동안 신호 없음)·복구 |
+| 앱 | 끔 | 앱 이상(헬스 체크 실패, 로그 폴더·파일 없음)·복구 |
+
+- **테스트**: 테스트 메시지 즉시 전송
+- **Meerlog 주소**(선택): 메시지에 이슈·수집기 링크 추가. 예: `https://meerlog.example.com`
+- Meerlog 서버가 인터넷으로 메신저에 접속 가능해야 함. 프록시는 아직 미지원
+- 채널마다 1분에 최대 10건. 넘치면 버리고 다음 메시지에 건수 표시
+- 수집기·앱 알림: 서버 재시작 후 상태부터 비교 → 서버가 꺼져 있던 동안의 변화는 안 보냄
+- 웹훅 URL·봇 토큰: DB에 원문 저장, 화면·API에 다시 표시하지 않음
 
 ## 설정
 

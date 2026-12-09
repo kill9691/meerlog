@@ -5,9 +5,9 @@ import { LOGGED_OUT_PROBLEM, type Problem } from '../../api/problems';
 import type { CollectorApp, CollectorValues } from '../../api/types';
 import { Hint } from '../../components/feedback/Hint';
 import { Button } from '../../components/inputs/Button';
-import { Field, FieldMessage, Fieldset, type LabelTone } from '../../components/inputs/Field';
+import { Field, FieldMessage, Fieldset } from '../../components/inputs/Field';
 import { Select } from '../../components/inputs/Select';
-import { TextInput } from '../../components/inputs/TextInput';
+import { TextField } from '../../components/inputs/TextField';
 import { Actions } from '../../components/layout/Actions';
 import { FormLayout } from '../../components/layout/FormLayout';
 import { t, tOrEmpty } from '../../i18n';
@@ -192,54 +192,13 @@ function describeSaveProblem(error: unknown): MessageKey {
   return 'problem.saveFailed';
 }
 
-type FieldProps = {
+type SelectFieldProps = {
   label: string;
   variable?: string;
   value: string;
+  options: string[];
   onChange: (value: string) => void;
 };
-
-type TextFieldProps = FieldProps & {
-  labelTone?: LabelTone;
-  placeholder: string;
-  maxLength: number;
-  problem: Problem;
-  children?: ReactNode;
-};
-
-function TextField({
-  label,
-  variable,
-  labelTone,
-  problem,
-  onChange,
-  children,
-  ...input
-}: TextFieldProps) {
-  const id = useId();
-  const showsProblem = input.value !== '' && problem !== '';
-  return (
-    <Field label={label} htmlFor={id} variable={variable} labelTone={labelTone}>
-      <TextInput
-        {...input}
-        width="full"
-        id={id}
-        autoComplete="off"
-        spellCheck={false}
-        aria-invalid={showsProblem}
-        aria-describedby={`${id}-problem`}
-        ref={(element) => element?.setCustomValidity(tOrEmpty(problem))}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <FieldMessage id={`${id}-problem`} tone="problem">
-        {showsProblem && tOrEmpty(problem)}
-      </FieldMessage>
-      {children}
-    </Field>
-  );
-}
-
-type SelectFieldProps = FieldProps & { options: string[] };
 
 function SelectField({ label, variable, value, options, onChange }: SelectFieldProps) {
   const id = useId();

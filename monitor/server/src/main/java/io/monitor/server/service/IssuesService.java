@@ -5,6 +5,7 @@ import io.monitor.server.dto.LogsDto;
 import io.monitor.server.entity.IssueEntity;
 import io.monitor.server.grouping.ErrorGroup;
 import io.monitor.server.grouping.ErrorGrouper;
+import io.monitor.server.notification.NotificationEvent;
 import io.monitor.server.repository.IssueQueryRepository;
 import io.monitor.server.repository.IssueRepository;
 import io.monitor.server.vo.IssuesVo;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +29,15 @@ public class IssuesService {
 
   private final IssueRepository issueRepository;
   private final IssueQueryRepository issueQueryRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   public IssuesService(
-      final IssueRepository issueRepository, final IssueQueryRepository issueQueryRepository) {
+      final IssueRepository issueRepository,
+      final IssueQueryRepository issueQueryRepository,
+      final ApplicationEventPublisher eventPublisher) {
     this.issueRepository = issueRepository;
     this.issueQueryRepository = issueQueryRepository;
+    this.eventPublisher = eventPublisher;
   }
 
   public Map<LogsDto.Post.Log, Long> groupErrors(final LogsDto.Post.Req req) {
@@ -70,23 +76,36 @@ public class IssuesService {
   private long addEvents(final LogsDto.Post.Req req, final List<LogsDto.Post.Log> errors) {
     final List<Instant> times = errors.stream().map(LogsDto.Post.Log::time).sorted().toList();
     final ErrorGroup group = ErrorGrouper.group(errors.getFirst().message());
+    final Optional<IssueEntity> found =
+        issueQueryRepository.findForUpdate(req.app(), group.fingerprint());
+    final boolean created = found.isEmpty() && insertIfMissing(req, group, times.getFirst());
     final IssueEntity issue =
-        issueQueryRepository
-            .findForUpdate(req.app(), group.fingerprint())
-            .orElseGet(() -> create(req, group, times.getFirst()));
+        found.orElseGet(
+            () -> issueQueryRepository.findForUpdate(req.app(), group.fingerprint()).orElseThrow());
+    final boolean reopened = issue.isHidden();
     issue.addEvents(req.host(), errors.size(), times.getFirst(), times.getLast());
+    if (created || reopened) {
+      eventPublisher.publishEvent(
+          new NotificationEvent.Issue(
+              reopened,
+              issue.getId(),
+              issue.getApp(),
+              issue.getTitle(),
+              issue.getLocation(),
+              req.host()));
+    }
     return issue.getId();
   }
 
-  private IssueEntity create(
+  private boolean insertIfMissing(
       final LogsDto.Post.Req req, final ErrorGroup group, final Instant seenAt) {
-    issueRepository.insertIfMissing(
-        req.app(),
-        group.fingerprint(),
-        group.title(),
-        group.location(),
-        seenAt,
-        new String[] {req.host()});
-    return issueQueryRepository.findForUpdate(req.app(), group.fingerprint()).orElseThrow();
+    return issueRepository.insertIfMissing(
+            req.app(),
+            group.fingerprint(),
+            group.title(),
+            group.location(),
+            seenAt,
+            new String[] {req.host()})
+        > 0;
   }
 }
