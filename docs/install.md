@@ -21,7 +21,7 @@
 |---|---|
 | Server | x64, Docker / Podman / Kubernetes |
 | Machines running your apps | x64 Linux or Windows, with or without Docker, or Kubernetes nodes |
-| Apps | Spring Boot, writing log files in the default format |
+| Apps | Write log files in a supported format → [What gets collected](#what-gets-collected) |
 | Network | Collectors must reach the server over HTTP. Docker / Kubernetes collectors pull their image from `ghcr.io` |
 
 ## 1. Install the server
@@ -152,9 +152,22 @@ Kubernetes:
 
 ### What gets collected
 
-- `*.log` files directly inside each app's log folder. Rotated files with a date or number are skipped
+- `*.log`, `*.json`, `*.jsonl` files directly inside each app's log folder. Rotated files with a date or number are skipped
+  - Keep only log files in the folder: other JSON files (settings, state) would be read as logs
 - Only lines written **while the collector is running**
-- Spring Boot default log format
+- Log formats, detected per file:
+
+| Format | Example |
+|---|---|
+| Spring Boot default | `2026-12-09T10:00:00.123+09:00  INFO 1 --- [main] c.e.App : Started` |
+| Logback / Log4j2 | `2026-12-09 10:00:00.123 [main] INFO  c.e.App - Started`, `10:00:00.123 [main] INFO ...` |
+| Python `logging` | `2026-12-09 10:00:00,123 - app.orders - ERROR - Failed`, `ERROR:root:Failed`, gunicorn, uvicorn |
+| One-line JSON | Spring Boot structured logging (ECS, Logstash), pino, winston, zap, zerolog, slog, structlog, Serilog |
+
+- JSON fields are found automatically: time (`@timestamp`, `timestamp`, `time`, `ts` …), level, message (`message`, `msg`, `event` …), logger, stack trace (`stack_trace`, `exception`, `err.stack` …)
+- Levels are mapped to `TRACE` / `DEBUG` / `INFO` / `WARN` / `ERROR` (`WARNING` → `WARN`, `CRITICAL`/`FATAL` → `ERROR`, pino numbers)
+- Lines without a date use today in the collector's time zone; JSON lines without a usable time use the time they were read
+- Error grouping: Java and Python stack traces by exception type and your code's location (library frames and line numbers ignored); other errors by message
 - If the server is down, the collector waits and continues where it left off
 
 ### Connection map
@@ -164,7 +177,7 @@ The top of **Overview** shows every app → collector → Meerlog link.
 | Link | Connected | Broken |
 |---|---|---|
 | Collector → Meerlog | A signal arrived in the last 90 seconds (collectors send one every 30 seconds) | No signal for 90 seconds, or never |
-| App → collector | Log folder and `*.log` file read fine, and the health check passed | Health check failed, log folder or file missing, or read error |
+| App → collector | Log folder and log file read fine, and the health check passed | Health check failed, log folder or file missing, or read error |
 
 - If the collector is disconnected, its apps show as unknown
 - Health check URL (optional): the collector calls it every 30 seconds
@@ -327,6 +340,6 @@ cmd /c rmdir /s /q C:\meerlog-collector
 | `502` right after start | The server is still starting. Wait about a minute |
 | Collector can't connect | Check the server URL in collector settings: not `localhost`, reachable from that machine, firewall open |
 | Other machines can't reach the server on Windows Podman | Podman on Windows publishes ports on `127.0.0.1` only → extra network setup needed |
-| No logs appear | Only lines written after the collector started are sent. Check the log format (Spring Boot default), the `*.log` file name and the log encoding |
+| No logs appear | Only lines written after the collector started are sent. Check the log format ([supported formats](#what-gets-collected)), the file name (`*.log`, `*.json`, `*.jsonl`) and the log encoding |
 | Collector stopped sending | The collector was deleted in the UI, so its token no longer works → add it again and rerun the install code |
 | Collector and server on the same Windows Podman machine: `I/O error on POST request for "http://localhost:8081/api/logs"` | Inside the collector container, `localhost` is the container itself → add `--network host` to `podman run` (Docker Compose: `network_mode: host` under `collector`) and use `http://localhost:8081` as the server URL |

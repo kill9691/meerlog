@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -28,6 +29,7 @@ final class FileTailer {
   private final ByteArrayOutputStream head = new ByteArrayOutputStream();
   private final ByteArrayOutputStream partialLine = new ByteArrayOutputStream();
   private FileChannel channel;
+  private long closedFiles;
 
   private FileTailer(final Path path, final Charset charset) {
     this.path = path;
@@ -68,6 +70,10 @@ final class FileTailer {
     return List.of();
   }
 
+  long closedFiles() {
+    return closedFiles;
+  }
+
   private void skipExistingContent() throws IOException {
     boolean hasMore = readChunk();
     if (head.size() == HEAD_BYTES) {
@@ -104,6 +110,11 @@ final class FileTailer {
   }
 
   private boolean isReplacedByNewFile() throws IOException {
+    try {
+      refreshCachedAttributes();
+    } catch (final NoSuchFileException newFileNotCreatedYet) {
+      return false;
+    }
     try (FileChannel current = open()) {
       final ByteBuffer currentHead = ByteBuffer.allocate(head.size());
       int read = readOrEndOfFile(current, currentHead);
@@ -117,9 +128,14 @@ final class FileTailer {
     }
   }
 
+  private void refreshCachedAttributes() throws IOException {
+    Files.readAttributes(path, BasicFileAttributes.class);
+  }
+
   private void closeCurrentFile() throws IOException {
     channel.close();
     channel = null;
+    closedFiles++;
     head.reset();
     partialLine.reset();
   }

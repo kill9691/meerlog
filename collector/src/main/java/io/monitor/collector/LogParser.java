@@ -1,62 +1,208 @@
 package io.monitor.collector;
 
+import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 final class LogParser {
 
+  static final int MAX_MESSAGE_CHARS = 100_000;
+
   private static final Logger log = LoggerFactory.getLogger(LogParser.class);
-  private static final int MAX_MESSAGE_CHARS = 100_000;
+  private static final int FORMAT_SWITCH_STARTS = 3;
 
-  private static final Pattern SPRING_BOOT_LOG_START =
-      Pattern.compile(
-          "^(?<date>\\d{4}-\\d{2}-\\d{2})[T ](?<time>\\d{2}:\\d{2}:\\d{2}\\.\\d{3})"
-              + "(?<offset>Z|[+-]\\d{2}:\\d{2})?"
-              + "\\s+(?<level>TRACE|DEBUG|INFO|WARN|ERROR)\\s+\\d+ --- "
-              + "(?:\\[[^\\]]*\\]\\s*)+(?<logger>\\S+)\\s*:\\s?(?<message>.*)$");
-
+  private final List<LogFormat> formats;
+  private final List<String> pendingLines = new ArrayList<>();
+  private LogFormat format;
+  private LogFormat switchCandidate;
+  private int switchCandidateStarts;
+  private int pendingChars;
+  private boolean unreadableLineReported;
   private Instant time;
   private String level;
   private String logger;
   private StringBuilder openMessage;
   private boolean unknownFormatReported;
+  private boolean ignoredLineReported;
+
+  LogParser() {
+    this(Clock.systemDefaultZone());
+  }
+
+  LogParser(final Clock clock) {
+    this.formats =
+        List.of(new JvmLogFormat(clock), new PythonLogFormat(clock), new JsonLogFormat(clock));
+  }
 
   void add(final String line, final List<LogEvent> completed) {
-    final Matcher start = SPRING_BOOT_LOG_START.matcher(line);
-    if (start.matches()) {
-      flush(completed);
-      time = parseTime(start);
-      level = start.group("level");
-      logger = start.group("logger");
-      openMessage = new StringBuilder(start.group("message"));
-    } else if (openMessage != null) {
-      appendContinuation(line);
+    if (format == null) {
+      handle(detect(line), line, completed);
+      return;
+    }
+    final LogLine read = readSafely(format, line);
+    if (read instanceof LogLine.Continuation) {
+      addContinuationOrCandidate(line, completed);
     } else {
-      reportUnknownFormatOnce(line);
+      resolvePending(completed);
+      handle(read, line, completed);
     }
   }
 
   void flush(final List<LogEvent> completed) {
+    resolvePending(completed);
+    completeOpen(completed);
+  }
+
+  void startNewFile(final List<LogEvent> completed) {
+    flush(completed);
+    format = null;
+  }
+
+  private void addContinuationOrCandidate(final String line, final List<LogEvent> completed) {
+    final Optional<LogFormat> candidate = otherFormatStartingAt(line);
+    if (candidate.isPresent()) {
+      addCandidateStart(candidate.get(), line, completed);
+    } else if (pendingLines.isEmpty()) {
+      continueOrReport(line);
+    } else {
+      addPending(line);
+    }
+    if (pendingChars >= MAX_MESSAGE_CHARS) {
+      resolvePending(completed);
+    }
+  }
+
+  private Optional<LogFormat> otherFormatStartingAt(final String line) {
+    for (final LogFormat candidate : formats) {
+      if (candidate != format && readSafely(candidate, line) instanceof LogLine.Start) {
+        return Optional.of(candidate);
+      }
+    }
+    return Optional.empty();
+  }
+
+  private void addCandidateStart(
+      final LogFormat candidate, final String line, final List<LogEvent> completed) {
+    if (candidate != switchCandidate) {
+      resolvePending(completed);
+      switchCandidate = candidate;
+    }
+    switchCandidateStarts++;
+    addPending(line);
+    if (switchCandidateStarts >= FORMAT_SWITCH_STARTS) {
+      switchTo(candidate, completed);
+    }
+  }
+
+  private void addPending(final String line) {
+    pendingLines.add(line);
+    pendingChars += line.length() + 1;
+  }
+
+  private void switchTo(final LogFormat candidate, final List<LogEvent> completed) {
+    final List<String> lines = takePending();
+    fix(candidate);
+    replay(candidate, lines, completed);
+  }
+
+  private void resolvePending(final List<LogEvent> completed) {
+    if (pendingLines.isEmpty()) {
+      return;
+    }
+    final LogFormat candidate = switchCandidate;
+    final List<String> lines = takePending();
+    if (openMessage == null) {
+      replay(candidate, lines, completed);
+    } else {
+      lines.forEach(this::appendContinuation);
+    }
+  }
+
+  private List<String> takePending() {
+    final List<String> lines = new ArrayList<>(pendingLines);
+    pendingLines.clear();
+    pendingChars = 0;
+    switchCandidate = null;
+    switchCandidateStarts = 0;
+    return lines;
+  }
+
+  private void replay(
+      final LogFormat candidate, final List<String> lines, final List<LogEvent> completed) {
+    for (final String line : lines) {
+      handle(readSafely(candidate, line), line, completed);
+    }
+  }
+
+  private void handle(final LogLine read, final String line, final List<LogEvent> completed) {
+    switch (read) {
+      case LogLine.Start start -> open(start, completed);
+      case LogLine.Ignored _ -> skip(line, completed);
+      case LogLine.Continuation _ -> continueOrReport(line);
+    }
+  }
+
+  private LogLine detect(final String line) {
+    for (final LogFormat candidate : formats) {
+      final LogLine read = readSafely(candidate, line);
+      if (read instanceof LogLine.Start) {
+        fix(candidate);
+        return read;
+      }
+    }
+    return LogLine.CONTINUATION;
+  }
+
+  private void fix(final LogFormat candidate) {
+    format = candidate;
+    log.info("로그 형식을 {}(으)로 읽습니다", candidate.name());
+  }
+
+  private LogLine readSafely(final LogFormat candidate, final String line) {
+    try {
+      return candidate.read(line);
+    } catch (final RuntimeException e) {
+      if (!unreadableLineReported) {
+        unreadableLineReported = true;
+        log.warn("읽지 못한 줄은 앞 로그에 붙입니다: {} ({})", line, e.toString());
+      }
+      return LogLine.CONTINUATION;
+    }
+  }
+
+  private void open(final LogLine.Start start, final List<LogEvent> completed) {
+    completeOpen(completed);
+    time = start.time();
+    level = start.level();
+    logger = start.logger();
+    openMessage = new StringBuilder(start.message());
+  }
+
+  private void completeOpen(final List<LogEvent> completed) {
     if (openMessage != null) {
       completed.add(new LogEvent(time, level, logger, openMessage.toString()));
       openMessage = null;
     }
   }
 
-  private static Instant parseTime(final Matcher start) {
-    final String dateTime = start.group("date") + "T" + start.group("time");
-    final String offset = start.group("offset");
-    if (offset == null) {
-      return LocalDateTime.parse(dateTime).atZone(ZoneId.systemDefault()).toInstant();
+  private void skip(final String line, final List<LogEvent> completed) {
+    completeOpen(completed);
+    if (!ignoredLineReported) {
+      ignoredLineReported = true;
+      log.warn("메시지가 없는 로그는 건너뜁니다: {}", line);
     }
-    return OffsetDateTime.parse(dateTime + offset).toInstant();
+  }
+
+  private void continueOrReport(final String line) {
+    if (openMessage != null) {
+      appendContinuation(line);
+    } else {
+      reportUnknownFormatOnce(line);
+    }
   }
 
   private void appendContinuation(final String line) {

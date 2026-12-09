@@ -71,6 +71,20 @@ class FileTailerTest {
   }
 
   @Test
+  void 교체된_파일을_닫으면_닫은_파일_수가_늘어난다() throws IOException {
+    append("a\n");
+    final FileTailer tailer = tailer();
+    append("b\n");
+    assertEquals(List.of("b"), tailer.readLines());
+    assertEquals(0, tailer.closedFiles());
+    Files.move(file, dir.resolve("app.log.1"));
+    append("c\n");
+    assertEquals(List.of(), tailer.readLines());
+    assertEquals(1, tailer.closedFiles());
+    assertEquals(List.of("c"), tailer.readLines());
+  }
+
+  @Test
   void 파일을_비우고_다시_쓰면_처음부터_읽는다() throws IOException {
     append("오래된 긴 내용\n");
     final FileTailer tailer = tailer();

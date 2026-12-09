@@ -19,6 +19,7 @@ final class AppLogCollector implements Callable<Void> {
   private final LogSender logSender;
   private final AppStatusTracker tracker;
   private final LogParser parser = new LogParser();
+  private long closedFiles;
 
   AppLogCollector(
       final AppLog appLog,
@@ -40,6 +41,10 @@ final class AppLogCollector implements Callable<Void> {
       final List<String> lines = readLines();
       final boolean idle = lines.isEmpty();
       final List<LogEvent> completed = parse(lines);
+      if (tailer.closedFiles() != closedFiles) {
+        closedFiles = tailer.closedFiles();
+        parser.startNewFile(completed);
+      }
       if (idle && wasIdle) {
         parser.flush(completed);
       }

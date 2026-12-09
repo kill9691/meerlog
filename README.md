@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**Self-hosted log monitoring for Spring Boot apps, in a single container.**
+**Self-hosted log monitoring for Spring Boot, Java, Python and JSON-logging apps, in a single container.**
 
 Like a meerkat on lookout, Meerlog keeps watch over your apps.
 It reads the log files your apps already write, groups the same error from many machines into one issue, and lets you search everything in one place.
@@ -16,9 +16,10 @@ No code changes in your apps, no Elasticsearch, no SaaS bill.
 ## Why Meerlog
 
 - **One container**: web UI, server and PostgreSQL in a single image. `docker run` and you're done
-- **No app changes**: a small collector tails the Spring Boot log files on each machine. No SDK, no agent in your app
+- **No app changes**: a small collector tails the log files your apps already write. No SDK, no agent in your app
+- **Many log formats, detected automatically**: Spring Boot, Logback / Log4j2, Python `logging`, and one-line JSON logs (Spring Boot structured logging, pino, winston, zap, zerolog, structlog, Serilog …)
 - **See every machine at a glance**: the connection map shows each app → collector → Meerlog link and marks the broken ones: a collector that stopped, a missing log file, a failed health check
-- **Errors become issues**: the same exception from the same code location is counted once, across all machines
+- **Errors become issues**: the same exception from the same code location is counted once, across all machines. Java and Python stack traces are understood; other errors are grouped by message
 - **Install collectors from the UI**: fill in a form, copy the generated install code for Docker, Docker Compose, Kubernetes, Linux or Windows
 - **AI ready**: connect AI tools through MCP (`/api/mcp`, read only), or query logs and issues with read tokens
 - **Light, dark, English, Korean**; the UI loads no external fonts or CDNs

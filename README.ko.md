@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**컨테이너 하나로 설치하는 Spring Boot 앱용 셀프호스팅 로그 모니터링입니다.**
+**컨테이너 하나로 설치하는 셀프호스팅 로그 모니터링입니다. Spring Boot, 자바, Python, JSON 로그를 지원합니다.**
 
 망보는 미어캣처럼 앱을 지켜봅니다.
 앱이 이미 쓰고 있는 로그 파일을 읽어, 여러 PC에서 난 같은 에러를 이슈 하나로 묶고, 한곳에서 검색합니다.
@@ -16,9 +16,10 @@
 ## 특징
 
 - **컨테이너 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. `docker run` 한 번이면 끝
-- **앱 수정 없음**: PC마다 작은 수집기가 Spring Boot 로그 파일을 읽음. 앱에 SDK·에이전트 추가 없음
+- **앱 수정 없음**: PC마다 작은 수집기가 앱이 이미 쓰는 로그 파일을 읽음. 앱에 SDK·에이전트 추가 없음
+- **여러 로그 형식 자동 인식**: Spring Boot, Logback·Log4j2, Python `logging`, 한 줄 JSON 로그(Spring Boot 구조화 로그, pino, winston, zap, zerolog, structlog, Serilog …)
 - **모든 PC를 한눈에**: 연결도에 앱 → 수집기 → Meerlog 연결을 모두 표시, 수집기 멈춤·로그 파일 없음·헬스 체크 실패는 끊김으로 표시
-- **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계
+- **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계. 자바·Python 스택트레이스 인식, 그 밖의 에러는 메시지 기준
 - **화면에서 수집기 설치**: 양식 입력 → Docker, Docker Compose, Kubernetes, Linux, Windows 설치 코드 복사
 - **AI 도구 연결**: MCP(`/api/mcp`, 읽기 전용)로 AI 도구 연결, 조회용 토큰으로 스크립트 조회
 - **밝은·어두운 화면, 영어·한국어**. 화면은 외부 글꼴·CDN을 쓰지 않음

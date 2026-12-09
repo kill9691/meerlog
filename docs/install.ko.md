@@ -21,7 +21,7 @@
 |---|---|
 | 서버 | x64, Docker / Podman / Kubernetes |
 | 앱이 도는 PC | x64 Linux 또는 Windows (Docker 있어도 없어도 됨), 또는 Kubernetes 노드 |
-| 앱 | 기본 형식으로 로그 파일을 쓰는 Spring Boot |
+| 앱 | 지원 형식으로 로그 파일을 쓰는 앱 → [수집 대상](#수집-대상) |
 | 네트워크 | 수집기에서 서버로 HTTP 접속 가능. Docker / Kubernetes 수집기는 `ghcr.io`에서 이미지를 받음 |
 
 ## 1. 서버 설치
@@ -152,9 +152,22 @@ Kubernetes:
 
 ### 수집 대상
 
-- 앱 로그 폴더 바로 아래의 `*.log` 파일. 날짜·번호 붙은 옛 파일 제외
+- 앱 로그 폴더 바로 아래의 `*.log`, `*.json`, `*.jsonl` 파일. 날짜·번호 붙은 옛 파일 제외
+  - 폴더에는 로그 파일만: 설정·상태용 JSON 파일도 로그로 읽음
 - **수집기가 켜져 있는 동안 새로 쓰인 줄만**
-- Spring Boot 기본 로그 형식
+- 로그 형식: 파일마다 자동 인식
+
+| 형식 | 예 |
+|---|---|
+| Spring Boot 기본 | `2026-12-09T10:00:00.123+09:00  INFO 1 --- [main] c.e.App : Started` |
+| Logback·Log4j2 | `2026-12-09 10:00:00.123 [main] INFO  c.e.App - Started`, `10:00:00.123 [main] INFO ...` |
+| Python `logging` | `2026-12-09 10:00:00,123 - app.orders - ERROR - Failed`, `ERROR:root:Failed`, gunicorn, uvicorn |
+| 한 줄 JSON | Spring Boot 구조화 로그(ECS, Logstash), pino, winston, zap, zerolog, slog, structlog, Serilog |
+
+- JSON 필드 자동 탐색: 시각(`@timestamp`, `timestamp`, `time`, `ts` …), 등급, 메시지(`message`, `msg`, `event` …), 로거, 스택트레이스(`stack_trace`, `exception`, `err.stack` …)
+- 등급: `TRACE`·`DEBUG`·`INFO`·`WARN`·`ERROR`로 변환(`WARNING` → `WARN`, `CRITICAL`·`FATAL` → `ERROR`, pino 숫자)
+- 날짜 없는 줄: 수집기 시간대의 오늘. 시각을 못 읽는 JSON 줄: 읽은 시각
+- 에러 묶기: 자바·Python 스택트레이스는 예외 종류 + 내 코드 위치(라이브러리 프레임·줄 번호 제외), 그 밖의 에러는 메시지 기준
 - 서버가 꺼지면 기다렸다가 이어서 전송
 
 ### 연결도
@@ -164,7 +177,7 @@ Kubernetes:
 | 연결 | 정상 | 끊김 |
 |---|---|---|
 | 수집기 → Meerlog | 최근 90초 안에 신호 받음 (수집기가 30초마다 보냄) | 90초 넘게 신호 없음, 또는 한 번도 없음 |
-| 앱 → 수집기 | 로그 폴더·`*.log` 파일 정상, 헬스 체크 통과 | 헬스 체크 실패, 로그 폴더·파일 없음, 읽기 오류 |
+| 앱 → 수집기 | 로그 폴더·파일 정상, 헬스 체크 통과 | 헬스 체크 실패, 로그 폴더·파일 없음, 읽기 오류 |
 
 - 수집기가 끊기면 그 앱들은 "알 수 없음"
 - 헬스 체크 주소(선택): 수집기가 30초마다 호출
@@ -327,6 +340,6 @@ cmd /c rmdir /s /q C:\meerlog-collector
 | 시작 직후 `502` | 서버가 아직 켜지는 중. 1분 정도 기다림 |
 | 수집기가 서버에 접속 못 함 | 수집기 설정의 서버 주소 확인: `localhost` 아님, 그 PC에서 접속 가능, 방화벽 열림 |
 | Windows Podman에서 다른 PC가 서버에 접속 못 함 | Windows Podman은 포트를 `127.0.0.1`에서만 엶 → 네트워크 설정 필요 |
-| 로그가 안 보임 | 수집기를 켠 뒤 새로 쓰인 줄만 보냄. 로그 형식(Spring Boot 기본), `*.log` 파일 이름, 로그 인코딩 확인 |
+| 로그가 안 보임 | 수집기를 켠 뒤 새로 쓰인 줄만 보냄. 로그 형식([지원 형식](#수집-대상)), 파일 이름(`*.log`, `*.json`, `*.jsonl`), 로그 인코딩 확인 |
 | 수집기가 전송을 멈춤 | 화면에서 수집기를 지워 토큰이 막힘 → 다시 추가하고 설치 코드 재실행 |
 | Windows Podman에서 수집기와 서버를 같은 PC에 설치: `I/O error on POST request for "http://localhost:8081/api/logs"` | 수집기 컨테이너 안의 `localhost`는 컨테이너 자신 → `podman run`에 `--network host` 추가 (Docker Compose: `collector` 아래 `network_mode: host`), 서버 주소는 `http://localhost:8081` |

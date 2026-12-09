@@ -24,10 +24,27 @@ public final class ErrorGrouper {
 
   public static ErrorGroup group(final String message) {
     final List<String> lines = message.lines().toList();
+    return PythonTraceback.parse(lines)
+        .map(traceback -> groupPython(message, lines, traceback))
+        .orElseGet(() -> groupJava(message, lines));
+  }
+
+  private static ErrorGroup groupJava(final String message, final List<String> lines) {
     final List<String> frames = StackFrames.mostRelevant(lines);
     final Optional<Matcher> exception = findException(lines);
     final String type = exception.map(line -> line.group("type")).orElse("");
     final String title = exception.map(Matcher::group).orElseGet(() -> firstReadableLine(lines));
+    return toGroup(message, type, title, frames);
+  }
+
+  private static ErrorGroup groupPython(
+      final String message, final List<String> lines, final PythonTraceback traceback) {
+    final String title = traceback.exceptionLine().orElseGet(() -> firstReadableLine(lines));
+    return toGroup(message, traceback.type(), title, traceback.frames());
+  }
+
+  private static ErrorGroup toGroup(
+      final String message, final String type, final String title, final List<String> frames) {
     return new ErrorGroup(
         sha256(type + "\n" + signature(message, frames)),
         title.substring(0, Math.min(title.length(), MAX_TITLE_CHARS)),

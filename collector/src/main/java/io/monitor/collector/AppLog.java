@@ -13,9 +13,9 @@ import java.util.stream.Stream;
 
 record AppLog(String app, Path file) {
 
-  private static final String LOG_EXTENSION = ".log";
+  private static final Pattern CURRENT_LOG = Pattern.compile(".*\\.(log|json|jsonl)");
   private static final Pattern ROTATED_FILE =
-      Pattern.compile(".*(\\d{4}-?\\d{2}-?\\d{2}.*|\\.\\d+)\\.log");
+      Pattern.compile(".*(\\d{4}-?\\d{2}-?\\d{2}.*|\\.\\d+)\\.(log|json|jsonl)");
 
   static List<AppLog> findAll(final Path logDir) throws IOException {
     final List<AppLog> found = new ArrayList<>();
@@ -43,7 +43,7 @@ record AppLog(String app, Path file) {
 
   private static boolean isCurrentLog(final Path file) {
     final String name = file.getFileName().toString();
-    return name.endsWith(LOG_EXTENSION) && !ROTATED_FILE.matcher(name).matches();
+    return CURRENT_LOG.matcher(name).matches() && !ROTATED_FILE.matcher(name).matches();
   }
 
   private static List<Path> list(final Path dir) throws IOException {
