@@ -17,6 +17,7 @@ No code changes in your apps, no Elasticsearch, no SaaS bill.
 
 - **One container**: web UI, server and PostgreSQL in a single image. `docker run` and you're done
 - **No app changes**: a small collector tails the Spring Boot log files on each machine. No SDK, no agent in your app
+- **See every machine at a glance**: the connection map shows each app → collector → Meerlog link and marks the broken ones: a collector that stopped, a missing log file, a failed health check
 - **Errors become issues**: the same exception from the same code location is counted once, across all machines
 - **Install collectors from the UI**: fill in a form, copy the generated install code for Docker, Docker Compose, Kubernetes, Linux or Windows
 - **AI ready**: connect AI tools through MCP (`/api/mcp`, read only), or query logs and issues with read tokens
@@ -25,6 +26,8 @@ No code changes in your apps, no Elasticsearch, no SaaS bill.
 | Issues | Issue detail |
 |---|---|
 | ![Issues](docs/images/issues.png) | ![Issue detail](docs/images/issue.png) |
+| **Log search** | **Dark mode** |
+| ![Log search](docs/images/logs.png) | ![Dark mode](docs/images/dashboard-dark.png) |
 
 <details>
 <summary>Collector install code</summary>
@@ -33,14 +36,24 @@ No code changes in your apps, no Elasticsearch, no SaaS bill.
 
 </details>
 
+<details>
+<summary>Phone</summary>
+
+<img src="docs/images/mobile.png" alt="Phone" width="320">
+
+</details>
+
 ### How it works
 
 ```
 [PC1, PC3, ...]                          [PC2]
 app → log files → collector ── HTTP ──▶ Meerlog (UI + server + PostgreSQL)
-                                          ▲
-                                        you
+ ▲                    │                    ▲
+ └── health check ────┘                   you
 ```
+
+- The collector sends new log lines, plus a status signal every 30 seconds: log file found or not, health check result
+- Health check URL is optional, per app (e.g. `/actuator/health`) → [connection map](docs/install.md#connection-map)
 
 ## Quick start
 
@@ -71,7 +84,7 @@ Open http://localhost:8081. For collectors on other machines, expose the service
 ### Next
 
 1. **Create the admin account right away** — the first visitor becomes the admin
-2. Go to **Collectors** → add a collector → copy the install code (Docker, Kubernetes, Linux, Windows)
+2. Go to **Collectors** → add a collector, with an optional health check URL per app → copy the install code (Docker, Kubernetes, Linux, Windows)
 3. Run the install code on each machine where your apps write logs
 
 Configuration, HTTPS, upgrade, backup: [install guide](docs/install.md)

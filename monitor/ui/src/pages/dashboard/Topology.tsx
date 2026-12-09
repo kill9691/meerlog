@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { clamp } from 'lodash-es';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 import { useCollectorStates } from '../../api/queries';
 import type { AppState, CollectorState } from '../../api/types';
 import { classes } from '../../components/classes';
@@ -8,25 +10,27 @@ import { t } from '../../i18n';
 import type { MessageKey } from '../../messages/types';
 import styles from './Topology.module.scss';
 
-const NODE_WIDTH = 220;
+const MIN_NODE_WIDTH = 160;
+const MAX_NODE_WIDTH = 240;
 const NODE_HEIGHT = 72;
 const SERVER_WIDTH = 140;
 const SERVER_HEIGHT = 56;
-const COLUMN_GAP = 96;
+const COLUMN_GAP = 48;
 const ROW_GAP = 12;
 const GROUP_GAP = 24;
-const COLLECTOR_X = NODE_WIDTH + COLUMN_GAP;
-const SERVER_X = COLLECTOR_X + NODE_WIDTH + COLUMN_GAP;
-const WIDTH = SERVER_X + SERVER_WIDTH;
+const NODE_COLUMNS = 4;
 const BREAK_RADIUS = 8;
 const BREAK_ARM = 3.5;
 const TICK_MILLIS = 30 * 1000;
 const LEGEND_LENGTH = 32;
+const MIN_DIAGRAM_WIDTH = NODE_COLUMNS * (MIN_NODE_WIDTH + COLUMN_GAP) + SERVER_WIDTH;
 
 type Link = 'connected' | 'broken' | 'unknown';
+type Side = 'left' | 'right';
 type PlacedApp = { app: AppState; top: number };
-type Group = { collector: CollectorState; top: number; apps: PlacedApp[] };
+type Group = { collector: CollectorState; side: Side; top: number; apps: PlacedApp[] };
 type Point = { x: number; y: number };
+type Columns = { nodeWidth: number; width: number; server: number };
 
 const LINKS: [Link, MessageKey][] = [
   ['connected', 'topology.connected'],
@@ -34,23 +38,95 @@ const LINKS: [Link, MessageKey][] = [
   ['unknown', 'topology.unknown'],
 ];
 
+function groupHeight({ apps }: CollectorState) {
+  const rows = Math.max(1, apps.length);
+  return rows * NODE_HEIGHT + (rows - 1) * ROW_GAP;
+}
+
+function stackHeight(total: number) {
+  return Math.max(0, total - GROUP_GAP);
+}
+
 function layout(collectors: CollectorState[]) {
-  let top = 0;
-  const groups: Group[] = collectors.map((collector) => {
-    const rows = Math.max(1, collector.apps.length);
-    const height = rows * NODE_HEIGHT + (rows - 1) * ROW_GAP;
-    const group = {
+  const totals: Record<Side, number> = { left: 0, right: 0 };
+  const sides = collectors.map((collector) => {
+    let side: Side = 'right';
+    if (totals.left <= totals.right) {
+      side = 'left';
+    }
+    totals[side] += groupHeight(collector) + GROUP_GAP;
+    return side;
+  });
+  const height = Math.max(SERVER_HEIGHT, stackHeight(totals.left), stackHeight(totals.right));
+  const next: Record<Side, number> = {
+    left: (height - stackHeight(totals.left)) / 2,
+    right: (height - stackHeight(totals.right)) / 2,
+  };
+  const groups: Group[] = collectors.map((collector, index) => {
+    const side = sides[index];
+    const top = next[side];
+    next[side] += groupHeight(collector) + GROUP_GAP;
+    return {
       collector,
-      top: top + (height - NODE_HEIGHT) / 2,
-      apps: collector.apps.map((app, index) => ({
+      side,
+      top: top + (groupHeight(collector) - NODE_HEIGHT) / 2,
+      apps: collector.apps.map((app, row) => ({
         app,
-        top: top + index * (NODE_HEIGHT + ROW_GAP),
+        top: top + row * (NODE_HEIGHT + ROW_GAP),
       })),
     };
-    top += height + GROUP_GAP;
-    return group;
   });
-  return { groups, height: Math.max(SERVER_HEIGHT, top - GROUP_GAP) };
+  return { groups, height };
+}
+
+function columns(available: number): Columns {
+  const spare = available - SERVER_WIDTH - NODE_COLUMNS * COLUMN_GAP;
+  const nodeWidth = clamp(Math.floor(spare / NODE_COLUMNS), MIN_NODE_WIDTH, MAX_NODE_WIDTH);
+  return {
+    nodeWidth,
+    width: NODE_COLUMNS * (nodeWidth + COLUMN_GAP) + SERVER_WIDTH,
+    server: 2 * (nodeWidth + COLUMN_GAP),
+  };
+}
+
+function collectorX(side: Side, { nodeWidth, server }: Columns) {
+  switch (side) {
+    case 'left':
+      return nodeWidth + COLUMN_GAP;
+    case 'right':
+      return server + SERVER_WIDTH + COLUMN_GAP;
+  }
+}
+
+function appX(side: Side, { nodeWidth, width }: Columns) {
+  switch (side) {
+    case 'left':
+      return 0;
+    case 'right':
+      return width - nodeWidth;
+  }
+}
+
+function innerEdge(side: Side, x: number, width: number) {
+  switch (side) {
+    case 'left':
+      return x + width;
+    case 'right':
+      return x;
+  }
+}
+
+function outerEdge(side: Side, x: number, width: number) {
+  switch (side) {
+    case 'left':
+      return x;
+    case 'right':
+      return x + width;
+  }
+}
+
+function serverEdge(side: Side, { server }: Columns) {
+  return outerEdge(side, server, SERVER_WIDTH);
 }
 
 function collectorLink({ status }: CollectorState): Link {
@@ -158,8 +234,13 @@ function curve(from: Point, to: Point) {
   return `M${from.x} ${from.y}C${middle} ${from.y} ${middle} ${to.y} ${to.x} ${to.y}`;
 }
 
-function nodeStyle(left: number, top: number, width = NODE_WIDTH, height = NODE_HEIGHT) {
-  return { left, top, width, height };
+function box(left: number, top: number, width: number, height: number) {
+  return {
+    '--left': `${left}px`,
+    '--top': `${top}px`,
+    '--width': `${width}px`,
+    '--height': `${height}px`,
+  } as CSSProperties;
 }
 
 function useTick() {
@@ -168,6 +249,21 @@ function useTick() {
     const timer = window.setInterval(() => setTick((tick) => tick + 1), TICK_MILLIS);
     return () => window.clearInterval(timer);
   }, []);
+}
+
+function useWidth(ref: RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) {
+      return undefined;
+    }
+    setWidth(element.clientWidth);
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
 }
 
 export function Topology() {
@@ -185,53 +281,67 @@ export function Topology() {
 }
 
 function Diagram({ collectors }: { collectors: CollectorState[] }) {
+  const diagram = useRef<HTMLDivElement>(null);
+  const available = useWidth(diagram);
+  const cols = columns(available);
   const { groups, height } = layout(collectors);
-  const server = { x: SERVER_X, y: height / 2 };
+  const middle = height / 2;
   return (
-    <>
+    <div ref={diagram} className={classes(available < MIN_DIAGRAM_WIDTH && styles.stacked)}>
       <Legend />
       <div className={styles.scroll}>
-        <div className={styles.canvas} style={{ width: WIDTH, height }}>
+        <div className={styles.canvas} style={box(0, 0, cols.width, height)}>
           <svg
             className={styles.lines}
-            width={WIDTH}
+            width={cols.width}
             height={height}
-            viewBox={`0 0 ${WIDTH} ${height}`}
+            viewBox={`0 0 ${cols.width} ${height}`}
             aria-hidden="true"
           >
             {groups.map((group) => (
-              <GroupLines key={group.collector.id} group={group} server={server} />
+              <GroupLines
+                key={group.collector.id}
+                group={group}
+                cols={cols}
+                server={{ x: serverEdge(group.side, cols), y: middle }}
+              />
             ))}
           </svg>
           <div
             className={styles.server}
-            style={nodeStyle(SERVER_X, (height - SERVER_HEIGHT) / 2, SERVER_WIDTH, SERVER_HEIGHT)}
+            style={box(cols.server, (height - SERVER_HEIGHT) / 2, SERVER_WIDTH, SERVER_HEIGHT)}
           >
             {t('app.name')}
           </div>
-          <ul className={styles.list}>
+          <ul className={classes(styles.list, styles.collectors)}>
             {groups.map((group) => (
-              <CollectorNodes key={group.collector.id} group={group} />
+              <CollectorNodes key={group.collector.id} group={group} cols={cols} />
             ))}
           </ul>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
-function GroupLines({ group, server }: { group: Group; server: Point }) {
-  const collectorLeft = { x: COLLECTOR_X, y: group.top + NODE_HEIGHT / 2 };
-  const collectorRight = { x: COLLECTOR_X + NODE_WIDTH, y: collectorLeft.y };
+type GroupProps = { group: Group; cols: Columns };
+
+function GroupLines({ group, cols, server }: GroupProps & { server: Point }) {
+  const { side, top } = group;
+  const x = collectorX(side, cols);
+  const y = top + NODE_HEIGHT / 2;
+  const collectorInner = { x: innerEdge(side, x, cols.nodeWidth), y };
+  const collectorOuter = { x: outerEdge(side, x, cols.nodeWidth), y };
+  const appEdge = innerEdge(side, appX(side, cols), cols.nodeWidth);
   return (
     <>
-      <LinkLine link={collectorLink(group.collector)} from={collectorRight} to={server} />
-      {group.apps.map(({ app, top }) => (
+      <LinkLine link={collectorLink(group.collector)} from={collectorInner} to={server} />
+      {group.apps.map(({ app, top: appTop }) => (
         <LinkLine
           key={app.name}
           link={appLink(app)}
-          from={{ x: NODE_WIDTH, y: top + NODE_HEIGHT / 2 }}
-          to={collectorLeft}
+          from={{ x: appEdge, y: appTop + NODE_HEIGHT / 2 }}
+          to={collectorOuter}
         />
       ))}
     </>
@@ -259,15 +369,16 @@ function BreakMark({ at }: { at: Point }) {
   );
 }
 
-function CollectorNodes({ group }: { group: Group }) {
-  const { collector } = group;
+function CollectorNodes({ group, cols }: GroupProps) {
+  const { collector, side } = group;
   const link = collectorLink(collector);
+  const left = appX(side, cols);
   return (
     <li>
       <a
         className={classes(styles.node, styles.collector, linkClass(link))}
         href={`/collectors/${collector.id}`}
-        style={nodeStyle(COLLECTOR_X, group.top)}
+        style={box(collectorX(side, cols), group.top, cols.nodeWidth, NODE_HEIGHT)}
       >
         <strong title={collector.name}>{collector.name}</strong>
         <NodeState link={link}>{t(collectorState(collector))}</NodeState>
@@ -276,9 +387,12 @@ function CollectorNodes({ group }: { group: Group }) {
         </span>
       </a>
       {group.apps.length > 0 && (
-        <ul className={styles.list} aria-label={t('topology.appsOf', { name: collector.name })}>
+        <ul
+          className={classes(styles.list, styles.apps)}
+          aria-label={t('topology.appsOf', { name: collector.name })}
+        >
           {group.apps.map(({ app, top }) => (
-            <AppNode key={app.name} app={app} top={top} />
+            <AppNode key={app.name} app={app} style={box(left, top, cols.nodeWidth, NODE_HEIGHT)} />
           ))}
         </ul>
       )}
@@ -286,11 +400,11 @@ function CollectorNodes({ group }: { group: Group }) {
   );
 }
 
-function AppNode({ app, top }: { app: AppState; top: number }) {
+function AppNode({ app, style }: { app: AppState; style: CSSProperties }) {
   const link = appLink(app);
   const state = appState(app);
   return (
-    <li className={classes(styles.node, linkClass(link))} style={nodeStyle(0, top)}>
+    <li className={classes(styles.node, linkClass(link))} style={style}>
       <strong title={app.name}>{app.name}</strong>
       <NodeState link={link} title={state}>
         {state}

@@ -17,6 +17,7 @@
 
 - **컨테이너 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. `docker run` 한 번이면 끝
 - **앱 수정 없음**: PC마다 작은 수집기가 Spring Boot 로그 파일을 읽음. 앱에 SDK·에이전트 추가 없음
+- **모든 PC를 한눈에**: 연결도에 앱 → 수집기 → Meerlog 연결을 모두 표시, 수집기 멈춤·로그 파일 없음·헬스 체크 실패는 끊김으로 표시
 - **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계
 - **화면에서 수집기 설치**: 양식 입력 → Docker, Docker Compose, Kubernetes, Linux, Windows 설치 코드 복사
 - **AI 도구 연결**: MCP(`/api/mcp`, 읽기 전용)로 AI 도구 연결, 조회용 토큰으로 스크립트 조회
@@ -25,6 +26,8 @@
 | 이슈 | 이슈 상세 |
 |---|---|
 | ![이슈](docs/images/issues.ko.png) | ![이슈 상세](docs/images/issue.ko.png) |
+| **로그 검색** | **어두운 화면** |
+| ![로그 검색](docs/images/logs.ko.png) | ![어두운 화면](docs/images/dashboard-dark.ko.png) |
 
 <details>
 <summary>수집기 설치 코드</summary>
@@ -33,14 +36,24 @@
 
 </details>
 
+<details>
+<summary>휴대폰</summary>
+
+<img src="docs/images/mobile.ko.png" alt="휴대폰" width="320">
+
+</details>
+
 ### 구조
 
 ```
 [PC1, PC3, ...]                       [PC2]
 앱 → 로그 파일 → 수집기 ── HTTP ──▶ Meerlog (화면 + 서버 + PostgreSQL)
-                                       ▲
-                                     사용자
+ ▲                 │                   ▲
+ └── 헬스 체크 ────┘                 사용자
 ```
+
+- 수집기: 새 로그 줄 전송 + 30초마다 상태 신호(로그 파일 유무, 헬스 체크 결과)
+- 헬스 체크 주소: 앱별 선택(예: `/actuator/health`) → [연결도](docs/install.ko.md#연결도)
 
 ## 빠른 시작
 
@@ -71,7 +84,7 @@ http://localhost:8081 접속. 다른 PC의 수집기가 접속하려면 Ingress,
 ### 다음 단계
 
 1. **바로 관리자 계정 생성** → 계정이 없으면 처음 접속한 사람이 관리자
-2. **수집기** 메뉴 → 수집기 추가 → 설치 코드 복사 (Docker, Kubernetes, Linux, Windows)
+2. **수집기** 메뉴 → 수집기 추가(앱별 헬스 체크 주소는 선택) → 설치 코드 복사 (Docker, Kubernetes, Linux, Windows)
 3. 앱이 로그를 쓰는 PC마다 설치 코드 실행
 
 설정, HTTPS, 업데이트, 백업: [설치 가이드](docs/install.ko.md)

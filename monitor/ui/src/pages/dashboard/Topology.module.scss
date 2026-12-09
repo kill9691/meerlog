@@ -1,3 +1,5 @@
+@use '../../styles/media' as *;
+
 .topology {
   margin: 0 0 var(--space-3xl);
 }
@@ -42,6 +44,9 @@
 
 .canvas {
   position: relative;
+  width: var(--width);
+  height: var(--height);
+  margin: 0 auto;
 }
 
 .lines {
@@ -85,6 +90,10 @@
 .node,
 .server {
   position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: var(--width);
+  height: var(--height);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -141,4 +150,51 @@
   border: 2px solid var(--accent);
   color: var(--accent);
   font-weight: 700;
+}
+
+@mixin stacked-layout {
+  .legend,
+  .lines {
+    display: none;
+  }
+
+  .scroll {
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .canvas,
+  .node,
+  .server {
+    width: auto;
+    height: auto;
+  }
+
+  .node,
+  .server {
+    position: static;
+  }
+
+  .server {
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .node {
+    margin-top: var(--space-sm);
+  }
+
+  .collectors,
+  .apps {
+    margin-left: var(--space-xl);
+    padding-left: var(--space-lg);
+    border-left: 2px solid var(--line);
+  }
+}
+
+.stacked {
+  @include stacked-layout;
+}
+
+@include narrow {
+  @include stacked-layout;
 }
