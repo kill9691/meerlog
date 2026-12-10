@@ -1,0 +1,14 @@
+{
+  "name": "meerlog-demo-node",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "pino": "10.4.0",
+    "winston": "3.19.0"
+  }
+}

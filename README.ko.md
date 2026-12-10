@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**컨테이너 하나로 설치하는 셀프호스팅 로그 모니터링입니다. Spring Boot, 자바, Python, JSON 로그를 지원합니다.**
+**컨테이너 하나로 설치하는 셀프호스팅 로그 모니터링입니다. Spring Boot, 자바, Python, Node.js, PHP, JSON 로그를 지원합니다.**
 
 망보는 미어캣처럼 앱을 지켜봅니다.
 앱이 이미 쓰고 있는 로그 파일을 읽어, 여러 PC에서 난 같은 에러를 이슈 하나로 묶고, 한곳에서 검색합니다.
@@ -17,9 +17,9 @@
 
 - **컨테이너 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. `docker run` 한 번이면 끝
 - **앱 수정 없음**: PC마다 작은 수집기가 앱이 이미 쓰는 로그 파일을 읽음. 앱에 SDK·에이전트 추가 없음
-- **여러 로그 형식 자동 인식**: Spring Boot, Logback·Log4j2, Python `logging`, 한 줄 JSON 로그(Spring Boot 구조화 로그, pino, winston, zap, zerolog, structlog, Serilog …)
+- **여러 로그 형식 자동 인식**: Spring Boot, Logback·Log4j2, Python `logging`, PHP Monolog·Laravel·`error_log`, 한 줄 JSON 로그(Spring Boot 구조화 로그, pino, winston, bunyan, Monolog, zap, zerolog, structlog, Serilog …). 그 밖의 형식은 화면에서 앱마다 자리표시자나 정규식으로 로그 형식 입력
 - **모든 PC를 한눈에**: 연결도에 앱 → 수집기 → Meerlog 연결을 모두 표시, 수집기 멈춤·로그 파일 없음·헬스 체크 실패는 끊김으로 표시
-- **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계. 자바·Python 스택트레이스 인식, 그 밖의 에러는 메시지 기준
+- **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계. 자바·Python·Node.js·PHP 스택트레이스 인식, 그 밖의 에러는 메시지 기준
 - **화면에서 수집기 설치**: 양식 입력 → Docker, Docker Compose, Kubernetes, Linux, Windows 설치 코드 복사
 - **AI 도구 연결**: MCP(`/api/mcp`, 읽기 전용)로 AI 도구 연결, 조회용 토큰으로 스크립트 조회
 - **밝은·어두운 화면, 영어·한국어**. 화면은 외부 글꼴·CDN을 쓰지 않음
@@ -95,7 +95,8 @@ http://localhost:8081 접속. 다른 PC의 수집기가 접속하려면 Ingress,
 - **TLS 없음**: 비밀번호·토큰이 평문 전송 → 내부망 전용 또는 앞단에 HTTPS 프록시
 - 로그인 시도 횟수 제한 없음
 - 수집기 설치 코드: x64만
-- 처음부터 날짜 붙은 이름의 로그 파일(`app.2026-12-04.log`) 미수집
+- 처음부터 날짜 붙은 이름의 로그 파일(`app.2026-12-04.log`, Laravel `daily` 채널) 미수집
+- 사용자 로그 형식은 앱 폴더의 모든 로그 파일에 같이 적용
 - 수집기가 읽기 전에 로그 파일이 두 번 이상 교체되면 중간 파일 로그 유실
 - Windows Podman: 포트가 `127.0.0.1`에서만 열림 → 다른 PC에서 접속하려면 네트워크 설정 필요
 
@@ -110,7 +111,8 @@ docker build -t meerlog-collector collector
 # Meerlog 이미지
 docker compose -f monitor/docker-compose.yml up -d --build
 
-# 로그를 남기는 테스트 앱 (http://localhost:8080 — /ok /npe /boom)
+# demo-app/logs/<앱>/에 로그를 남기는 테스트 앱
+# spring http://localhost:8080 (/ok /npe /boom); node :8083, php :8084, custom :8085 (각각 /ok /error /boom)
 docker compose -f demo-app/docker-compose.yml up -d --build
 ```
 
@@ -119,7 +121,10 @@ docker compose -f demo-app/docker-compose.yml up -d --build
 | `collector/` | 수집기 (Spring Boot) |
 | `monitor/server/` | 서버: 로그 저장, 조회 API (Spring Boot) |
 | `monitor/ui/` | 화면 (React + TypeScript) |
-| `demo-app/` | 테스트 앱 |
+| `demo-app/spring/` | 테스트 앱: Spring Boot 기본 로그 |
+| `demo-app/node/` | 테스트 앱: Node.js pino·winston JSON |
+| `demo-app/php/` | 테스트 앱: PHP Monolog 글자, Monolog JSON, `error_log` |
+| `demo-app/custom/` | 사용자 로그 형식 테스트 앱. 화면에 입력할 형식: `demo-app/docker-compose.yml` 주석 |
 | `deploy/kubernetes/` | Kubernetes 배포 파일 |
 
 ## 라이선스

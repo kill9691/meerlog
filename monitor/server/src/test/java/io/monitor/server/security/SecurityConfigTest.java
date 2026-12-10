@@ -6,6 +6,7 @@ import io.monitor.server.controller.CollectorsController;
 import io.monitor.server.controller.LogsController;
 import io.monitor.server.controller.collectors.CollectorsHeartbeatController;
 import io.monitor.server.controller.collectors.CollectorsStatusController;
+import io.monitor.server.controller.collectors.logformat.CollectorsLogFormatTestController;
 import io.monitor.server.controller.notifications.NotificationsChannelsController;
 import io.monitor.server.dto.LogsDto;
 import io.monitor.server.dto.collectors.CollectorsHeartbeatDto;
@@ -16,6 +17,7 @@ import io.monitor.server.service.SessionService;
 import io.monitor.server.service.TokensService;
 import io.monitor.server.service.collectors.CollectorsHeartbeatService;
 import io.monitor.server.service.collectors.CollectorsStatusService;
+import io.monitor.server.service.collectors.logformat.CollectorsLogFormatTestService;
 import io.monitor.server.service.notifications.NotificationsChannelsService;
 import io.monitor.server.vo.collectors.CollectorsStatusVo;
 import io.monitor.server.vo.notifications.NotificationsChannelsVo;
@@ -27,6 +29,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -95,7 +98,7 @@ class SecurityConfigTest {
     "GET,/collectors/1,COLLECT,403",
     "GET,/collectors/1,READ,403",
     "GET,/collectors/1,,401",
-    "POST,/collectors/heartbeat,COLLECT,204",
+    "POST,/collectors/heartbeat,COLLECT,200",
     "POST,/collectors/heartbeat,READ,403",
     "POST,/collectors/heartbeat,wrong,401",
     "POST,/collectors/heartbeat,,401",
@@ -108,7 +111,11 @@ class SecurityConfigTest {
     "GET,/notifications/channels,wrong,401",
     "GET,/notifications/channels,,401",
     "POST,/notifications/channels/1/test,READ,403",
-    "POST,/notifications/channels/1/test,,401"
+    "POST,/notifications/channels/1/test,,401",
+    "POST,/collectors/log-format/test,READ,403",
+    "POST,/collectors/log-format/test,COLLECT,403",
+    "POST,/collectors/log-format/test,wrong,401",
+    "POST,/collectors/log-format/test,,401"
   })
   void 토큰마다_정해진_경로만_쓸_수_있다(
       final String method, final String path, final String token, final int status)
@@ -133,7 +140,10 @@ class SecurityConfigTest {
             .header("Authorization", "Bearer COLLECT")
             .POST(HttpRequest.BodyPublishers.ofString(HEARTBEAT_BODY))
             .build();
-    assertEquals(204, CLIENT.send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+    final HttpResponse<String> response =
+        CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+    assertEquals(200, response.statusCode());
+    assertEquals("{\"apps\":[]}", response.body());
     assertEquals(COLLECTOR_ID, HEARTBEAT_COLLECTOR_ID.get());
   }
 
@@ -199,6 +209,7 @@ class SecurityConfigTest {
     CollectorsController.class,
     CollectorsHeartbeatController.class,
     CollectorsStatusController.class,
+    CollectorsLogFormatTestController.class,
     NotificationsChannelsController.class
   })
   static class TestServer {
@@ -237,10 +248,17 @@ class SecurityConfigTest {
     CollectorsHeartbeatService collectorsHeartbeatService() {
       return new CollectorsHeartbeatService(null, null, null, null) {
         @Override
-        public void save(final long collectorId, final CollectorsHeartbeatDto.Post.Req req) {
+        public CollectorsHeartbeatDto.Post.Res save(
+            final long collectorId, final CollectorsHeartbeatDto.Post.Req req) {
           HEARTBEAT_COLLECTOR_ID.set(collectorId);
+          return new CollectorsHeartbeatDto.Post.Res(List.of());
         }
       };
+    }
+
+    @Bean
+    CollectorsLogFormatTestService collectorsLogFormatTestService() {
+      return new CollectorsLogFormatTestService(Clock.systemUTC());
     }
 
     @Bean

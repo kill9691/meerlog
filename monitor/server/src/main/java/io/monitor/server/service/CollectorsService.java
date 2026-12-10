@@ -100,6 +100,7 @@ public class CollectorsService {
         .name(app.name())
         .logDir(app.logDir().replaceAll(TRAILING_SEPARATORS, ""))
         .healthUrl(app.healthUrl())
+        .logFormat(app.logFormat())
         .build();
   }
 }

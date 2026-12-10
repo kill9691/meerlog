@@ -129,10 +129,12 @@ class ErrorGrouperJavaFixedTest {
   }
 
   @Test
-  void 노드_스택은_기존_방식_그대로다() {
+  void 노드_스택은_노드_방식으로_묶는다() {
     assertEquals(
         new ErrorGroup(
-            "c2f7f4cce5a98e56ef782ecf7cc603d68d98c1fdb780cc31c62ee76decab2302", "Failed", "create "),
+            "fc40e2915ed124404b5aea0c88616830f648ce46aa8e89aa783cea71fd94e5ad",
+            "Error: boom",
+            "app/orders.js:create"),
         ErrorGrouper.group(NODE_STACK));
   }
 }

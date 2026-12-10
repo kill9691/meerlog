@@ -30,7 +30,7 @@ class NotificationStatusTrackerTest {
   }
 
   private static App app(final AppStatus status, final LogStatus logStatus, final Health health) {
-    return new App(ORDER, status, logStatus, health, LAST);
+    return new App(ORDER, status, logStatus, health, LAST, null, List.of());
   }
 
   @Test

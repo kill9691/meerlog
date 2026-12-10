@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -34,14 +35,21 @@ final class JsonLogFormat implements LogFormat {
   private static final Pattern DATE_TIME_SPACE = Pattern.compile("^(\\d{4}-\\d{2}-\\d{2}) ");
 
   private static final List<String> TIME_FIELDS =
-      List.of("@timestamp", "timestamp", "time", "ts", "@t", "t", "date");
+      List.of("@timestamp", "timestamp", "time", "ts", "@t", "t", "date", "datetime");
   private static final List<String> LEVEL_FIELDS =
-      List.of("level", "log.level", "severity", "levelname", "lvl", "@l");
+      List.of("level_name", "level", "log.level", "severity", "levelname", "lvl", "@l");
   private static final List<String> MESSAGE_FIELDS =
       List.of("message", "msg", "@m", "@mt", "event", "short_message");
   private static final List<String> LOGGER_FIELDS =
       List.of(
-          "logger", "logger_name", "log.logger", "loggerName", "name", "SourceContext", "caller");
+          "logger",
+          "logger_name",
+          "log.logger",
+          "loggerName",
+          "name",
+          "SourceContext",
+          "caller",
+          "channel");
   private static final List<String> STACK_FIELDS =
       List.of(
           "stack_trace",
@@ -53,9 +61,19 @@ final class JsonLogFormat implements LogFormat {
           "err.stack",
           "error.stack",
           "stack",
-          "full_message");
+          "full_message",
+          "context.exception");
   private static final List<String> NESTED_STACK_FIELDS =
       List.of("stack", "stack_trace", "stacktrace");
+
+  private static final String EXCEPTION_CLASS = "class";
+  private static final String EXCEPTION_MESSAGE = "message";
+  private static final String EXCEPTION_FILE = "file";
+  private static final String EXCEPTION_TRACE = "trace";
+  private static final String PHP_STACK_HEADER = "Stack trace:";
+  private static final String PHP_INTERNAL_FRAME = "internal[call]:0";
+  private static final Pattern PHP_FRAME_LOCATION =
+      Pattern.compile("^(?<path>.+):(?<line>\\d+)$");
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -209,7 +227,7 @@ final class JsonLogFormat implements LogFormat {
       return Optional.of(LogLevels.fromName(node.stringValue()));
     }
     if (node.isIntegralNumber()) {
-      return Optional.of(LogLevels.fromPinoNumber(node.longValue()));
+      return Optional.of(LogLevels.fromNumber(node.longValue()));
     }
     return Optional.empty();
   }
@@ -226,9 +244,54 @@ final class JsonLogFormat implements LogFormat {
 
   private static Optional<String> toStack(final JsonNode node) {
     if (node.isObject()) {
-      return firstText(node, NESTED_STACK_FIELDS);
+      return firstText(node, NESTED_STACK_FIELDS).or(() -> phpException(node));
     }
     return text(node);
+  }
+
+  private static Optional<String> phpException(final JsonNode exception) {
+    final Optional<String> type = text(exception.get(EXCEPTION_CLASS));
+    final Optional<String> message = textOrEmpty(exception.get(EXCEPTION_MESSAGE));
+    if (type.isEmpty() || message.isEmpty()) {
+      return Optional.empty();
+    }
+    final StringBuilder stack = new StringBuilder(type.get()).append(": ").append(message.get());
+    text(exception.get(EXCEPTION_FILE)).ifPresent(file -> stack.append(" in ").append(file));
+    appendPhpTrace(exception.get(EXCEPTION_TRACE), stack);
+    return Optional.of(stack.toString());
+  }
+
+  private static void appendPhpTrace(final JsonNode trace, final StringBuilder stack) {
+    if (trace == null || !trace.isArray() || trace.isEmpty()) {
+      return;
+    }
+    stack.append('\n').append(PHP_STACK_HEADER);
+    int index = 0;
+    for (final JsonNode frame : trace) {
+      final Optional<String> location = text(frame);
+      if (location.isPresent()) {
+        stack.append("\n#").append(index).append(' ').append(phpFrame(location.get()));
+        index++;
+      }
+    }
+  }
+
+  private static String phpFrame(final String location) {
+    if (location.equals(PHP_INTERNAL_FRAME)) {
+      return location;
+    }
+    final Matcher matcher = PHP_FRAME_LOCATION.matcher(location);
+    if (!matcher.matches()) {
+      return location;
+    }
+    return matcher.group("path") + "(" + matcher.group("line") + ")";
+  }
+
+  private static Optional<String> textOrEmpty(final JsonNode node) {
+    if (node != null && node.isString()) {
+      return Optional.of(node.stringValue());
+    }
+    return Optional.empty();
   }
 
   private static Optional<String> firstText(final JsonNode root, final List<String> fields) {
@@ -242,7 +305,7 @@ final class JsonLogFormat implements LogFormat {
   }
 
   private static Optional<String> text(final JsonNode node) {
-    if (node.isString()) {
+    if (node != null && node.isString()) {
       return Optional.of(node.stringValue()).filter(text -> !text.isBlank());
     }
     return Optional.empty();

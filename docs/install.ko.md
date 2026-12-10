@@ -123,7 +123,7 @@ PC 하나에 수집기 하나. 그 PC에 있는 앱들의 로그 폴더를 지�
 | Meerlog 서버 주소 | 그 PC에서 서버에 접속할 주소. 예: `http://192.168.0.10:8081`. `localhost` 금지 → 다른 PC·컨테이너에서 접속 불가 |
 | 로그 인코딩 | 로그 파일 인코딩. 예: `UTF-8`, `MS949` |
 | 시간대 | 앱이 로그 시각을 쓰는 시간대 |
-| 앱 | 앱마다 한 줄: 앱 이름 + 그 PC의 로그 폴더 + 헬스 체크 주소(선택) |
+| 앱 | 앱마다 한 줄: 앱 이름 + 그 PC의 로그 폴더 + 헬스 체크 주소(선택) + 로그 형식(선택, [사용자 로그 형식](#사용자-로그-형식) 참고) |
 
 3. **저장** → 설치 코드 표시
 4. 설치 방법 선택 → 코드 복사 → 그 PC에서 실행
@@ -141,7 +141,7 @@ PC 하나에 수집기 하나. 그 PC에 있는 앱들의 로그 폴더를 지�
 | Windows | 관리자 권한 Windows PowerShell, x64 | Docker 불필요. `C:\meerlog-collector`에 설치, 예약 작업으로 실행 |
 
 - PC 하나에 한 가지 방법만
-- 설정 변경 → 저장 후 설치 코드 다시 실행
+- 설정 변경 → 저장 후 설치 코드 다시 실행. 로그 형식만 다시 설치 없이 실행 중인 수집기에 반영
 
 Kubernetes:
 
@@ -162,13 +162,63 @@ Kubernetes:
 | Spring Boot 기본 | `2026-12-09T10:00:00.123+09:00  INFO 1 --- [main] c.e.App : Started` |
 | Logback·Log4j2 | `2026-12-09 10:00:00.123 [main] INFO  c.e.App - Started`, `10:00:00.123 [main] INFO ...` |
 | Python `logging` | `2026-12-09 10:00:00,123 - app.orders - ERROR - Failed`, `ERROR:root:Failed`, gunicorn, uvicorn |
-| 한 줄 JSON | Spring Boot 구조화 로그(ECS, Logstash), pino, winston, zap, zerolog, slog, structlog, Serilog |
+| PHP Monolog·Laravel | `[2026-12-09 14:00:00] local.ERROR: Payment failed` |
+| PHP `error_log` | `[09-Dec-2026 14:00:00 UTC] PHP Fatal error:  Uncaught RuntimeException: ...` |
+| 한 줄 JSON | Spring Boot 구조화 로그(ECS, Logstash), Node.js pino·winston·bunyan, PHP Monolog `JsonFormatter`, zap, zerolog, slog, structlog, Serilog |
+| 그 밖의 형식 | 앱에 [사용자 로그 형식](#사용자-로그-형식) 입력 |
 
-- JSON 필드 자동 탐색: 시각(`@timestamp`, `timestamp`, `time`, `ts` …), 등급, 메시지(`message`, `msg`, `event` …), 로거, 스택트레이스(`stack_trace`, `exception`, `err.stack` …)
-- 등급: `TRACE`·`DEBUG`·`INFO`·`WARN`·`ERROR`로 변환(`WARNING` → `WARN`, `CRITICAL`·`FATAL` → `ERROR`, pino 숫자)
+- JSON 필드 자동 탐색: 시각(`@timestamp`, `timestamp`, `time`, `ts`, `datetime` …), 등급(`level_name`, `level` …), 메시지(`message`, `msg`, `event` …), 로거(`logger`, `name`, `channel` …), 스택트레이스(`stack_trace`, `exception`, `err.stack`, Monolog `context.exception` …)
+- 등급: `TRACE`·`DEBUG`·`INFO`·`WARN`·`ERROR`로 변환(`WARNING` → `WARN`, `NOTICE` → `INFO`, `CRITICAL`·`ALERT`·`EMERGENCY`·`FATAL` → `ERROR`, pino·Monolog 숫자)
+- PHP `error_log` 등급: `Fatal error`·`Parse error` → `ERROR`, `Warning`·`Deprecated` → `WARN`, `Notice` → `INFO`
+- Node.js: pino-pretty, pm2 로그 같은 글자 출력은 자동 인식 안 됨 → [사용자 로그 형식](#사용자-로그-형식) 사용
+- Laravel: `daily` 채널은 날짜 붙은 파일(`laravel-2026-12-09.log`)에 써서 미수집 → `single` 채널 사용
 - 날짜 없는 줄: 수집기 시간대의 오늘. 시각을 못 읽는 JSON 줄: 읽은 시각
-- 에러 묶기: 자바·Python 스택트레이스는 예외 종류 + 내 코드 위치(라이브러리 프레임·줄 번호 제외), 그 밖의 에러는 메시지 기준
+- 에러 묶기: 자바·Python·Node.js·PHP 스택트레이스는 예외 종류 + 내 코드 위치(`node_modules`·Node.js 내부·PHP `vendor` 같은 라이브러리 프레임, 줄 번호 제외), 그 밖의 에러는 메시지 기준
 - 서버가 꺼지면 기다렸다가 이어서 전송
+
+### 사용자 로그 형식
+
+앱 로그가 자동 인식되지 않으면 앱 줄에서 형식을 입력합니다: **로그 형식 (선택): 자동 감지** → **로그 형식**. 비우면 자동 감지.
+
+- 저장한 형식은 설치 코드를 다시 실행하지 않아도 1분 안에 실행 중인 수집기에 반영
+- **시험**: 로그 파일에서 최대 20줄을 붙여 넣어 저장 전에 줄마다 어떻게 읽히는지 확인
+- 최대 1,000자
+
+자리표시자:
+
+| 자리표시자 | 맞는 글자 |
+|---|---|
+| `{time}` | 시각, 자동 인식: ISO 8601, `2026/12/09 14:00:00`, `09/Dec/2026:14:00:00 +0900`, `09-Dec-2026 14:00:00`, syslog(`Dec  9 14:00:00`), epoch 초·밀리초, `14:00:00`(오늘) |
+| `{time:<패턴>}` | Java `DateTimeFormatter` 패턴으로 지정한 시각. 예: `{time:yyyy/MM/dd HH:mm:ss.SSS}` |
+| `{level}` | `ERROR`, `WARN` 같은 등급 이름 또는 `E` 같은 한 글자 |
+| `{logger}` | 로거 이름, 공백 없음 |
+| `{message}` | 메시지. 꼭 한 번만. 줄의 나머지가 들어감 |
+| `{*}` | 건너뛸 아무 글자 |
+| `{{` / `}}` | 중괄호 글자 `{` / `}` |
+
+- 공백은 공백 한 개 이상과 맞음. 다른 글자는 적은 그대로 맞춤
+- 줄 앞부분부터 맞춤. 줄 끝까지 맞을 필요 없음
+
+정규식: `regex:` 뒤에 Java 정규식. 이름 붙은 그룹 `message` 필수, `time`·`level`·`logger` 선택.
+
+예:
+
+```text
+{time:yyyy/MM/dd HH:mm:ss.SSS} | {level} | {logger} | {message}
+```
+
+```text
+regex:^(?<time>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \[(?<level>\w+)\] \d+#\d+: (?:\*\d+ )?(?<message>.*)
+```
+
+두 번째는 nginx 에러 로그용입니다.
+
+줄을 읽는 방식:
+
+- 맞는 줄은 새 로그의 시작. 안 맞는 줄(스택트레이스 등)은 앞 로그에 이어 붙음. 처음 맞는 줄보다 앞의 줄은 버림 → 앱에 **로그 형식이 안 맞음** 표시
+- 시간대 없는 시각: 수집기 시간대. 시각 없음 → 읽은 시각, 등급 없음 → `INFO`, 로거 없음 → 앱 이름
+- 형식을 입력한 앱은 자동 감지 안 함. 앱 폴더의 모든 로그 파일에 같은 형식 적용
+- 한 줄 맞춰 보는 시간 최대 50ms. 5초 안에 3번 넘으면 수집기가 그 형식을 멈추고 자동 감지로 읽음 → **로그 형식을 쓸 수 없음**
 
 ### 연결도
 
@@ -186,6 +236,13 @@ Kubernetes:
   - 수집기에서 접속 가능해야 함: Docker / Docker Compose 수집기 → `localhost`는 앱이 아니라 수집기 컨테이너. Kubernetes → 앱의 서비스 주소
   - 비우면 로그 폴더·파일만 확인
 - 0.3.0보다 오래된 수집기는 신호를 보내지 않음 → "연결된 적 없음"으로 표시. 설치 코드 다시 실행
+- [사용자 로그 형식](#사용자-로그-형식)을 입력한 앱은 형식 상태도 표시:
+
+| 상태 | 뜻 | 해결 |
+|---|---|---|
+| 로그 형식이 안 맞음 | 지난 신호 이후 맞는 줄 없이 버린 줄만 있음 → 로그 유실 중 | **시험**으로 표본 줄을 맞춰 보며 형식 수정, 또는 비워서 자동 감지 |
+| 로그 형식을 쓸 수 없음 | 수집기가 형식을 못 쓰거나 너무 느림 → 자동 감지로 읽는 중 | 정규식을 단순하게 바꾸고 **시험**으로 확인 |
+| 수집기 업데이트 필요 | 로그 형식을 지원하지 않는 옛 수집기 | 설치 코드 다시 실행 |
 
 ### 수집기 확인
 
@@ -340,6 +397,7 @@ cmd /c rmdir /s /q C:\meerlog-collector
 | 시작 직후 `502` | 서버가 아직 켜지는 중. 1분 정도 기다림 |
 | 수집기가 서버에 접속 못 함 | 수집기 설정의 서버 주소 확인: `localhost` 아님, 그 PC에서 접속 가능, 방화벽 열림 |
 | Windows Podman에서 다른 PC가 서버에 접속 못 함 | Windows Podman은 포트를 `127.0.0.1`에서만 엶 → 네트워크 설정 필요 |
-| 로그가 안 보임 | 수집기를 켠 뒤 새로 쓰인 줄만 보냄. 로그 형식([지원 형식](#수집-대상)), 파일 이름(`*.log`, `*.json`, `*.jsonl`), 로그 인코딩 확인 |
+| 로그가 안 보임 | 수집기를 켠 뒤 새로 쓰인 줄만 보냄. 로그 형식([지원 형식](#수집-대상), [사용자 로그 형식](#사용자-로그-형식)), 파일 이름(`*.log`, `*.json`, `*.jsonl`), 로그 인코딩 확인 |
+| 앱에 **로그 형식이 안 맞음**, **로그 형식을 쓸 수 없음**, **수집기 업데이트 필요** 표시 | [연결도](#연결도)의 로그 형식 상태 참고 |
 | 수집기가 전송을 멈춤 | 화면에서 수집기를 지워 토큰이 막힘 → 다시 추가하고 설치 코드 재실행 |
 | Windows Podman에서 수집기와 서버를 같은 PC에 설치: `I/O error on POST request for "http://localhost:8081/api/logs"` | 수집기 컨테이너 안의 `localhost`는 컨테이너 자신 → `podman run`에 `--network host` 추가 (Docker Compose: `collector` 아래 `network_mode: host`), 서버 주소는 `http://localhost:8081` |

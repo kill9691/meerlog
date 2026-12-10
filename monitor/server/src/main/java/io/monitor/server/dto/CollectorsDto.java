@@ -1,6 +1,8 @@
 package io.monitor.server.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import io.monitor.server.logformat.InvalidLogFormatException;
+import io.monitor.server.logformat.LogFormatSyntax;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -57,11 +59,31 @@ public interface CollectorsDto {
     record App(
         @NotNull @Size(max = MAX_NAME_LENGTH) @Pattern(regexp = APP_NAME_PATTERN) String name,
         @NotNull @Size(max = MAX_TEXT_LENGTH) @Pattern(regexp = LOG_DIR_PATTERN) String logDir,
-        @Size(max = MAX_TEXT_LENGTH) @Pattern(regexp = SERVER_URL_PATTERN) String healthUrl) {
+        @Size(max = MAX_TEXT_LENGTH) @Pattern(regexp = SERVER_URL_PATTERN) String healthUrl,
+        String logFormat) {
 
       public App {
         if (healthUrl != null && healthUrl.isEmpty()) {
           healthUrl = null;
+        }
+        if (logFormat != null) {
+          logFormat = logFormat.strip();
+        }
+        if (logFormat != null && logFormat.isEmpty()) {
+          logFormat = null;
+        }
+      }
+
+      @AssertTrue
+      public boolean isLogFormatValid() {
+        if (logFormat == null) {
+          return true;
+        }
+        try {
+          LogFormatSyntax.compile(logFormat);
+          return true;
+        } catch (final InvalidLogFormatException e) {
+          return false;
         }
       }
     }

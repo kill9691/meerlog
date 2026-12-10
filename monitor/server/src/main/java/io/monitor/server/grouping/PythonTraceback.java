@@ -9,13 +9,11 @@ record PythonTraceback(String type, Optional<String> exceptionLine, List<String>
 
   private static final String TRACEBACK_HEADER = "Traceback (most recent call last):";
   private static final int MAX_FRAMES = 5;
-  private static final int PATH_SEGMENTS = 2;
 
   private static final Pattern FRAME =
       Pattern.compile("^\\s*File \"(?<path>[^\"]+)\", line \\d+(?:, in (?<function>.+))?$");
   private static final Pattern EXCEPTION_LINE =
       Pattern.compile("^(?<type>[A-Za-z_][\\w.]*)(?::.*)?$");
-  private static final Pattern PATH_SEPARATOR = Pattern.compile("[/\\\\]+");
 
   private static final List<String> LIBRARY_PATHS =
       List.of("site-packages/", "dist-packages/", "/lib/python3", "<frozen ", "/Lib/");
@@ -80,12 +78,6 @@ record PythonTraceback(String type, Optional<String> exceptionLine, List<String>
 
   private static String shortPath(final String frame) {
     final int separator = frame.lastIndexOf(':');
-    final List<String> segments =
-        PATH_SEPARATOR.splitAsStream(frame.substring(0, separator))
-            .filter(segment -> !segment.isEmpty())
-            .toList();
-    final List<String> tail =
-        segments.subList(Math.max(0, segments.size() - PATH_SEGMENTS), segments.size());
-    return String.join("/", tail) + frame.substring(separator);
+    return FramePaths.lastSegments(frame.substring(0, separator)) + frame.substring(separator);
   }
 }

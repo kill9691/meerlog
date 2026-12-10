@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import io.monitor.collector.Heartbeat.Health;
+import io.monitor.collector.Heartbeat.LogFormatStatus;
 import io.monitor.collector.Heartbeat.LogStatus;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,7 +20,7 @@ class AppStatusTrackerTest {
 
   @TempDir Path logDir;
 
-  private final AppStatusTracker tracker = new AppStatusTracker();
+  private final AppStatusTracker tracker = new AppStatusTracker(new AppLogFormats());
 
   @Test
   void 폴더와_파일과_읽기_결과로_앱_상태를_정한다() throws IOException {
@@ -68,7 +69,10 @@ class AppStatusTrackerTest {
         tracker.report(logDir.resolve("missing"), Map.of("order", Health.UP));
 
     assertEquals(
-        List.of(new Heartbeat.App("order", LogStatus.NO_DIR, null, Health.UP)), apps);
+        List.of(
+            new Heartbeat.App(
+                "order", LogStatus.NO_DIR, null, Health.UP, LogFormatStatus.AUTO, List.of())),
+        apps);
   }
 
   private Path create(final String name) throws IOException {

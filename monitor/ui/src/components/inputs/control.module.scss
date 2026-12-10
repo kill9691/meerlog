@@ -16,6 +16,11 @@
   width: 100%;
 }
 
+.code {
+  font-family: var(--mono);
+  font-size: var(--font-sm);
+}
+
 .small {
   min-height: var(--control-sm);
   font-size: var(--font-sm);

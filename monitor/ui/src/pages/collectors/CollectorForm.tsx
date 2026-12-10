@@ -1,8 +1,8 @@
 import { uniq } from 'lodash-es';
-import { type FormEvent, type ReactNode, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react';
 import { statusOf } from '../../api/client';
 import { LOGGED_OUT_PROBLEM, type Problem } from '../../api/problems';
-import type { CollectorApp, CollectorValues } from '../../api/types';
+import type { AppState, CollectorApp, CollectorValues } from '../../api/types';
 import { Hint } from '../../components/feedback/Hint';
 import { Button } from '../../components/inputs/Button';
 import { Field, FieldMessage, Fieldset } from '../../components/inputs/Field';
@@ -22,13 +22,15 @@ import {
   findServerUrlProblem,
   isThisPcUrl,
 } from './collectorRules';
+import { LogFormatField } from './LogFormatField';
 
 const MAX_APPS = 50;
 const MAX_NAME_LENGTH = 100;
 const MAX_TEXT_LENGTH = 500;
 const CHARSETS = ['UTF-8', 'MS949'];
 const TIME_ZONES = ['UTC', ...Intl.supportedValuesOf('timeZone')];
-const EMPTY_APP: CollectorApp = { name: '', logDir: '', healthUrl: null };
+const EMPTY_APP: CollectorApp = { name: '', logDir: '', healthUrl: null, logFormat: null };
+const BAD_REQUEST = 400;
 const SAVE_PROBLEMS: Record<number, MessageKey> = {
   400: 'problem.invalid',
   401: LOGGED_OUT_PROBLEM,
@@ -39,6 +41,7 @@ const SAVE_PROBLEMS: Record<number, MessageKey> = {
 type Props = {
   initialValues: CollectorValues;
   onSave: (values: CollectorValues) => Promise<void>;
+  appStates?: AppState[];
   children?: ReactNode;
 };
 
@@ -52,10 +55,12 @@ export function newCollectorValues(): CollectorValues {
   };
 }
 
-export function CollectorForm({ initialValues, onSave, children }: Props) {
+export function CollectorForm({ initialValues, onSave, appStates = [], children }: Props) {
   const [values, setValues] = useState(initialValues);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<Problem>('');
+  const [rowKeys, setRowKeys] = useState(() => initialValues.apps.map((_, index) => index));
+  const nextRowKey = useRef(initialValues.apps.length);
 
   function change(changed: Partial<CollectorValues>) {
     setValues({ ...values, ...changed });
@@ -66,6 +71,17 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
     change({ apps: values.apps.with(index, { ...values.apps[index], ...changed }) });
   }
 
+  function addApp() {
+    change({ apps: [...values.apps, EMPTY_APP] });
+    setRowKeys([...rowKeys, nextRowKey.current]);
+    nextRowKey.current += 1;
+  }
+
+  function removeApp(index: number) {
+    change({ apps: values.apps.toSpliced(index, 1) });
+    setRowKeys(rowKeys.toSpliced(index, 1));
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -73,7 +89,7 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
       await onSave(cleanValues(values));
       setMessage('collectorForm.saved');
     } catch (error) {
-      setMessage(describeSaveProblem(error));
+      setMessage(describeSaveProblem(error, values.apps));
     }
     setSaving(false);
   }
@@ -120,7 +136,7 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
         <Hint spacing="compact">{t('collectorForm.appsHint')}</Hint>
         <Hint spacing="compact">{t('collectorForm.healthUrlHint')}</Hint>
         {values.apps.map((app, index) => (
-          <div className={styles.appRow} key={index}>
+          <div className={styles.appRow} key={rowKeys[index]}>
             <TextField
               label={t('collectorForm.appName')}
               labelTone="subtle"
@@ -154,22 +170,26 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
                 </FieldMessage>
               )}
             </TextField>
+            <div className={styles.logFormat}>
+              <LogFormatField
+                value={app.logFormat ?? ''}
+                timeZone={values.timeZone}
+                state={appStates.find((state) => state.name === app.name.trim())}
+                onChange={(logFormat) => changeApp(index, { logFormat })}
+              />
+            </div>
             <Button
               variant="outlined"
               className={styles.removeApp}
               aria-label={t('collectorForm.removeApp', { number: index + 1 })}
               disabled={values.apps.length === 1}
-              onClick={() => change({ apps: values.apps.toSpliced(index, 1) })}
+              onClick={() => removeApp(index)}
             >
               {t('collectorForm.remove')}
             </Button>
           </div>
         ))}
-        <Button
-          variant="outlined"
-          disabled={values.apps.length >= MAX_APPS}
-          onClick={() => change({ apps: [...values.apps, EMPTY_APP] })}
-        >
+        <Button variant="outlined" disabled={values.apps.length >= MAX_APPS} onClick={addApp}>
           {t('collectorForm.addApp')}
         </Button>
       </Fieldset>
@@ -184,8 +204,11 @@ export function CollectorForm({ initialValues, onSave, children }: Props) {
   );
 }
 
-function describeSaveProblem(error: unknown): MessageKey {
+function describeSaveProblem(error: unknown, apps: CollectorApp[]): MessageKey {
   const status = statusOf(error);
+  if (status === BAD_REQUEST && apps.some(({ logFormat }) => (logFormat ?? '').trim() !== '')) {
+    return 'collectorForm.invalidWithLogFormat';
+  }
   if (status !== undefined && status in SAVE_PROBLEMS) {
     return SAVE_PROBLEMS[status];
   }

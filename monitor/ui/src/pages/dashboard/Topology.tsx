@@ -7,6 +7,7 @@ import { classes } from '../../components/classes';
 import { Status } from '../../components/feedback/Status';
 import { formatAgo, formatFullTime } from '../../format';
 import { t } from '../../i18n';
+import { describeFormats, describeLogFormat } from '../../logFormatStatus';
 import type { MessageKey } from '../../messages/types';
 import styles from './Topology.module.scss';
 
@@ -400,18 +401,42 @@ function CollectorNodes({ group, cols }: GroupProps) {
   );
 }
 
+function appTitle(app: AppState) {
+  const formats = describeFormats(app);
+  if (formats === '') {
+    return app.name;
+  }
+  return `${app.name}
+${formats}`;
+}
+
 function AppNode({ app, style }: { app: AppState; style: CSSProperties }) {
   const link = appLink(app);
   const state = appState(app);
+  const format = describeLogFormat(app);
   return (
     <li className={classes(styles.node, linkClass(link))} style={style}>
-      <strong title={app.name}>{app.name}</strong>
+      <strong title={appTitle(app)}>{app.name}</strong>
       <NodeState link={link} title={state}>
         {state}
       </NodeState>
-      <span className={styles.detail} title={fullTime(app.lastLogAt)}>
-        {lastLog(app)}
-      </span>
+      {format?.warning && (
+        <span
+          className={styles.formatWarning}
+          title={`${format.text}
+${lastLog(app)}`}
+        >
+          <span className={styles.mark} aria-hidden="true">
+            !
+          </span>
+          {format.text}
+        </span>
+      )}
+      {!format?.warning && (
+        <span className={styles.detail} title={fullTime(app.lastLogAt)}>
+          {lastLog(app)}
+        </span>
+      )}
     </li>
   );
 }

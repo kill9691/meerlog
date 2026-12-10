@@ -1,0 +1,233 @@
+{
+  "description": "Shared log format cases. Keep the same file in monitor/server and collector tests. padTo: append 'x' to format until this length. Lines without 'start' expectations other than false must match every field.",
+  "now": "2026-12-09T05:00:00Z",
+  "timeZone": "Asia/Seoul",
+  "problems": [
+    { "name": "1,001 chars", "format": "{message}", "padTo": 1001, "problem": "TOO_LONG" },
+    { "name": "control char before other problems", "format": "{foo}\t", "problem": "CONTROL_CHAR" },
+    { "name": "tab", "format": "{message}\t", "problem": "CONTROL_CHAR" },
+    { "name": "newline", "format": "{message}\n", "problem": "CONTROL_CHAR" },
+    { "name": "empty", "format": "", "problem": "MESSAGE_MISSING" },
+    { "name": "no message", "format": "{time} {level}", "problem": "MESSAGE_MISSING" },
+    { "name": "escaped braces are not placeholders", "format": "{{message}}", "problem": "MESSAGE_MISSING" },
+    { "name": "two messages", "format": "{message} {message}", "problem": "MESSAGE_DUPLICATE" },
+    { "name": "unknown name", "format": "{foo} {message}", "problem": "UNKNOWN_PLACEHOLDER" },
+    { "name": "unknown before missing message", "format": "{foo}", "problem": "UNKNOWN_PLACEHOLDER" },
+    { "name": "empty placeholder", "format": "{} {message}", "problem": "UNKNOWN_PLACEHOLDER" },
+    { "name": "names are case sensitive", "format": "{Time} {message}", "problem": "UNKNOWN_PLACEHOLDER" },
+    { "name": "two times", "format": "{time} {time} {message}", "problem": "DUPLICATE_PLACEHOLDER" },
+    { "name": "time and time pattern", "format": "{time} {time:HH:mm} {message}", "problem": "DUPLICATE_PLACEHOLDER" },
+    { "name": "two levels", "format": "{level} {level} {message}", "problem": "DUPLICATE_PLACEHOLDER" },
+    { "name": "two loggers", "format": "{logger} {logger} {message}", "problem": "DUPLICATE_PLACEHOLDER" },
+    { "name": "unclosed placeholder", "format": "{message} {level", "problem": "UNCLOSED_BRACE" },
+    { "name": "open brace at end", "format": "{message} {", "problem": "UNCLOSED_BRACE" },
+    { "name": "empty time pattern", "format": "{time:} {message}", "problem": "TIME_PATTERN_INVALID" },
+    { "name": "unknown pattern letter", "format": "{time:HH:mm:ss b} {message}", "problem": "TIME_PATTERN_INVALID" },
+    { "name": "unclosed quote in time pattern", "format": "{time:'abc} {message}", "problem": "TIME_PATTERN_INVALID" },
+    { "name": "regex syntax", "format": "regex:(?<message>.*", "problem": "REGEX_INVALID" },
+    { "name": "regex unclosed class", "format": "regex:[", "problem": "REGEX_INVALID" },
+    { "name": "regex without message group", "format": "regex:^(?<msg>.*)", "problem": "REGEX_MESSAGE_GROUP_MISSING" },
+    { "name": "regex without groups", "format": "regex:.*", "problem": "REGEX_MESSAGE_GROUP_MISSING" }
+  ],
+  "formats": [
+    {
+      "name": "1,000 chars is allowed",
+      "format": "{message}",
+      "padTo": 1000,
+      "lines": [{ "line": "abc", "start": false }]
+    },
+    {
+      "name": "time, level, logger, message",
+      "format": "{time} [{level}] {logger} - {message}",
+      "lines": [
+        { "line": "2026-12-09 14:00:00.123 [ERROR] orders - Order 7 failed", "start": true, "time": "2026-12-09T05:00:00.123Z", "level": "ERROR", "logger": "orders", "message": "Order 7 failed" },
+        { "line": "2026-12-09T14:00:00,5+09:00 [warn] app.Main - slow", "start": true, "time": "2026-12-09T05:00:00.500Z", "level": "WARN", "logger": "app.Main", "message": "slow" },
+        { "line": "2026-12-09 14:00:00 [E] x - y", "start": true, "time": "2026-12-09T05:00:00Z", "level": "ERROR", "logger": "x", "message": "y" },
+        { "line": "\tat com.example.Foo.bar(Foo.java:10)", "start": false },
+        { "line": "2026-12-09 14:00:00 [NOPE] x - y", "start": false },
+        { "line": "2026-13-09 14:00:00 [INFO] x - y", "start": false }
+      ]
+    },
+    {
+      "name": "automatic time forms",
+      "format": "{time} {level} {message}",
+      "lines": [
+        { "line": "2026-12-09T05:00:00Z INFO iso utc", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "iso utc" },
+        { "line": "2026-12-09T14:00:00+0900 INFO iso offset", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "iso offset" },
+        { "line": "2026-12-09T14:00:00.123456789+09:00 INFO nanos", "start": true, "time": "2026-12-09T05:00:00.123456789Z", "level": "INFO", "logger": null, "message": "nanos" },
+        { "line": "2026/12/09 14:00:00.123 DEBUG slashed", "start": true, "time": "2026-12-09T05:00:00.123Z", "level": "DEBUG", "logger": null, "message": "slashed" },
+        { "line": "09/Dec/2026:14:00:00 +0900 INFO access", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "access" },
+        { "line": "09-Dec-2026 14:00:00 NOTICE php", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "php" },
+        { "line": "Dec  9 14:00:00 W syslog", "start": true, "time": "2026-12-09T05:00:00Z", "level": "WARN", "logger": null, "message": "syslog" },
+        { "line": "Dec 31 23:00:00 INFO future syslog is last year", "start": true, "time": "2025-12-31T14:00:00Z", "level": "INFO", "logger": null, "message": "future syslog is last year" },
+        { "line": "14:59:59 INFO time only", "start": true, "time": "2026-12-09T05:59:59Z", "level": "INFO", "logger": null, "message": "time only" },
+        { "line": "15:00:01 INFO over an hour ahead is yesterday", "start": true, "time": "2026-12-08T06:00:01Z", "level": "INFO", "logger": null, "message": "over an hour ahead is yesterday" },
+        { "line": "1796792400 INFO epoch seconds", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "epoch seconds" },
+        { "line": "1796792400123 INFO epoch millis", "start": true, "time": "2026-12-09T05:00:00.123Z", "level": "INFO", "logger": null, "message": "epoch millis" },
+        { "line": "17967924001 INFO 11 digits", "start": false },
+        { "line": "12/09/2026 14:00:00 INFO unknown form", "start": false },
+        { "line": "\t... 2 more", "start": false }
+      ]
+    },
+    {
+      "name": "time pattern followed by level",
+      "format": "{time:yyyy/MM/dd HH:mm:ss.SSS} {level} [{*}] {message}",
+      "lines": [
+        { "line": "2026/12/09 14:00:00.123 ERROR [main] boom", "start": true, "time": "2026-12-09T05:00:00.123Z", "level": "ERROR", "logger": null, "message": "boom" },
+        { "line": "2026/12/09 14:00:00 ERROR [main] boom", "start": false }
+      ]
+    },
+    {
+      "name": "time pattern with space followed by message",
+      "format": "{time:yyyy-MM-dd HH:mm:ss} {message}",
+      "lines": [
+        { "line": "2026-12-09 14:00:00 hello world", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "hello world" },
+        { "line": "hello world", "start": false }
+      ]
+    },
+    {
+      "name": "time pattern without date is today",
+      "format": "{time:HH:mm:ss} {message}",
+      "lines": [
+        { "line": "14:00:00 hi", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "hi" }
+      ]
+    },
+    {
+      "name": "time pattern without time is start of day",
+      "format": "{time:yyyy-MM-dd} {message}",
+      "lines": [
+        { "line": "2026-12-09 hi", "start": true, "time": "2026-12-08T15:00:00Z", "level": "INFO", "logger": null, "message": "hi" }
+      ]
+    },
+    {
+      "name": "time pattern with offset",
+      "format": "{time:yyyy-MM-dd'T'HH:mm:ssXXX} {message}",
+      "lines": [
+        { "line": "2026-12-09T05:00:00Z hi", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "hi" },
+        { "line": "2026-12-09T14:00:00+09:00 hi", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "hi" }
+      ]
+    },
+    {
+      "name": "message only matches every non-blank line",
+      "format": "{message}",
+      "lines": [
+        { "line": "anything", "start": true, "time": null, "level": "INFO", "logger": null, "message": "anything" },
+        { "line": "  indented", "start": true, "time": null, "level": "INFO", "logger": null, "message": "  indented" },
+        { "line": "", "start": false },
+        { "line": "   ", "start": false }
+      ]
+    },
+    {
+      "name": "known level names and letters",
+      "format": "{level} {message}",
+      "lines": [
+        { "line": "T x", "start": true, "time": null, "level": "TRACE", "logger": null, "message": "x" },
+        { "line": "v x", "start": true, "time": null, "level": "TRACE", "logger": null, "message": "x" },
+        { "line": "VERBOSE x", "start": true, "time": null, "level": "TRACE", "logger": null, "message": "x" },
+        { "line": "D x", "start": true, "time": null, "level": "DEBUG", "logger": null, "message": "x" },
+        { "line": "I x", "start": true, "time": null, "level": "INFO", "logger": null, "message": "x" },
+        { "line": "Notice x", "start": true, "time": null, "level": "INFO", "logger": null, "message": "x" },
+        { "line": "warning x", "start": true, "time": null, "level": "WARN", "logger": null, "message": "x" },
+        { "line": "W x", "start": true, "time": null, "level": "WARN", "logger": null, "message": "x" },
+        { "line": "ERR x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "CRIT x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "FATAL x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "PANIC x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "EMERG x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "EMERGENCY x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "ALERT x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "E x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "F x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "C x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "A x", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "x" },
+        { "line": "X x", "start": false },
+        { "line": "Information x", "start": true, "time": null, "level": "INFO", "logger": null, "message": "x" },
+        { "line": "INFORMATION x", "start": true, "time": null, "level": "INFO", "logger": null, "message": "x" },
+        { "line": "Informational x", "start": false },
+        { "line": "2 more", "start": false }
+      ]
+    },
+    {
+      "name": "level followed by colon",
+      "format": "{level}: {message}",
+      "lines": [
+        { "line": "Error: boom", "start": true, "time": null, "level": "ERROR", "logger": null, "message": "boom" },
+        { "line": "TypeError: boom", "start": false }
+      ]
+    },
+    {
+      "name": "whitespace run matches tabs and spaces",
+      "format": "{level}   {message}",
+      "lines": [
+        { "line": "INFO\thello", "start": true, "time": null, "level": "INFO", "logger": null, "message": "hello" },
+        { "line": "INFOhello", "start": false }
+      ]
+    },
+    {
+      "name": "regex characters in literal text",
+      "format": "[{level}] ({logger}) {message}",
+      "lines": [
+        { "line": "[INFO] (a.b) hi", "start": true, "time": null, "level": "INFO", "logger": "a.b", "message": "hi" },
+        { "line": "INFO a.b hi", "start": false }
+      ]
+    },
+    {
+      "name": "escaped braces",
+      "format": "{{{message}}}",
+      "lines": [
+        { "line": "{hello}", "start": true, "time": null, "level": "INFO", "logger": null, "message": "hello" },
+        { "line": "hello", "start": false }
+      ]
+    },
+    {
+      "name": "single close brace is literal",
+      "format": "}{message}",
+      "lines": [
+        { "line": "}abc", "start": true, "time": null, "level": "INFO", "logger": null, "message": "abc" }
+      ]
+    },
+    {
+      "name": "match from line start only",
+      "format": "{logger} {message}",
+      "lines": [
+        { "line": "orders hello", "start": true, "time": null, "level": "INFO", "logger": "orders", "message": "hello" },
+        { "line": " orders hello", "start": false }
+      ]
+    },
+    {
+      "name": "regex nginx error log",
+      "format": "regex:^(?<time>\\d{4}/\\d{2}/\\d{2} \\d{2}:\\d{2}:\\d{2}) \\[(?<level>\\w+)\\] \\d+#\\d+: (?:\\*\\d+ )?(?<message>.*)",
+      "lines": [
+        { "line": "2026/12/09 14:00:00 [error] 12#12: *5 open() failed", "start": true, "time": "2026-12-09T05:00:00Z", "level": "ERROR", "logger": null, "message": "open() failed" },
+        { "line": "2026/12/09 14:00:00 [notice] 1#1: start", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "start" },
+        { "line": "2026/12/09 14:00:00 [emerg] 1#1: down", "start": true, "time": "2026-12-09T05:00:00Z", "level": "ERROR", "logger": null, "message": "down" },
+        { "line": "2026/12/09 14:00:00 [debugx] 1#1: unknown level is INFO", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "unknown level is INFO" },
+        { "line": "next line", "start": false }
+      ]
+    },
+    {
+      "name": "regex time that is not a known form uses collection time",
+      "format": "regex:^(?<time>\\S+) (?<message>.*)",
+      "lines": [
+        { "line": "yesterday hello", "start": true, "time": null, "level": "INFO", "logger": null, "message": "hello" },
+        { "line": "2026-12-09T05:00:00Z hello", "start": true, "time": "2026-12-09T05:00:00Z", "level": "INFO", "logger": null, "message": "hello" }
+      ]
+    },
+    {
+      "name": "regex logger and optional level",
+      "format": "regex:^(?:\\[(?<level>\\w+)\\] )?(?<logger>\\w+): (?<message>.*)",
+      "lines": [
+        { "line": "db: x", "start": true, "time": null, "level": "INFO", "logger": "db", "message": "x" },
+        { "line": "[WARN] db: x", "start": true, "time": null, "level": "WARN", "logger": "db", "message": "x" },
+        { "line": "no colon", "start": false }
+      ]
+    },
+    {
+      "name": "slow regex times out after 50ms",
+      "format": "regex:^(?<message>(.*a){25})$",
+      "lines": [
+        { "line": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!", "start": false, "timedOut": true }
+      ]
+    }
+  ]
+}

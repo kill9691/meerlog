@@ -1,5 +1,6 @@
 package io.monitor.server.dto;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,12 +34,60 @@ class CollectorsDtoTest {
   }
 
   private static CollectorsDto.Post.App app(final String name, final String logDir) {
-    return new CollectorsDto.Post.App(name, logDir, null);
+    return new CollectorsDto.Post.App(name, logDir, null, null);
   }
 
   private static boolean isValidHealthUrl(final String healthUrl) {
     return isValid(
-        "PC1", URL, "UTF-8", "Asia/Seoul", new CollectorsDto.Post.App("order", "/logs", healthUrl));
+        "PC1",
+        URL,
+        "UTF-8",
+        "Asia/Seoul",
+        new CollectorsDto.Post.App("order", "/logs", healthUrl, null));
+  }
+
+  private static boolean isValidLogFormat(final String logFormat) {
+    return isValid(
+        "PC1",
+        URL,
+        "UTF-8",
+        "Asia/Seoul",
+        new CollectorsDto.Post.App("order", "/logs", null, logFormat));
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(
+      strings = {
+        "{time} [{level}] {logger} - {message}",
+        "regex:^(?<time>\\S+ \\S+) (?<message>.*)",
+        "   "
+      })
+  void 올바른_로그_형식(final String logFormat) {
+    assertTrue(isValidLogFormat(logFormat));
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{time} {level}",
+        "{message} {message}",
+        "{foo} {message}",
+        "regex:(",
+        "regex:(?<msg>.*)"
+      })
+  void 잘못된_로그_형식(final String logFormat) {
+    assertFalse(isValidLogFormat(logFormat));
+  }
+
+  @Test
+  void 빈_로그_형식은_null이다() {
+    assertNull(new CollectorsDto.Post.App("order", "/logs", null, "").logFormat());
+    assertNull(new CollectorsDto.Post.App("order", "/logs", null, "  ").logFormat());
+    assertEquals(
+        "{level} {message}",
+        new CollectorsDto.Post.App("order", "/logs", null, " {level} {message}\t").logFormat());
+    assertTrue(isValidLogFormat("{message}\t"));
   }
 
   private static boolean isValidName(final String name) {
@@ -137,7 +186,7 @@ class CollectorsDtoTest {
     final String prefix = "http://a/";
     assertTrue(isValidHealthUrl(prefix + "a".repeat(500 - prefix.length())));
     assertFalse(isValidHealthUrl(prefix + "a".repeat(501 - prefix.length())));
-    assertNull(new CollectorsDto.Post.App("order", "/logs", "").healthUrl());
+    assertNull(new CollectorsDto.Post.App("order", "/logs", "", null).healthUrl());
   }
 
   @ParameterizedTest

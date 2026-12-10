@@ -112,6 +112,15 @@ class PythonTracebackGroupingTest {
   }
 
   @Test
+  void 함수_이름_없는_프레임의_위치는_경로만이다() {
+    final String message =
+        "Traceback (most recent call last):\n"
+            + "  File \"/app/app/tasks.py\", line 3\n"
+            + "SyntaxError: invalid syntax";
+    assertEquals("app/tasks.py", ErrorGrouper.group(message).location());
+  }
+
+  @Test
   void 메시지_없는_예외_줄도_인식한다() {
     final String message =
         "Traceback (most recent call last):\n"

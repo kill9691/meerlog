@@ -2,6 +2,7 @@ import { type ReactNode, useId } from 'react';
 import type { Problem } from '../../api/problems';
 import { tOrEmpty } from '../../i18n';
 import { Field, FieldMessage, type LabelTone } from './Field';
+import type { ControlFont } from './controlClasses';
 import { TextInput } from './TextInput';
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
   labelTone?: LabelTone;
   placeholder?: string;
   maxLength: number;
+  font?: ControlFont;
   value: string;
   problem: Problem;
   onChange: (value: string) => void;

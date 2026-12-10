@@ -12,7 +12,7 @@ services:
       HOST_NAME: PC1                                 # 이 PC를 구분할 이름
       TZ: Asia/Seoul
     volumes:
-      - type: bind                                   # 앱마다 이 4줄을 추가
-        source: ../demo-app/logs/demo-app            # 앱의 로그 폴더 (C:/order/logs 형식도 가능)
-        target: /logs/demo-app                       # /logs/앱이름
+      - type: bind                                   # demo 앱 로그 전체: /logs/<앱이름> 폴더마다 앱 하나
+        source: ../demo-app/logs                     # 실제 앱은 앱마다 4줄 추가 (C:/order/logs 형식도 가능)
+        target: /logs                                #   source: 앱의 로그 폴더, target: /logs/앱이름
         read_only: true

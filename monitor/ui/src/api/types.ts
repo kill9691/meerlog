@@ -78,7 +78,12 @@ export type NotificationChannelValues = {
 
 export type NotificationTestResult = { success: boolean; detail: string | null };
 
-export type CollectorApp = { name: string; logDir: string; healthUrl?: string | null };
+export type CollectorApp = {
+  name: string;
+  logDir: string;
+  healthUrl?: string | null;
+  logFormat?: string | null;
+};
 
 export type CollectorValues = {
   name: string;
@@ -100,12 +105,16 @@ export type LogStatus = 'OK' | 'NO_DIR' | 'NO_FILE' | 'READ_ERROR';
 
 export type Health = 'UP' | 'DOWN';
 
+export type LogFormatStatus = 'AUTO' | 'APPLIED' | 'INVALID' | 'NO_MATCH' | 'OUTDATED';
+
 export type AppState = {
   name: string;
   status: AppCondition;
   logStatus: LogStatus | null;
   health: Health | null;
   lastLogAt: string | null;
+  logFormatStatus: LogFormatStatus | null;
+  formats: string[];
 };
 
 export type CollectorState = {
@@ -114,6 +123,36 @@ export type CollectorState = {
   status: CollectorConnection;
   lastHeartbeatAt: string | null;
   apps: AppState[];
+};
+
+export type LogFormatProblem =
+  | 'TOO_LONG'
+  | 'CONTROL_CHAR'
+  | 'MESSAGE_MISSING'
+  | 'MESSAGE_DUPLICATE'
+  | 'UNKNOWN_PLACEHOLDER'
+  | 'DUPLICATE_PLACEHOLDER'
+  | 'UNCLOSED_BRACE'
+  | 'TIME_PATTERN_INVALID'
+  | 'REGEX_INVALID'
+  | 'REGEX_MESSAGE_GROUP_MISSING';
+
+export type LogFormatTest = { logFormat: string; timeZone: string | null; lines: string[] };
+
+export type LogFormatTestLine = {
+  start: boolean;
+  time: string | null;
+  level: string | null;
+  logger: string | null;
+  message: string | null;
+};
+
+export type LogFormatTestResult = {
+  valid: boolean;
+  problem: LogFormatProblem | null;
+  problemDetail: string | null;
+  timedOut: boolean;
+  results: LogFormatTestLine[];
 };
 
 export type Params = Record<string, string>;

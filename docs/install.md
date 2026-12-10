@@ -123,7 +123,7 @@ One collector per machine. It watches the log folders of the apps on that machin
 | Meerlog server URL | Address the machine uses to reach the server, e.g. `http://192.168.0.10:8081`. Not `localhost` → other machines and containers can't reach it |
 | Log encoding | Encoding of the log files, e.g. `UTF-8`, `MS949` |
 | Time zone | Time zone the apps write log times in |
-| Apps | One row per app: app name + log folder on that machine + health check URL (optional) |
+| Apps | One row per app: app name + log folder on that machine + health check URL (optional) + log format (optional, see [Custom log format](#custom-log-format)) |
 
 3. **Save** → the install code appears
 4. Pick an install method, copy the code, run it on the machine
@@ -141,7 +141,7 @@ The install code contains the collector's token. Keep it private.
 | Windows | Windows PowerShell as administrator, x64 | No Docker needed. Installs to `C:\meerlog-collector`, runs as a scheduled task |
 
 - Use only one method per machine
-- Changed the settings → save, then run the install code again
+- Changed the settings → save, then run the install code again. Only a changed log format reaches running collectors without reinstalling
 
 Kubernetes:
 
@@ -162,13 +162,63 @@ Kubernetes:
 | Spring Boot default | `2026-12-09T10:00:00.123+09:00  INFO 1 --- [main] c.e.App : Started` |
 | Logback / Log4j2 | `2026-12-09 10:00:00.123 [main] INFO  c.e.App - Started`, `10:00:00.123 [main] INFO ...` |
 | Python `logging` | `2026-12-09 10:00:00,123 - app.orders - ERROR - Failed`, `ERROR:root:Failed`, gunicorn, uvicorn |
-| One-line JSON | Spring Boot structured logging (ECS, Logstash), pino, winston, zap, zerolog, slog, structlog, Serilog |
+| PHP Monolog / Laravel | `[2026-12-09 14:00:00] local.ERROR: Payment failed` |
+| PHP `error_log` | `[09-Dec-2026 14:00:00 UTC] PHP Fatal error:  Uncaught RuntimeException: ...` |
+| One-line JSON | Spring Boot structured logging (ECS, Logstash), Node.js pino / winston / bunyan, PHP Monolog `JsonFormatter`, zap, zerolog, slog, structlog, Serilog |
+| Anything else | Enter a [custom log format](#custom-log-format) for the app |
 
-- JSON fields are found automatically: time (`@timestamp`, `timestamp`, `time`, `ts` …), level, message (`message`, `msg`, `event` …), logger, stack trace (`stack_trace`, `exception`, `err.stack` …)
-- Levels are mapped to `TRACE` / `DEBUG` / `INFO` / `WARN` / `ERROR` (`WARNING` → `WARN`, `CRITICAL`/`FATAL` → `ERROR`, pino numbers)
+- JSON fields are found automatically: time (`@timestamp`, `timestamp`, `time`, `ts`, `datetime` …), level (`level_name`, `level` …), message (`message`, `msg`, `event` …), logger (`logger`, `name`, `channel` …), stack trace (`stack_trace`, `exception`, `err.stack`, Monolog `context.exception` …)
+- Levels are mapped to `TRACE` / `DEBUG` / `INFO` / `WARN` / `ERROR` (`WARNING` → `WARN`, `NOTICE` → `INFO`, `CRITICAL`/`ALERT`/`EMERGENCY`/`FATAL` → `ERROR`, pino and Monolog numbers)
+- PHP `error_log` levels: `Fatal error` / `Parse error` → `ERROR`, `Warning` / `Deprecated` → `WARN`, `Notice` → `INFO`
+- Node.js: plain-text output such as pino-pretty or pm2 logs isn't detected → use a [custom log format](#custom-log-format)
+- Laravel: the `daily` channel writes dated files (`laravel-2026-12-09.log`), which aren't collected → use the `single` channel
 - Lines without a date use today in the collector's time zone; JSON lines without a usable time use the time they were read
-- Error grouping: Java and Python stack traces by exception type and your code's location (library frames and line numbers ignored); other errors by message
+- Error grouping: Java, Python, Node.js and PHP stack traces by exception type and your code's location (library frames such as `node_modules`, Node.js internals and PHP `vendor`, and line numbers are ignored); other errors by message
 - If the server is down, the collector waits and continues where it left off
+
+### Custom log format
+
+If an app's logs aren't detected, enter its format in the app row: **Log format (optional): auto-detect** → **Log format**. Empty means auto-detect.
+
+- Saved changes reach running collectors within about a minute, without running the install code again
+- **Test**: paste up to 20 lines from the log file to see how each line is read before you save
+- Up to 1,000 characters
+
+Placeholders:
+
+| Placeholder | Matches |
+|---|---|
+| `{time}` | Time, detected automatically: ISO 8601, `2026/12/09 14:00:00`, `09/Dec/2026:14:00:00 +0900`, `09-Dec-2026 14:00:00`, syslog (`Dec  9 14:00:00`), epoch seconds or milliseconds, `14:00:00` (today) |
+| `{time:<pattern>}` | Time in a Java `DateTimeFormatter` pattern, e.g. `{time:yyyy/MM/dd HH:mm:ss.SSS}` |
+| `{level}` | Level name like `ERROR` or `WARN`, or one letter like `E` |
+| `{logger}` | Logger name, without spaces |
+| `{message}` | Message. Required, exactly once. The rest of the line goes here |
+| `{*}` | Any text to skip |
+| `{{` / `}}` | A literal `{` / `}` |
+
+- Spaces match one or more spaces. Other characters match as written
+- Each line is matched from its start, it doesn't need to match to the end
+
+Regular expression: start with `regex:`, then a Java regular expression. The named group `message` is required; `time`, `level` and `logger` are optional.
+
+Examples:
+
+```text
+{time:yyyy/MM/dd HH:mm:ss.SSS} | {level} | {logger} | {message}
+```
+
+```text
+regex:^(?<time>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \[(?<level>\w+)\] \d+#\d+: (?:\*\d+ )?(?<message>.*)
+```
+
+The second one reads an nginx error log.
+
+How lines are read:
+
+- A matching line starts a new log. Other lines (like stack traces) are added to the log before. Lines that come before any matching line are dropped → the app shows **Log format doesn’t match**
+- Times without a time zone use the collector's time zone. No time → time read, no level → `INFO`, no logger → app name
+- An app with a log format is never auto-detected, and the format applies to every log file in the app's folder
+- A line may take at most 50 ms to match. If that happens 3 times within 5 seconds, the collector stops using the format and auto-detects that app instead → **Log format not usable**
 
 ### Connection map
 
@@ -186,6 +236,13 @@ The top of **Overview** shows every app → collector → Meerlog link.
   - Must be reachable from the collector: Docker / Docker Compose collector → `localhost` is the collector container, not your app. Kubernetes → use the app's service address
   - Empty → only the log folder and file are checked
 - Collectors older than 0.3.0 send no signal → shown as never connected. Run the install code again
+- Apps with a [custom log format](#custom-log-format) also show its state:
+
+| State | Meaning | Fix |
+|---|---|---|
+| Log format doesn’t match | Since the last signal, no line matched and some lines were dropped → logs are being lost | Fix the format with **Test** on sample lines, or clear it to auto-detect |
+| Log format not usable | The collector couldn't use the format, or it was too slow → auto-detecting instead | Simplify the regular expression and check it with **Test** |
+| Collector update needed | The collector is too old to support log formats | Run the install code again |
 
 ### Check the collector
 
@@ -340,6 +397,7 @@ cmd /c rmdir /s /q C:\meerlog-collector
 | `502` right after start | The server is still starting. Wait about a minute |
 | Collector can't connect | Check the server URL in collector settings: not `localhost`, reachable from that machine, firewall open |
 | Other machines can't reach the server on Windows Podman | Podman on Windows publishes ports on `127.0.0.1` only → extra network setup needed |
-| No logs appear | Only lines written after the collector started are sent. Check the log format ([supported formats](#what-gets-collected)), the file name (`*.log`, `*.json`, `*.jsonl`) and the log encoding |
+| No logs appear | Only lines written after the collector started are sent. Check the log format ([supported formats](#what-gets-collected), [custom log format](#custom-log-format)), the file name (`*.log`, `*.json`, `*.jsonl`) and the log encoding |
+| An app shows **Log format doesn’t match**, **Log format not usable** or **Collector update needed** | See the log format states under [Connection map](#connection-map) |
 | Collector stopped sending | The collector was deleted in the UI, so its token no longer works → add it again and rerun the install code |
 | Collector and server on the same Windows Podman machine: `I/O error on POST request for "http://localhost:8081/api/logs"` | Inside the collector container, `localhost` is the container itself → add `--network host` to `podman run` (Docker Compose: `network_mode: host` under `collector`) and use `http://localhost:8081` as the server URL |

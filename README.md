@@ -5,7 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**Self-hosted log monitoring for Spring Boot, Java, Python and JSON-logging apps, in a single container.**
+**Self-hosted log monitoring for Spring Boot, Java, Python, Node.js, PHP and JSON-logging apps, in a single container.**
 
 Like a meerkat on lookout, Meerlog keeps watch over your apps.
 It reads the log files your apps already write, groups the same error from many machines into one issue, and lets you search everything in one place.
@@ -17,9 +17,9 @@ No code changes in your apps, no Elasticsearch, no SaaS bill.
 
 - **One container**: web UI, server and PostgreSQL in a single image. `docker run` and you're done
 - **No app changes**: a small collector tails the log files your apps already write. No SDK, no agent in your app
-- **Many log formats, detected automatically**: Spring Boot, Logback / Log4j2, Python `logging`, and one-line JSON logs (Spring Boot structured logging, pino, winston, zap, zerolog, structlog, Serilog …)
+- **Many log formats, detected automatically**: Spring Boot, Logback / Log4j2, Python `logging`, PHP Monolog / Laravel and `error_log`, and one-line JSON logs (Spring Boot structured logging, pino, winston, bunyan, Monolog, zap, zerolog, structlog, Serilog …). For anything else, enter the app's log format in the UI, with placeholders or a regular expression
 - **See every machine at a glance**: the connection map shows each app → collector → Meerlog link and marks the broken ones: a collector that stopped, a missing log file, a failed health check
-- **Errors become issues**: the same exception from the same code location is counted once, across all machines. Java and Python stack traces are understood; other errors are grouped by message
+- **Errors become issues**: the same exception from the same code location is counted once, across all machines. Java, Python, Node.js and PHP stack traces are understood; other errors are grouped by message
 - **Install collectors from the UI**: fill in a form, copy the generated install code for Docker, Docker Compose, Kubernetes, Linux or Windows
 - **AI ready**: connect AI tools through MCP (`/api/mcp`, read only), or query logs and issues with read tokens
 - **Light, dark, English, Korean**; the UI loads no external fonts or CDNs
@@ -95,7 +95,8 @@ Configuration, HTTPS, upgrade, backup: [install guide](docs/install.md)
 - **No TLS**: passwords and tokens travel in plain text. Use only on an internal network, or put an HTTPS reverse proxy in front
 - No login attempt limit
 - Collector install code: x64 only
-- Log files that already have a date in their name from the start (`app.2026-12-04.log`) are not collected
+- Log files that already have a date in their name from the start (`app.2026-12-04.log`, Laravel `daily` channel) are not collected
+- A custom log format applies to every log file in the app's folder
 - If a log file rotates two or more times before the collector reads it, the logs in between are lost
 - On Windows Podman, published ports listen on `127.0.0.1` only → other machines need extra network setup
 
@@ -110,7 +111,8 @@ docker build -t meerlog-collector collector
 # Meerlog image
 docker compose -f monitor/docker-compose.yml up -d --build
 
-# demo app that writes logs (http://localhost:8080 — /ok /npe /boom)
+# demo apps that write logs to demo-app/logs/<app>/
+# spring http://localhost:8080 (/ok /npe /boom); node :8083, php :8084, custom :8085 (each /ok /error /boom)
 docker compose -f demo-app/docker-compose.yml up -d --build
 ```
 
@@ -119,7 +121,10 @@ docker compose -f demo-app/docker-compose.yml up -d --build
 | `collector/` | Collector (Spring Boot) |
 | `monitor/server/` | Server: log storage, query API (Spring Boot) |
 | `monitor/ui/` | Web UI (React + TypeScript) |
-| `demo-app/` | Demo app for testing |
+| `demo-app/spring/` | Demo app: Spring Boot default log |
+| `demo-app/node/` | Demo app: Node.js pino and winston JSON |
+| `demo-app/php/` | Demo app: PHP Monolog text, Monolog JSON, `error_log` |
+| `demo-app/custom/` | Demo app for custom log formats. Formats to enter in the UI: comments in `demo-app/docker-compose.yml` |
 | `deploy/kubernetes/` | Kubernetes manifest |
 
 ## License

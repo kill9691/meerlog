@@ -13,7 +13,10 @@ public interface CollectorsHeartbeatDto {
 
   int MAX_APPS = 200;
   int MAX_HOST_LENGTH = 100;
+  int MAX_FORMATS = 10;
+  int MAX_FORMAT_LENGTH = 20;
   String NO_CONTROL_CHARS = "[^\\p{C}]+";
+  String FORMAT_PATTERN = "[\\w.-]+";
 
   interface Post {
 
@@ -27,6 +30,17 @@ public interface CollectorsHeartbeatDto {
             String name,
         @NotNull CollectorHeartbeatAppEntity.LogStatus logStatus,
         Instant lastLogAt,
-        CollectorHeartbeatAppEntity.Health health) {}
+        CollectorHeartbeatAppEntity.Health health,
+        CollectorHeartbeatAppEntity.LogFormatStatus logFormatStatus,
+        @Size(max = MAX_FORMATS)
+            List<
+                    @NotNull @Size(max = MAX_FORMAT_LENGTH) @Pattern(regexp = FORMAT_PATTERN)
+                    String>
+                formats) {}
+
+    record Res(List<Res.App> apps) {
+
+      public record App(String name, String logFormat) {}
+    }
   }
 }

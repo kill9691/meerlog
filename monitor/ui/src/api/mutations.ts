@@ -6,6 +6,8 @@ import type {
   CollectorValues,
   Credentials,
   IssuedToken,
+  LogFormatTest,
+  LogFormatTestResult,
   NotificationChannelValues,
   NotificationTestResult,
   SettingsChange,
@@ -108,5 +110,10 @@ export function useDeleteNotificationChannel() {
 
 export async function testNotificationChannel(id: number) {
   const response = await client.post<NotificationTestResult>(`/notifications/channels/${id}/test`);
+  return response.data;
+}
+
+export async function testLogFormat(test: LogFormatTest) {
+  const response = await client.post<LogFormatTestResult>('/collectors/log-format/test', test);
   return response.data;
 }

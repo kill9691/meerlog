@@ -163,6 +163,80 @@ export const en = {
   'collectorForm.alreadyDeleted': 'This collector has already been deleted.',
   'collectorForm.duplicateName':
     'A collector with this machine name already exists. Use another name.',
+  'collectorForm.invalidWithLogFormat':
+    'Some values aren’t valid. If you entered a log format, check it with Test.',
+
+  'logFormat.summaryAuto': 'Log format (optional): auto-detect',
+  'logFormat.summaryCustom': 'Log format (optional): {format}',
+  'logFormat.label': 'Log format',
+  'logFormat.emptyHint':
+    'Leave empty to auto-detect Java, Python, PHP, and JSON logs. Enter a format only when this app’s logs aren’t collected. Changes reach a running collector within about a minute, without reinstalling.',
+  'logFormat.syntax.title': 'Syntax and examples',
+  'logFormat.syntax.time':
+    'Time, detected automatically (ISO 8601, 2026/12/09 14:00:00, 09-Dec-2026 14:00:00, syslog, epoch, and more)',
+  'logFormat.syntax.timePattern': 'Time in a Java DateTimeFormatter pattern',
+  'logFormat.syntax.level': 'Level name like ERROR or WARN, or one letter like E',
+  'logFormat.syntax.logger': 'Logger name, without spaces',
+  'logFormat.syntax.message': 'Message. Required, exactly once. The rest of the line goes here.',
+  'logFormat.syntax.any': 'Any text to skip',
+  'logFormat.syntax.braces': 'A literal brace',
+  'logFormat.syntax.spaces': 'Spaces match one or more spaces. Other characters match as written.',
+  'logFormat.syntax.matching':
+    'Each line is matched from its start. A matching line starts a new log; other lines (like stack traces) are added to the log before. Lines that come before any matching line are dropped.',
+  'logFormat.syntax.regex':
+    'Start with {prefix} to use a Java regular expression. The named group message is required; time, level, and logger are optional.',
+  'logFormat.example.title': 'Examples',
+  'logFormat.example.common': '2026-12-09 14:00:00.123 [ERROR] orders - Payment failed',
+  'logFormat.example.pattern': '2026/12/09 14:00:00.123 WARN [main] Slow query',
+  'logFormat.example.nginx': 'nginx error log',
+  'logFormat.test.label': 'Test with sample lines',
+  'logFormat.test.placeholder': 'Paste up to 20 lines from the log file',
+  'logFormat.test.run': 'Test',
+  'logFormat.test.hint': 'Times without a time zone are read as {timeZone}.',
+  'logFormat.test.tooManyLines': 'Paste up to 20 lines.',
+  'logFormat.test.lineTooLong': 'Each line can be up to 2,000 characters.',
+  'logFormat.test.timedOut':
+    'Some lines took too long to match and were treated as not matching. Make the regular expression simpler.',
+  'logFormat.test.noStart':
+    'No line matches. With this format, the collector would drop these logs.',
+  'logFormat.test.firstDropped':
+    'The first lines don’t match. In a log file they’re added to the log before, or dropped if there is none.',
+  'logFormat.test.line': 'Line',
+  'logFormat.test.start': 'Result',
+  'logFormat.test.time': 'Time ({timeZone})',
+  'logFormat.test.level': 'Level',
+  'logFormat.test.logger': 'Logger',
+  'logFormat.test.message': 'Message',
+  'logFormat.test.newLog': 'New log',
+  'logFormat.test.continued': 'Added to previous',
+  'logFormat.test.appName': 'App name',
+  'logFormat.test.collectedTime': 'Collected time',
+  'logFormat.problem.TOO_LONG': 'Use up to 1,000 characters.',
+  'logFormat.problem.CONTROL_CHAR': 'Formats can’t contain control characters like tabs.',
+  'logFormat.problem.MESSAGE_MISSING': 'Add {message} once.',
+  'logFormat.problem.MESSAGE_DUPLICATE': 'Use {message} only once.',
+  'logFormat.problem.UNKNOWN_PLACEHOLDER':
+    'Unknown placeholder. Use {time}, {level}, {logger}, {message}, or {*}. For a literal brace, write {{ or }}.',
+  'logFormat.problem.DUPLICATE_PLACEHOLDER': 'Each placeholder except {*} can be used only once.',
+  'logFormat.problem.UNCLOSED_BRACE': 'A { isn’t closed. For a literal brace, write {{.',
+  'logFormat.problem.TIME_PATTERN_INVALID':
+    'The time pattern isn’t a valid Java date-time pattern.',
+  'logFormat.problem.REGEX_INVALID': 'The regular expression isn’t valid.',
+  'logFormat.problem.REGEX_MESSAGE_GROUP_MISSING': 'Add a named group (?<message>…).',
+  'logFormat.problem.unknown': 'This format can’t be used.',
+  'logFormat.status.NO_MATCH': 'Log format doesn’t match',
+  'logFormat.status.INVALID': 'Log format not usable',
+  'logFormat.status.OUTDATED': 'Collector update needed',
+  'logFormat.status.APPLIED': 'Log format applied.',
+  'logFormat.status.AUTO': 'Auto-detecting the log format.',
+  'logFormat.status.autoFormats': 'Auto-detected: {formats}',
+  'logFormat.statusDetail.NO_MATCH':
+    '— no lines matched recently, so logs are being dropped. Check the format with Test.',
+  'logFormat.statusDetail.INVALID':
+    '— the collector couldn’t use this format or it was too slow, so it’s auto-detecting. Check the format with Test.',
+  'logFormat.statusDetail.OUTDATED':
+    '— this collector doesn’t support log formats. Run the install code again to update it.',
+  'logFormat.formats': 'Formats: {formats}',
 
   'rules.nameFormat':
     'Use only letters, numbers, dots (.), underscores (_), and hyphens (-), starting with a letter or number.',

@@ -1,15 +1,57 @@
+# Demo apps for each log format. Logs go to ./logs/<app>/ and the collector reads all of ./logs
+# Short volume syntax on purpose: it creates missing folders (long `type: bind` fails on Docker if the folder is missing)
+# Endpoints (same for every app): /ok, /error, /boom (php also has /warn; spring uses /npe instead of /error)
+#
+# Custom log formats to enter on the collector page
+#   custom-placeholder: {time:yyyy/MM/dd HH:mm:ss.SSS} | {level} | {logger} | {message}
+#   custom-regex:       regex:^(?<time>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \[(?<level>\w+)\] \d+#\d+: (?:\*\d+ )?(?<message>.*)
 name: monitor-demo
 
 services:
-  demo-app:
-    image: monitor-demo-app
-    build: .
+  spring:
+    image: monitor-demo-spring
+    build: ./spring
     ports:
       - "8080:8080"
     environment:
-      SPRING_APPLICATION_NAME: demo-app
+      SPRING_APPLICATION_NAME: spring
       LOGGING_FILE_NAME: /logs/app.log
       DEMO_AUTO_LOG: "true"
       TZ: Asia/Seoul
     volumes:
-      - ./logs/demo-app:/logs
+      - ./logs/spring:/logs
+
+  node:                                   # node-pino, node-winston
+    image: monitor-demo-node
+    build: ./node
+    ports:
+      - "8083:8083"
+    environment:
+      PORT: "8083"
+      DEMO_AUTO_LOG: "true"
+      TZ: Asia/Seoul
+    volumes:
+      - ./logs:/logs
+
+  php:                                    # php-monolog, php-json, php-errorlog
+    image: monitor-demo-php
+    build: ./php
+    ports:
+      - "8084:8084"
+    environment:
+      DEMO_AUTO_LOG: "true"
+      TZ: Asia/Seoul
+    volumes:
+      - ./logs:/logs
+
+  custom:                                 # custom-placeholder, custom-regex
+    image: monitor-demo-custom
+    build: ./custom
+    ports:
+      - "8085:8085"
+    environment:
+      PORT: "8085"
+      DEMO_AUTO_LOG: "true"
+      TZ: Asia/Seoul
+    volumes:
+      - ./logs:/logs

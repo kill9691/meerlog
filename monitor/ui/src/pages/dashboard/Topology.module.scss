@@ -143,6 +143,11 @@
   color: var(--muted);
 }
 
+.formatWarning {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 .server {
   display: flex;
   align-items: center;

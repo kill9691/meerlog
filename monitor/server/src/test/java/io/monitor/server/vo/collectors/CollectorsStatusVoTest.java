@@ -8,6 +8,7 @@ import io.monitor.server.entity.CollectorAppEntity;
 import io.monitor.server.entity.CollectorEntity;
 import io.monitor.server.entity.CollectorHeartbeatAppEntity;
 import io.monitor.server.entity.CollectorHeartbeatAppEntity.Health;
+import io.monitor.server.entity.CollectorHeartbeatAppEntity.LogFormatStatus;
 import io.monitor.server.entity.CollectorHeartbeatAppEntity.LogStatus;
 import io.monitor.server.entity.CollectorHeartbeatEntity;
 import io.monitor.server.vo.collectors.CollectorsStatusVo.Get.AppStatus;
@@ -193,8 +194,74 @@ class CollectorsStatusVoTest {
     assertEquals("UP", app.get("health").asString());
     assertEquals("2026-12-08T08:00:00Z", app.get("lastLogAt").asString());
     assertTrue(json.get("apps").get(1).get("health").isNull());
+    assertTrue(app.get("logFormatStatus").isNull());
+    assertEquals(0, app.get("formats").size());
     assertEquals(5, json.size());
-    assertEquals(5, app.size());
+    assertEquals(7, app.size());
+  }
+
+  private static CollectorHeartbeatAppEntity reportedFormat(
+      final LogFormatStatus logFormatStatus, final List<String> formats) {
+    return CollectorHeartbeatAppEntity.builder()
+        .name(ORDER)
+        .logStatus(LogStatus.OK)
+        .lastLogAt(LAST_LOG)
+        .health(Health.UP)
+        .logFormatStatus(logFormatStatus)
+        .formats(formats)
+        .build();
+  }
+
+  private static CollectorsStatusVo.Get.App orderWithFormat(
+      final CollectorHeartbeatEntity... heartbeats) {
+    final CollectorEntity collector =
+        CollectorEntity.builder()
+            .id(1L)
+            .name("web-01")
+            .apps(
+                List.of(
+                    CollectorAppEntity.builder()
+                        .name(ORDER)
+                        .logDir("/logs/" + ORDER)
+                        .logFormat("{time} {level} {message}")
+                        .build()))
+            .build();
+    return order(CollectorsStatusVo.Get.Collector.from(collector, List.of(heartbeats), NOW));
+  }
+
+  @Test
+  void 형식_상태와_계열은_보여줄_신호의_값이다() {
+    final CollectorsStatusVo.Get.App app =
+        orderWithFormat(
+            host("node-1", 10, reportedFormat(LogFormatStatus.NO_MATCH, List.of("CUSTOM"))));
+    assertEquals(CollectorsStatusVo.Get.LogFormatStatus.NO_MATCH, app.logFormatStatus());
+    assertEquals(List.of("CUSTOM"), app.formats());
+  }
+
+  @Test
+  void 형식이_있는데_상태를_보고하지_않는_수집기는_OUTDATED다() {
+    final CollectorsStatusVo.Get.App app =
+        orderWithFormat(host("node-1", 10, reported(ORDER, LogStatus.OK, Health.UP)));
+    assertEquals(CollectorsStatusVo.Get.LogFormatStatus.OUTDATED, app.logFormatStatus());
+    assertEquals(List.of(), app.formats());
+  }
+
+  @Test
+  void 형식이_없고_상태도_없으면_null이다() {
+    final CollectorsStatusVo.Get.App app =
+        order(status(host("node-1", 10, reported(ORDER, LogStatus.OK, Health.UP))));
+    assertNull(app.logFormatStatus());
+    final CollectorsStatusVo.Get.App auto =
+        order(status(host("node-1", 10, reportedFormat(LogFormatStatus.AUTO, List.of("JVM")))));
+    assertEquals(CollectorsStatusVo.Get.LogFormatStatus.AUTO, auto.logFormatStatus());
+    assertEquals(List.of("JVM"), auto.formats());
+  }
+
+  @Test
+  void 신호가_없으면_형식_상태는_null이다() {
+    final CollectorsStatusVo.Get.App app = orderWithFormat();
+    assertNull(app.logFormatStatus());
+    assertEquals(List.of(), app.formats());
   }
 
   private static List<String> names(final CollectorsStatusVo.Get.Collector status) {

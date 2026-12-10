@@ -1,6 +1,7 @@
 package io.monitor.collector;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,29 +19,49 @@ final class AppLogCollector implements Callable<Void> {
   private final FileTailer tailer;
   private final LogSender logSender;
   private final AppStatusTracker tracker;
-  private final LogParser parser = new LogParser();
+  private final AppLogFormats logFormats;
+  private final Clock clock;
+  private LogParser parser;
+  private long formatVersion;
   private long closedFiles;
 
   AppLogCollector(
       final AppLog appLog,
       final FileTailer tailer,
       final LogSender logSender,
-      final AppStatusTracker tracker) {
+      final AppStatusTracker tracker,
+      final AppLogFormats logFormats) {
+    this(appLog, tailer, logSender, tracker, logFormats, Clock.systemDefaultZone());
+  }
+
+  AppLogCollector(
+      final AppLog appLog,
+      final FileTailer tailer,
+      final LogSender logSender,
+      final AppStatusTracker tracker,
+      final AppLogFormats logFormats,
+      final Clock clock) {
     this.appLog = appLog;
     this.app = appLog.app();
     this.tailer = tailer;
     this.logSender = logSender;
     this.tracker = tracker;
+    this.logFormats = logFormats;
+    this.clock = clock;
   }
 
   @Override
   public Void call() throws InterruptedException {
     Thread.currentThread().setName(app);
+    logFormats.awaitFirstResponse();
+    useFormat(logFormats.select(app));
     boolean wasIdle = false;
     while (true) {
+      final List<LogEvent> completed = new ArrayList<>();
+      switchFormatIfChanged(completed);
       final List<String> lines = readLines();
       final boolean idle = lines.isEmpty();
-      final List<LogEvent> completed = parse(lines);
+      parse(lines, completed);
       if (tailer.closedFiles() != closedFiles) {
         closedFiles = tailer.closedFiles();
         parser.startNewFile(completed);
@@ -48,6 +69,7 @@ final class AppLogCollector implements Callable<Void> {
       if (idle && wasIdle) {
         parser.flush(completed);
       }
+      tracker.parsed(appLog, parser.formatName(), parser.takeCounts());
       if (!completed.isEmpty()) {
         logSender.sendUntilDelivered(app, completed);
       }
@@ -58,12 +80,27 @@ final class AppLogCollector implements Callable<Void> {
     }
   }
 
-  private List<LogEvent> parse(final List<String> lines) {
-    final List<LogEvent> completed = new ArrayList<>();
+  private void switchFormatIfChanged(final List<LogEvent> completed) {
+    final AppLogFormats.Selection selection = logFormats.select(app);
+    if (selection.version() != formatVersion) {
+      parser.flush(completed);
+      useFormat(selection);
+    }
+  }
+
+  private void useFormat(final AppLogFormats.Selection selection) {
+    formatVersion = selection.version();
+    parser =
+        selection
+            .format()
+            .map(format -> new LogParser(clock, format))
+            .orElseGet(() -> new LogParser(clock));
+  }
+
+  private void parse(final List<String> lines, final List<LogEvent> completed) {
     for (final String line : lines) {
       parser.add(line, completed);
     }
-    return completed;
   }
 
   private List<String> readLines() {

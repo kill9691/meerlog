@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [collector, monitor/server, demo-app]
+        dir: [collector, monitor/server, demo-app/spring]
     defaults:
       run:
         working-directory: ${{ matrix.dir }}

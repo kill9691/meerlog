@@ -28,6 +28,11 @@ final class LogParser {
   private StringBuilder openMessage;
   private boolean unknownFormatReported;
   private boolean ignoredLineReported;
+  private CustomLogFormat custom;
+  private int starts;
+  private int dropped;
+
+  record Counts(int starts, int dropped) {}
 
   LogParser() {
     this(Clock.systemDefaultZone());
@@ -35,10 +40,38 @@ final class LogParser {
 
   LogParser(final Clock clock) {
     this.formats =
-        List.of(new JvmLogFormat(clock), new PythonLogFormat(clock), new JsonLogFormat(clock));
+        List.of(
+            new JvmLogFormat(clock),
+            new PythonLogFormat(clock),
+            new PhpLogFormat(clock),
+            new JsonLogFormat(clock));
+  }
+
+  LogParser(final Clock clock, final CustomLogFormat custom) {
+    this(clock);
+    this.custom = custom;
+    this.format = custom;
+  }
+
+  String formatName() {
+    if (format == null) {
+      return null;
+    }
+    return format.name();
+  }
+
+  Counts takeCounts() {
+    final Counts counts = new Counts(starts, dropped);
+    starts = 0;
+    dropped = 0;
+    return counts;
   }
 
   void add(final String line, final List<LogEvent> completed) {
+    if (custom != null) {
+      addCustom(line, completed);
+      return;
+    }
     if (format == null) {
       handle(detect(line), line, completed);
       return;
@@ -59,7 +92,17 @@ final class LogParser {
 
   void startNewFile(final List<LogEvent> completed) {
     flush(completed);
-    format = null;
+    format = custom;
+  }
+
+  private void addCustom(final String line, final List<LogEvent> completed) {
+    if (custom.stopped()) {
+      custom = null;
+      format = null;
+      add(line, completed);
+      return;
+    }
+    handle(readSafely(custom, line), line, completed);
   }
 
   private void addContinuationOrCandidate(final String line, final List<LogEvent> completed) {
@@ -176,6 +219,7 @@ final class LogParser {
 
   private void open(final LogLine.Start start, final List<LogEvent> completed) {
     completeOpen(completed);
+    starts++;
     time = start.time();
     level = start.level();
     logger = start.logger();
@@ -212,7 +256,11 @@ final class LogParser {
   }
 
   private void reportUnknownFormatOnce(final String line) {
-    if (!unknownFormatReported && !line.isBlank()) {
+    if (line.isBlank()) {
+      return;
+    }
+    dropped++;
+    if (!unknownFormatReported) {
       unknownFormatReported = true;
       log.warn("로그 형식이 맞지 않는 줄은 건너뜁니다: {}", line);
     }

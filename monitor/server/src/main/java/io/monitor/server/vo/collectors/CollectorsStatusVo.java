@@ -32,6 +32,14 @@ public interface CollectorsStatusVo {
       UNKNOWN
     }
 
+    enum LogFormatStatus {
+      AUTO,
+      APPLIED,
+      INVALID,
+      NO_MATCH,
+      OUTDATED
+    }
+
     record Collector(
         long id,
         String name,
@@ -54,10 +62,18 @@ public interface CollectorsStatusVo {
         final Map<String, List<CollectorHeartbeatAppEntity>> reports =
             reportsByApp(reportingHeartbeats(status, newestFirst, alive));
         final List<App> apps = new ArrayList<>();
-        collector.getApps().stream()
-            .map(CollectorAppEntity::getName)
-            .forEach(name -> apps.add(App.of(name, reports.remove(name), status)));
-        reports.forEach((name, appReports) -> apps.add(App.of(name, appReports, status)));
+        collector
+            .getApps()
+            .forEach(
+                app ->
+                    apps.add(
+                        App.of(
+                            app.getName(),
+                            hasLogFormat(app),
+                            reports.remove(app.getName()),
+                            status)));
+        reports.forEach(
+            (name, appReports) -> apps.add(App.of(name, false, appReports, status)));
         return new Collector(
             collector.getId(),
             collector.getName(),
@@ -67,6 +83,10 @@ public interface CollectorsStatusVo {
                 .map(CollectorHeartbeatEntity::getReceivedAt)
                 .orElse(null),
             List.copyOf(apps));
+      }
+
+      private static boolean hasLogFormat(final CollectorAppEntity app) {
+        return app.getLogFormat() != null;
       }
 
       private static boolean isAlive(final CollectorHeartbeatEntity heartbeat, final Instant now) {
@@ -116,14 +136,17 @@ public interface CollectorsStatusVo {
         AppStatus status,
         CollectorHeartbeatAppEntity.LogStatus logStatus,
         CollectorHeartbeatAppEntity.Health health,
-        Instant lastLogAt) {
+        Instant lastLogAt,
+        LogFormatStatus logFormatStatus,
+        List<String> formats) {
 
       private static App of(
           final String name,
+          final boolean hasLogFormat,
           final List<CollectorHeartbeatAppEntity> newestFirst,
           final CollectorStatus collectorStatus) {
         if (newestFirst == null || newestFirst.isEmpty()) {
-          return new App(name, AppStatus.UNKNOWN, null, null, null);
+          return new App(name, AppStatus.UNKNOWN, null, null, null, null, List.of());
         }
         final Optional<CollectorHeartbeatAppEntity> healthy =
             newestFirst.stream().filter(App::isHealthy).findFirst();
@@ -137,7 +160,27 @@ public interface CollectorsStatusVo {
                 .map(CollectorHeartbeatAppEntity::getLastLogAt)
                 .filter(Objects::nonNull)
                 .max(Comparator.naturalOrder())
-                .orElse(null));
+                .orElse(null),
+            logFormatStatusOf(shown, hasLogFormat),
+            formatsOf(shown));
+      }
+
+      private static LogFormatStatus logFormatStatusOf(
+          final CollectorHeartbeatAppEntity shown, final boolean hasLogFormat) {
+        if (shown.getLogFormatStatus() != null) {
+          return LogFormatStatus.valueOf(shown.getLogFormatStatus().name());
+        }
+        if (hasLogFormat) {
+          return LogFormatStatus.OUTDATED;
+        }
+        return null;
+      }
+
+      private static List<String> formatsOf(final CollectorHeartbeatAppEntity shown) {
+        if (shown.getFormats() == null) {
+          return List.of();
+        }
+        return List.copyOf(shown.getFormats());
       }
 
       private static boolean isHealthy(final CollectorHeartbeatAppEntity report) {

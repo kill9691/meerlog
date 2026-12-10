@@ -1,6 +1,8 @@
 package io.monitor.server.service.collectors;
 
 import io.monitor.server.dto.collectors.CollectorsHeartbeatDto;
+import io.monitor.server.entity.CollectorAppEntity;
+import io.monitor.server.entity.CollectorEntity;
 import io.monitor.server.entity.CollectorHeartbeatAppEntity;
 import io.monitor.server.entity.CollectorHeartbeatEntity;
 import io.monitor.server.repository.CollectorHeartbeatQueryRepository;
@@ -11,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -39,10 +42,12 @@ public class CollectorsHeartbeatService {
   }
 
   @Transactional
-  public void save(final long collectorId, final CollectorsHeartbeatDto.Post.Req req) {
-    collectorQueryRepository
-        .findForUpdate(collectorId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+  public CollectorsHeartbeatDto.Post.Res save(
+      final long collectorId, final CollectorsHeartbeatDto.Post.Req req) {
+    final CollectorEntity collector =
+        collectorQueryRepository
+            .findForUpdate(collectorId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     final Instant receivedAt = clock.instant();
     collectorHeartbeatRepository.deleteAll(
         collectorHeartbeatQueryRepository.findReceivedBefore(
@@ -53,15 +58,28 @@ public class CollectorsHeartbeatService {
         collectorHeartbeatQueryRepository.find(collectorId, req.host());
     if (saved.isPresent()) {
       saved.get().update(receivedAt, apps);
-      return;
+    } else {
+      collectorHeartbeatRepository.save(
+          CollectorHeartbeatEntity.builder()
+              .collectorId(collectorId)
+              .host(req.host())
+              .receivedAt(receivedAt)
+              .apps(new ArrayList<>(apps))
+              .build());
     }
-    collectorHeartbeatRepository.save(
-        CollectorHeartbeatEntity.builder()
-            .collectorId(collectorId)
-            .host(req.host())
-            .receivedAt(receivedAt)
-            .apps(new ArrayList<>(apps))
-            .build());
+    return toRes(collector);
+  }
+
+  private static CollectorsHeartbeatDto.Post.Res toRes(final CollectorEntity collector) {
+    return new CollectorsHeartbeatDto.Post.Res(
+        collector.getApps().stream()
+            .filter(app -> app.getLogFormat() != null)
+            .map(CollectorsHeartbeatService::toResApp)
+            .toList());
+  }
+
+  private static CollectorsHeartbeatDto.Post.Res.App toResApp(final CollectorAppEntity app) {
+    return new CollectorsHeartbeatDto.Post.Res.App(app.getName(), app.getLogFormat());
   }
 
   private static CollectorHeartbeatAppEntity toEntity(
@@ -71,6 +89,15 @@ public class CollectorsHeartbeatService {
         .logStatus(app.logStatus())
         .lastLogAt(app.lastLogAt())
         .health(app.health())
+        .logFormatStatus(app.logFormatStatus())
+        .formats(distinctFormats(app.formats()))
         .build();
+  }
+
+  private static List<String> distinctFormats(final List<String> formats) {
+    if (formats == null) {
+      return List.of();
+    }
+    return formats.stream().filter(Objects::nonNull).distinct().toList();
   }
 }

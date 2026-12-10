@@ -17,5 +17,22 @@ record Heartbeat(String host, List<App> apps) {
     DOWN
   }
 
-  record App(String name, LogStatus logStatus, Instant lastLogAt, Health health) {}
+  enum LogFormatStatus {
+    AUTO,
+    APPLIED,
+    INVALID,
+    NO_MATCH
+  }
+
+  record App(
+      String name,
+      LogStatus logStatus,
+      Instant lastLogAt,
+      Health health,
+      LogFormatStatus logFormatStatus,
+      List<String> formats) {}
+
+  record Response(List<AppFormat> apps) {}
+
+  record AppFormat(String name, String logFormat) {}
 }

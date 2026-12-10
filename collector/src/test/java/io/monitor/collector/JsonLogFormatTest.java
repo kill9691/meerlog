@@ -193,4 +193,56 @@ class JsonLogFormatTest {
         List.of(now, now, now, now, now, now, now, Instant.parse("2026-12-09T01:00:00Z"), now),
         events.stream().map(LogEvent::time).toList());
   }
+
+  @Test
+  void Monolog_JSON은_level_name_datetime_channel과_예외를_PHP_모양으로() {
+    final List<LogEvent> events =
+        parse(
+            "{\"message\":\"Order failed\",\"context\":{\"exception\":{\"class\":"
+                + "\"RuntimeException\",\"message\":\"boom\",\"code\":0,"
+                + "\"file\":\"/app/src/Foo.php:12\",\"trace\":[\"/app/src/Bar.php:30\","
+                + "\"internal[call]:0\",\"odd\"]}},\"level\":400,\"level_name\":\"ERROR\","
+                + "\"channel\":\"app\",\"datetime\":\"2026-12-09T10:00:00.123456+09:00\","
+                + "\"extra\":{}}");
+
+    assertEquals(
+        List.of(
+            new LogEvent(
+                Instant.parse("2026-12-09T01:00:00.123456Z"),
+                "ERROR",
+                "app",
+                "Order failed\n"
+                    + "RuntimeException: boom in /app/src/Foo.php:12\n"
+                    + "Stack trace:\n"
+                    + "#0 /app/src/Bar.php(30)\n"
+                    + "#1 internal[call]:0\n"
+                    + "#2 odd")),
+        events);
+  }
+
+  @Test
+  void Monolog_JSON_스택_없는_예외와_숫자_등급() {
+    final List<LogEvent> events =
+        parse(
+            "{\"message\":\"m\",\"context\":{\"exception\":{\"class\":\"App\\\\Err\","
+                + "\"message\":\"\",\"file\":\"/a.php:1\"}},\"level\":300,\"channel\":\"c\"}",
+            "{\"message\":\"n\",\"level\":250}",
+            "{\"message\":\"e\",\"level\":600}",
+            "{\"message\":\"d\",\"level\":100}");
+
+    assertEquals("m\nApp\\Err:  in /a.php:1", events.get(0).message());
+    assertEquals(
+        List.of("WARN", "INFO", "ERROR", "DEBUG"),
+        events.stream().map(LogEvent::level).toList());
+  }
+
+  @Test
+  void 스택_필드가_글자면_예외_객체보다_먼저() {
+    final List<LogEvent> events =
+        parse(
+            "{\"msg\":\"x\",\"err\":{\"stack\":\"Error: a\"},"
+                + "\"context\":{\"exception\":{\"class\":\"E\",\"message\":\"b\"}}}");
+
+    assertEquals("x\nError: a", events.get(0).message());
+  }
 }

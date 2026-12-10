@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useCreateCollector, useUpdateCollector } from '../../api/mutations';
-import { useCollector } from '../../api/queries';
+import { useCollector, useCollectorStates } from '../../api/queries';
 import type { CollectorDetail, CollectorValues } from '../../api/types';
 import { Hint } from '../../components/feedback/Hint';
 import { Notice } from '../../components/feedback/Notice';
@@ -62,6 +62,8 @@ function CollectorEditor({ collector }: { collector: CollectorDetail }) {
   const [saved, setSaved] = useState(collector);
   const { problem, confirmAndDelete } = useCollectorDeletion(() => navigate('/collectors'));
   const updateCollector = useUpdateCollector(collector.id);
+  const { data: states } = useCollectorStates();
+  const appStates = states?.find((state) => state.id === collector.id)?.apps;
 
   async function update(values: CollectorValues) {
     await updateCollector(values);
@@ -71,7 +73,7 @@ function CollectorEditor({ collector }: { collector: CollectorDetail }) {
   return (
     <>
       <h1>{saved.name}</h1>
-      <CollectorForm initialValues={collector} onSave={update}>
+      <CollectorForm initialValues={collector} onSave={update} appStates={appStates}>
         <Button variant="danger" onClick={() => confirmAndDelete(saved)}>
           {t('collectors.delete')}
         </Button>
