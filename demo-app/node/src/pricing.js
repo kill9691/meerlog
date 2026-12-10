@@ -12,7 +12,7 @@ const sumItems = format((order) => {
 
 const applyCoupon = format((order) => {
   if (order.coupon === EXPIRED_COUPON) {
-    throw new RangeError(`쿠폰이 만료되었습니다: ${order.coupon}`);
+    throw new RangeError(`Coupon expired: ${order.coupon}`);
   }
   if (order.coupon) {
     order.total = Math.round(order.total * (1 - COUPON_RATE));

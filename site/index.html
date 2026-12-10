@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Meerlog: self-hosted log monitoring in a single container</title>
+    <meta
+      name="description"
+      content="Self-hosted log monitoring in a single container. Reads the log files your apps already write, groups errors into issues, search, connection map, alerts and read-only MCP. No Elasticsearch, no SDK, no SaaS bills."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kill9691.github.io/meerlog/" />
+    <meta property="og:title" content="Meerlog: self-hosted log monitoring in a single container" />
+    <meta
+      property="og:description"
+      content="No Elasticsearch. No SDK. No SaaS bills. Reads the log files your apps already write and groups errors into issues."
+    />
+    <meta property="og:image" content="https://kill9691.github.io/meerlog/images/dashboard.png" />
+    <meta property="og:image:alt" content="Meerlog overview: connection map and log chart" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="./">
+          <img src="favicon.svg" alt="" width="24" height="24" />
+          Meerlog
+        </a>
+        <nav aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#quick-start">Quick start</a>
+          <a href="https://github.com/kill9691/meerlog">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap">
+        <h1>Self-hosted log monitoring in a single container.</h1>
+        <p class="tagline">No Elasticsearch. No SDK. No SaaS bills.</p>
+        <p class="lead">
+          Meerlog reads the log files your apps already write (Java / Spring Boot, Python, Node.js,
+          PHP, JSON, or your own format), groups the same error into one issue, and gives you
+          search, a connection map, alerts to Slack, Discord, Google Chat or Telegram, and a
+          read-only MCP endpoint for AI tools.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="#quick-start">Quick start</a>
+          <a class="button" href="https://github.com/kill9691/meerlog">View on GitHub</a>
+        </div>
+        <figure class="shot hero-shot">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="images/dashboard.png" />
+            <img
+              src="images/demo.gif"
+              alt="Meerlog walkthrough: connection map, an error grouped into an issue, log search, and testing a custom log format on the collector page"
+              width="880"
+              height="550"
+            />
+          </picture>
+        </figure>
+      </section>
+
+      <section class="why wrap" aria-labelledby="why-title">
+        <h2 id="why-title">Why Meerlog</h2>
+        <ul class="why-list">
+          <li>
+            <strong>One container</strong>
+            <span>Web UI, server and PostgreSQL in a single image. One <code>docker run</code>.</span>
+          </li>
+          <li>
+            <strong>No app changes</strong>
+            <span>A small collector tails the log files your apps already write.</span>
+          </li>
+          <li>
+            <strong>Formats detected automatically</strong>
+            <span
+              >Spring Boot, Logback / Log4j2, Python <code>logging</code>, PHP Monolog / Laravel,
+              one-line JSON. Anything else: enter the format in the UI.</span
+            >
+          </li>
+          <li>
+            <strong>Connection map</strong>
+            <span
+              >Every app → collector → Meerlog link, with stopped collectors, missing log files and
+              failed health checks marked.</span
+            >
+          </li>
+        </ul>
+      </section>
+
+      <section id="features" class="features wrap" aria-labelledby="features-title">
+        <h2 id="features-title">Features</h2>
+        <div class="cards">
+          <article class="card">
+            <img
+              src="images/issues.png"
+              alt="Issues list with error counts and last seen time"
+              width="1440"
+              height="520"
+              loading="lazy"
+            />
+            <div class="card-body">
+              <h3>Errors become issues</h3>
+              <p>
+                The same exception from the same code location is counted once, across all
+                machines.
+              </p>
+            </div>
+          </article>
+          <article class="card">
+            <img
+              src="images/issue.png"
+              alt="Issue detail with stack trace"
+              width="1440"
+              height="900"
+              loading="lazy"
+            />
+            <div class="card-body">
+              <h3>Stack traces understood</h3>
+              <p>Java, Python, Node.js and PHP stack traces. Other errors are grouped by message.</p>
+            </div>
+          </article>
+          <article class="card">
+            <img
+              src="images/logs.png"
+              alt="Log search with filters by app, level and text"
+              width="1440"
+              height="900"
+              loading="lazy"
+            />
+            <div class="card-body">
+              <h3>Log search</h3>
+              <p>Search every app's logs in one place by app, level, text and time range.</p>
+            </div>
+          </article>
+          <article class="card">
+            <img
+              src="images/install.png"
+              alt="Generated collector install code"
+              width="1152"
+              height="806"
+              loading="lazy"
+            />
+            <div class="card-body">
+              <h3>Install collectors from the UI</h3>
+              <p>
+                Fill in a form, copy the install code for Docker, Docker Compose, Kubernetes, Linux
+                or Windows.
+              </p>
+            </div>
+          </article>
+          <article class="card">
+            <img
+              src="images/dashboard-dark.png"
+              alt="Meerlog overview in dark mode"
+              width="1440"
+              height="900"
+              loading="lazy"
+            />
+            <div class="card-body">
+              <h3>Light, dark, phone</h3>
+              <p>English and Korean. The UI loads no external fonts or CDNs.</p>
+            </div>
+          </article>
+          <article class="card card-text">
+            <div class="card-body">
+              <h3>Alerts and AI tools</h3>
+              <p>Send alerts to Slack, Discord, Google Chat or Telegram.</p>
+              <p>
+                Connect AI tools through MCP (<code>/api/mcp</code>, read only), or query logs and
+                issues with read tokens.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="quick-start" class="quick wrap" aria-labelledby="quick-title">
+        <h2 id="quick-title">Quick start</h2>
+        <p>Requirements: x64, Docker / Podman / Kubernetes.</p>
+        <pre><code>docker run -d --name meerlog \
+  -p 8081:80 \
+  -v meerlog-data:/var/lib/postgresql \
+  --stop-timeout 60 \
+  --restart unless-stopped \
+  ghcr.io/kill9691/meerlog:latest</code></pre>
+        <ol>
+          <li>
+            Open <code>http://localhost:8081</code> and
+            <strong>create the admin account right away</strong>.
+          </li>
+          <li>Go to <strong>Collectors</strong>, add a collector and copy the install code.</li>
+          <li>Run the install code on each machine where your apps write logs.</li>
+        </ol>
+        <p>
+          Kubernetes, HTTPS, upgrade, backup:
+          <a href="https://github.com/kill9691/meerlog/blob/main/docs/install.md">install guide</a>.
+        </p>
+      </section>
+
+      <section class="limits wrap" aria-labelledby="limits-title">
+        <h2 id="limits-title">Honest limitations</h2>
+        <ul>
+          <li>
+            <strong>No TLS built in.</strong> Use it on an internal network, or put an HTTPS
+            reverse proxy in front.
+          </li>
+          <li>
+            <strong>The first visitor creates the admin account.</strong> Create it right after
+            starting.
+          </li>
+        </ul>
+        <p>
+          Full list:
+          <a href="https://github.com/kill9691/meerlog#known-limitations">known limitations</a>.
+        </p>
+      </section>
+
+      <section class="links wrap" aria-labelledby="links-title">
+        <h2 id="links-title">Links</h2>
+        <ul class="link-list">
+          <li><a href="https://github.com/kill9691/meerlog">GitHub repository</a></li>
+          <li>
+            <a href="https://github.com/kill9691/meerlog/blob/main/docs/install.md">Install guide</a>
+          </li>
+          <li><a href="https://github.com/kill9691/meerlog/releases">Releases</a></li>
+          <li>
+            <a href="https://github.com/kill9691/meerlog/blob/main/README.ko.md" hreflang="ko"
+              >한국어 README</a
+            >
+          </li>
+          <li>
+            <a href="https://github.com/kill9691/meerlog/blob/main/LICENSE">License: AGPL-3.0</a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <span
+          >Meerlog is open source under the
+          <a href="https://github.com/kill9691/meerlog/blob/main/LICENSE">AGPL-3.0</a>.</span
+        >
+      </div>
+    </footer>
+  </body>
+</html>

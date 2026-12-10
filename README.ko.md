@@ -5,13 +5,22 @@
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**컨테이너 하나로 설치하는 셀프호스팅 로그 모니터링입니다. Spring Boot, 자바, Python, Node.js, PHP, JSON 로그를 지원합니다.**
+**컨테이너 하나로 끝나는 셀프호스팅 로그 모니터링. Elasticsearch도, SDK도, SaaS 요금도 필요 없습니다.**
 
 망보는 미어캣처럼 앱을 지켜봅니다.
-앱이 이미 쓰고 있는 로그 파일을 읽어, 여러 PC에서 난 같은 에러를 이슈 하나로 묶고, 한곳에서 검색합니다.
-앱 코드 수정도, Elasticsearch도, SaaS 요금도 필요 없습니다.
+Spring Boot, 자바, Python, Node.js, PHP, JSON 로그를 쓰는 앱이 이미 남기고 있는 로그 파일을 읽어, 여러 PC에서 난 같은 에러를 이슈 하나로 묶고, 한곳에서 검색합니다.
 
-![현황](docs/images/dashboard.ko.png)
+![Meerlog 데모](docs/images/demo.gif)
+
+> [!IMPORTANT]
+> **알려진 한계 — 다른 PC에서 접속하게 하기 전에 확인하세요**
+>
+> - **TLS 없음**: 비밀번호와 토큰이 평문으로 오갑니다. 믿을 수 있는 내부망이 아니면 앞에 HTTPS 리버스 프록시를 두세요 → [HTTPS](docs/install.ko.md#https)
+> - **처음 접속한 사람이 관리자**: 계정이 없는 동안에는 누구든 Meerlog를 열면 관리자 계정을 만들 수 있습니다. 설치 직후, 다른 사람이 접속할 수 있게 되기 전에 바로 만드세요
+>
+> 더 보기: [알려진 한계 전체](#알려진-한계)
+
+**성능**: 로그 100만 건이 쌓인 상태에서 필터 조회 약 0.1초, 최근 24시간 키워드 검색 약 0.3초 → [벤치마크](docs/benchmark.ko.md)
 
 ## 특징
 
@@ -24,18 +33,13 @@
 - **AI 도구 연결**: MCP(`/api/mcp`, 읽기 전용)로 AI 도구 연결, 조회용 토큰으로 스크립트 조회
 - **밝은·어두운 화면, 영어·한국어**. 화면은 외부 글꼴·CDN을 쓰지 않음
 
-| 이슈 | 이슈 상세 |
+| 현황 | 어두운 화면 |
 |---|---|
+| ![현황](docs/images/dashboard.ko.png) | ![어두운 화면](docs/images/dashboard-dark.ko.png) |
+| **이슈** | **이슈 상세** |
 | ![이슈](docs/images/issues.ko.png) | ![이슈 상세](docs/images/issue.ko.png) |
-| **로그 검색** | **어두운 화면** |
-| ![로그 검색](docs/images/logs.ko.png) | ![어두운 화면](docs/images/dashboard-dark.ko.png) |
-
-<details>
-<summary>수집기 설치 코드</summary>
-
-![설치 코드](docs/images/install.ko.png)
-
-</details>
+| **로그 검색** | **수집기 설치 코드** |
+| ![로그 검색](docs/images/logs.ko.png) | ![설치 코드](docs/images/install.ko.png) |
 
 <details>
 <summary>휴대폰</summary>
@@ -92,7 +96,7 @@ http://localhost:8081 접속. 다른 PC의 수집기가 접속하려면 Ingress,
 
 ## 알려진 한계
 
-- **TLS 없음**: 비밀번호·토큰이 평문 전송 → 내부망 전용 또는 앞단에 HTTPS 프록시
+- TLS 없음, 처음 접속한 사람이 관리자 → [맨 위 안내](#meerlog) 참고
 - 로그인 시도 횟수 제한 없음
 - 수집기 설치 코드: x64만
 - 처음부터 날짜 붙은 이름의 로그 파일(`app.2026-12-04.log`, Laravel `daily` 채널) 미수집

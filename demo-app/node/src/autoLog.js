@@ -11,14 +11,14 @@ function logOne(percent) {
     try {
       orders.placeOrderWithExpiredCoupon();
     } catch (err) {
-      log.error('주문 처리 실패 order failed', err);
+      log.error('Order failed', err);
     }
   } else if (percent < 20) {
-    log.warn(`응답이 느립니다 slow response: ${1000 + percent * 10}ms`);
+    log.warn(`Slow response: ${1000 + percent * 10}ms`);
   } else if (percent < 45) {
-    log.debug(`캐시 조회 cache lookup: key=${percent}`);
+    log.debug(`Cache lookup: key=${percent}`);
   } else {
-    log.info(`주문 조회 완료 order loaded: ${percent}`);
+    log.info(`Order loaded: ${percent}`);
   }
 }
 

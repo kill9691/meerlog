@@ -5,13 +5,22 @@
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**Self-hosted log monitoring for Spring Boot, Java, Python, Node.js, PHP and JSON-logging apps, in a single container.**
+**Self-hosted log monitoring in a single container. No Elasticsearch. No SDK. No SaaS bills.**
 
 Like a meerkat on lookout, Meerlog keeps watch over your apps.
-It reads the log files your apps already write, groups the same error from many machines into one issue, and lets you search everything in one place.
-No code changes in your apps, no Elasticsearch, no SaaS bill.
+It reads the log files your Spring Boot, Java, Python, Node.js, PHP and JSON-logging apps already write, groups the same error from many machines into one issue, and lets you search everything in one place.
 
-![Overview](docs/images/dashboard.png)
+![Meerlog demo](docs/images/demo.gif)
+
+> [!IMPORTANT]
+> **Known limitations — read before exposing Meerlog to other machines**
+>
+> - **No built-in TLS**: passwords and tokens travel in plain text. Outside a trusted internal network, put an HTTPS reverse proxy in front → [HTTPS](docs/install.md#https)
+> - **The first visitor becomes the admin**: until an account exists, anyone who opens Meerlog can create the admin account. Create it right after installing, before other people can reach the server
+>
+> More: [all known limitations](#known-limitations)
+
+**Performance**: with 1,000,000 logs stored, filtered queries in about 0.1 s, keyword search over the last 24 hours in about 0.3 s → [benchmark](docs/benchmark.md)
 
 ## Why Meerlog
 
@@ -24,18 +33,13 @@ No code changes in your apps, no Elasticsearch, no SaaS bill.
 - **AI ready**: connect AI tools through MCP (`/api/mcp`, read only), or query logs and issues with read tokens
 - **Light, dark, English, Korean**; the UI loads no external fonts or CDNs
 
-| Issues | Issue detail |
+| Overview | Dark mode |
 |---|---|
+| ![Overview](docs/images/dashboard.png) | ![Dark mode](docs/images/dashboard-dark.png) |
+| **Issues** | **Issue detail** |
 | ![Issues](docs/images/issues.png) | ![Issue detail](docs/images/issue.png) |
-| **Log search** | **Dark mode** |
-| ![Log search](docs/images/logs.png) | ![Dark mode](docs/images/dashboard-dark.png) |
-
-<details>
-<summary>Collector install code</summary>
-
-![Install code](docs/images/install.png)
-
-</details>
+| **Log search** | **Collector install code** |
+| ![Log search](docs/images/logs.png) | ![Install code](docs/images/install.png) |
 
 <details>
 <summary>Phone</summary>
@@ -92,7 +96,7 @@ Configuration, HTTPS, upgrade, backup: [install guide](docs/install.md)
 
 ## Known limitations
 
-- **No TLS**: passwords and tokens travel in plain text. Use only on an internal network, or put an HTTPS reverse proxy in front
+- No built-in TLS, and the first visitor becomes the admin → see [the note at the top](#meerlog)
 - No login attempt limit
 - Collector install code: x64 only
 - Log files that already have a date in their name from the start (`app.2026-12-04.log`, Laravel `daily` channel) are not collected

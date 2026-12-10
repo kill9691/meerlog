@@ -14,6 +14,6 @@ final class ShippingClient
 
     private function addressOf(int $orderId): string
     {
-        throw new \LogicException(sprintf('배송지가 없습니다 address missing: order %d', $orderId));
+        throw new \LogicException(sprintf('Shipping address missing: order %d', $orderId));
     }
 }

@@ -5,7 +5,7 @@ const log = require('./log').forModule('routes');
 
 function ok(req, res) {
   const order = orders.placeOrder('WELCOME');
-  log.info('주문 완료 order placed', order);
+  log.info('Order placed', order);
   send(res, 200, 'ok');
 }
 
@@ -14,7 +14,7 @@ function error(req, res) {
     orders.placeOrderWithExpiredCoupon();
     send(res, 200, 'ok');
   } catch (err) {
-    log.error('주문 처리 실패 order failed', err, { path: req.url });
+    log.error('Order failed', err, { path: req.url });
     send(res, 500, 'error');
   }
 }
@@ -25,7 +25,7 @@ function boom(req, res) {
 }
 
 function notFound(req, res) {
-  log.warn('없는 주소 not found', { path: req.url });
+  log.warn('Not found', { path: req.url });
   send(res, 404, 'not found');
 }
 

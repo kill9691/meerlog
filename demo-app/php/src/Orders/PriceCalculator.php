@@ -21,7 +21,7 @@ final class PriceCalculator
     private function applyCoupon(int $sum, ?string $coupon): int
     {
         if ($coupon === self::EXPIRED_COUPON) {
-            throw new CouponExpiredException(sprintf('쿠폰이 만료되었습니다 coupon expired: %s', $coupon));
+            throw new CouponExpiredException(sprintf('Coupon expired: %s', $coupon));
         }
         if ($coupon === null) {
             return $sum;

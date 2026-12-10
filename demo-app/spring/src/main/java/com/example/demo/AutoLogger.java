@@ -28,13 +28,13 @@ class AutoLogger {
 
   private static void logOne(final int percent) {
     if (percent < 5) {
-      log.error("주문 처리 실패", new IllegalStateException("재고가 부족합니다"));
+      log.error("Order failed", new IllegalStateException("Out of stock"));
     } else if (percent < 20) {
-      log.warn("응답이 느립니다: {}ms", 1000 + percent * 10);
+      log.warn("Slow response: {}ms", 1000 + percent * 10);
     } else if (percent < 45) {
-      log.debug("캐시 조회: key={}", percent);
+      log.debug("Cache lookup: key={}", percent);
     } else {
-      log.info("주문 조회 완료: {}", percent);
+      log.info("Order loaded: {}", percent);
     }
   }
 }

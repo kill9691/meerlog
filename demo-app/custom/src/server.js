@@ -13,7 +13,7 @@ function request(req) {
 }
 
 function ok(req, res) {
-  placeholderLine('info', 'http', `정상 호출 ${req.method} ${req.url} 200`);
+  placeholderLine('info', 'http', `Request ${req.method} ${req.url} 200`);
   nginxLine('notice', `"${req.method} ${req.url}" 200 ok, ${request(req)}`);
   send(res, 200, 'ok');
 }
@@ -23,7 +23,7 @@ function error(req, res) {
     orders.checkoutSoldOut();
     send(res, 200, 'ok');
   } catch (err) {
-    placeholderLine('error', 'orders', '주문 처리 실패 order failed', err);
+    placeholderLine('error', 'orders', 'Order failed', err);
     nginxLine(
       'error',
       `connect() failed (111: Connection refused) while connecting to upstream, ${request(req)}, upstream: "${UPSTREAM}${req.url}"`,
@@ -38,7 +38,7 @@ function boom(req, res) {
 }
 
 function notFound(req, res) {
-  placeholderLine('warn', 'http', `없는 주소 not found ${req.url}`);
+  placeholderLine('warn', 'http', `Not found ${req.url}`);
   nginxLine('error', `open() "/usr/share/nginx/html${req.url}" failed (2: No such file or directory), ${request(req)}`);
   send(res, 404, 'not found');
 }
@@ -57,7 +57,7 @@ function handle(req, res) {
 }
 
 process.on('uncaughtException', (err) => {
-  placeholderLine('fatal', 'process', '처리 못 한 예외 uncaught exception', err);
+  placeholderLine('fatal', 'process', 'Uncaught exception', err);
   nginxLine('crit', `worker uncaught exception: ${err.message}`);
 });
 

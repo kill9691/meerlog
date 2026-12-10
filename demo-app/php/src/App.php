@@ -26,7 +26,7 @@ final class App
     private function ok(): void
     {
         $orderId = $this->orders->place('WELCOME');
-        Logs::info('주문 완료 order placed', ['orderId' => $orderId]);
+        Logs::info('Order placed', ['orderId' => $orderId]);
         self::send(200, 'ok');
     }
 
@@ -36,7 +36,7 @@ final class App
             $this->orders->placeWithExpiredCoupon();
             self::send(200, 'ok');
         } catch (\Throwable $e) {
-            Logs::error('주문 처리 실패 order failed', $e, ['path' => '/error']);
+            Logs::error('Order failed', $e, ['path' => '/error']);
             self::send(500, 'error');
         }
     }
@@ -50,13 +50,13 @@ final class App
     private function warn(): void
     {
         $price = $this->orders->priceOf('MEER-HOODIE');
-        Logs::warning('가격 정보 없음 price missing', ['sku' => 'MEER-HOODIE', 'price' => $price]);
+        Logs::warning('Price missing', ['sku' => 'MEER-HOODIE', 'price' => $price]);
         self::send(200, 'warn');
     }
 
     private function notFound(string $path): void
     {
-        Logs::warning('없는 주소 not found', ['path' => $path]);
+        Logs::warning('Not found', ['path' => $path]);
         self::send(404, 'not found');
     }
 

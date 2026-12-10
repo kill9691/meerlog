@@ -8,7 +8,7 @@ const STOCK = new Map([
 function reserve(sku, quantity) {
   const available = STOCK.get(sku);
   if (available < quantity) {
-    throw new Error(`재고가 부족합니다 out of stock: ${sku} (요청 ${quantity}, 남음 ${available})`);
+    throw new Error(`Out of stock: ${sku} (requested ${quantity}, available ${available})`);
   }
   STOCK.set(sku, available - quantity);
   return available - quantity;

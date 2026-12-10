@@ -19,7 +19,7 @@ public class DemoApplication {
 
   @GetMapping("/ok")
   public String ok() {
-    log.info("정상 호출");
+    log.info("Request OK");
     return "ok";
   }
 
@@ -29,7 +29,7 @@ public class DemoApplication {
       final String missing = null;
       missing.length();
     } catch (final Exception e) {
-      log.error("NPE 발생", e);
+      log.error("NullPointerException occurred", e);
     }
     return "npe";
   }

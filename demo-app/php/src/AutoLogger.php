@@ -32,16 +32,16 @@ final class AutoLogger
             try {
                 $this->orders->placeWithExpiredCoupon();
             } catch (\Throwable $e) {
-                Logs::error('주문 처리 실패 order failed', $e);
+                Logs::error('Order failed', $e);
             }
         } elseif ($percent < 10) {
             $this->orders->priceOf('MEER-HOODIE');
         } elseif ($percent < 20) {
-            Logs::warning(sprintf('응답이 느립니다 slow response: %dms', 1000 + $percent * 10));
+            Logs::warning(sprintf('Slow response: %dms', 1000 + $percent * 10));
         } elseif ($percent < 25) {
             error_log(sprintf('cache miss: key=%d', $percent));
         } else {
-            Logs::info(sprintf('주문 조회 완료 order loaded: %d', $percent));
+            Logs::info(sprintf('Order loaded: %d', $percent));
         }
     }
 }
