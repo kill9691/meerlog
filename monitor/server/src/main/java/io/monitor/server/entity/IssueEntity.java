@@ -1,5 +1,6 @@
 package io.monitor.server.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -32,14 +33,24 @@ public class IssueEntity {
   private String[] hosts;
   private boolean hidden;
 
+  @Column(insertable = false, updatable = false)
+  private Instant createdAt;
+
+  private Instant reopenedAt;
+
   public void hide() {
     hidden = true;
   }
 
   public void addEvents(
-      final String host, final int count, final Instant first, final Instant last) {
+      final String host,
+      final int count,
+      final Instant first,
+      final Instant last,
+      final Instant now) {
     if (hidden) {
       restart(first, last);
+      reopenedAt = now;
     }
     eventCount += count;
     if (first.isBefore(firstSeen)) {

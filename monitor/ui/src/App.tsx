@@ -131,7 +131,7 @@ function Pages({ onLogOut }: { onLogOut: () => void }) {
 function CurrentPage() {
   const { page, id, query } = useRoute();
   if (page === 'dashboard') {
-    return <DashboardPage />;
+    return <DashboardPage query={query} />;
   }
   if (page === 'logs') {
     return <LogsPage query={query} />;
@@ -148,5 +148,5 @@ function CurrentPage() {
   if (id) {
     return <IssuePage id={id} key={id} />;
   }
-  return <IssuesPage />;
+  return <IssuesPage query={query} />;
 }

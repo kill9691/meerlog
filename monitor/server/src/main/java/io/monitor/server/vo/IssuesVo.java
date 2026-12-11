@@ -16,7 +16,9 @@ public interface IssuesVo {
         long eventCount,
         Instant firstSeen,
         Instant lastSeen,
-        List<String> hosts) {
+        List<String> hosts,
+        Instant createdAt,
+        Instant reopenedAt) {
 
       public static Issue from(final IssueEntity entity) {
         return new Issue(
@@ -27,7 +29,9 @@ public interface IssuesVo {
             entity.getEventCount(),
             entity.getFirstSeen(),
             entity.getLastSeen(),
-            List.of(entity.getHosts()));
+            List.of(entity.getHosts()),
+            entity.getCreatedAt(),
+            entity.getReopenedAt());
       }
     }
   }

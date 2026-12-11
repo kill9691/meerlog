@@ -6,9 +6,12 @@ import io.monitor.server.entity.IssueEntity;
 import io.monitor.server.grouping.ErrorGroup;
 import io.monitor.server.grouping.ErrorGrouper;
 import io.monitor.server.notification.NotificationEvent;
+import io.monitor.server.repository.IssueCountRepository;
 import io.monitor.server.repository.IssueQueryRepository;
 import io.monitor.server.repository.IssueRepository;
 import io.monitor.server.vo.IssuesVo;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -25,19 +28,26 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class IssuesService {
 
+  public static final Duration COUNT_BUCKET = Duration.ofMinutes(10);
   private static final String ERROR_LEVEL = "ERROR";
 
   private final IssueRepository issueRepository;
   private final IssueQueryRepository issueQueryRepository;
+  private final IssueCountRepository issueCountRepository;
   private final ApplicationEventPublisher eventPublisher;
+  private final Clock clock;
 
   public IssuesService(
       final IssueRepository issueRepository,
       final IssueQueryRepository issueQueryRepository,
-      final ApplicationEventPublisher eventPublisher) {
+      final IssueCountRepository issueCountRepository,
+      final ApplicationEventPublisher eventPublisher,
+      final Clock clock) {
     this.issueRepository = issueRepository;
     this.issueQueryRepository = issueQueryRepository;
+    this.issueCountRepository = issueCountRepository;
     this.eventPublisher = eventPublisher;
+    this.clock = clock;
   }
 
   public Map<LogsDto.Post.Log, Long> groupErrors(final LogsDto.Post.Req req) {
@@ -83,7 +93,10 @@ public class IssuesService {
         found.orElseGet(
             () -> issueQueryRepository.findForUpdate(req.app(), group.fingerprint()).orElseThrow());
     final boolean reopened = issue.isHidden();
-    issue.addEvents(req.host(), errors.size(), times.getFirst(), times.getLast());
+    issue.addEvents(
+        req.host(), errors.size(), times.getFirst(), times.getLast(), clock.instant());
+    countByBucket(times)
+        .forEach((bucketAt, count) -> issueCountRepository.add(issue.getId(), bucketAt, count));
     if (created || reopened) {
       eventPublisher.publishEvent(
           new NotificationEvent.Issue(
@@ -95,6 +108,13 @@ public class IssuesService {
               req.host()));
     }
     return issue.getId();
+  }
+
+  static TreeMap<Instant, Long> countByBucket(final List<Instant> times) {
+    return times.stream()
+        .collect(
+            Collectors.groupingBy(
+                time -> TimeBuckets.floor(time, COUNT_BUCKET), TreeMap::new, Collectors.counting()));
   }
 
   private boolean insertIfMissing(

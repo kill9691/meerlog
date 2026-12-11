@@ -20,6 +20,23 @@ export type Issue = {
   firstSeen: string;
   lastSeen: string;
   hosts: string[];
+  createdAt: string;
+  reopenedAt: string | null;
+};
+
+export type IssueKind = 'SURGING' | 'REOPENED' | 'NEW';
+
+export type TrendingIssue = Issue & {
+  kinds: IssueKind[];
+  recentCount: number;
+  hourlyAverage: number;
+};
+
+export type DashboardSummary = {
+  errorCount: number;
+  previousErrorCount: number;
+  errorFrom: string;
+  newIssueCount: number;
 };
 
 export type Log = {

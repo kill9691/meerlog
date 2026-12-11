@@ -61,15 +61,6 @@ public class LogQueryRepository {
         .fetch();
   }
 
-  public List<String> findApps(final Instant from) {
-    return jpaQueryFactory
-        .selectDistinct(log.app)
-        .from(log)
-        .where(log.loggedAt.goe(from))
-        .orderBy(log.app.asc())
-        .fetch();
-  }
-
   private static Instant startOf(final LogsDto.Get.Req req) {
     final Instant end = Optional.ofNullable(req.to()).orElseGet(Instant::now);
     return Optional.ofNullable(req.from()).orElse(end.minus(Duration.ofHours(req.hours())));

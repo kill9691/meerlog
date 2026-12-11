@@ -7,12 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.monitor.server.dto.LogsDto;
 import io.monitor.server.entity.IssueEntity;
 import io.monitor.server.notification.NotificationEvent;
+import io.monitor.server.repository.IssueCountRepository;
 import io.monitor.server.repository.IssueQueryRepository;
 import io.monitor.server.repository.IssueRepository;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,6 +27,9 @@ class IssuesServiceTest {
 
   private static final Instant T1 = Instant.parse("2026-12-09T00:00:00Z");
   private static final Instant T2 = Instant.parse("2026-12-09T00:00:01Z");
+  private static final Instant T3 = Instant.parse("2026-12-09T00:09:59Z");
+  private static final Instant T4 = Instant.parse("2026-12-09T00:10:00Z");
+  private static final Instant NOW = Instant.parse("2026-12-10T00:00:00Z");
   private static final String NPE =
       """
       Request failed
@@ -37,8 +43,25 @@ class IssuesServiceTest {
 
   private final Map<String, IssueEntity> issues = new HashMap<>();
   private final List<Object> events = new ArrayList<>();
+  private final List<String> countAdds = new ArrayList<>();
   private final IssuesService service =
-      new IssuesService(issueRepository(), issueQueryRepository(), events::add);
+      new IssuesService(
+          issueRepository(),
+          issueQueryRepository(),
+          issueCountRepository(),
+          events::add,
+          Clock.fixed(NOW, ZoneOffset.UTC));
+
+  private IssueCountRepository issueCountRepository() {
+    return (IssueCountRepository)
+        Proxy.newProxyInstance(
+            IssueCountRepository.class.getClassLoader(),
+            new Class<?>[] {IssueCountRepository.class},
+            (proxy, method, args) -> {
+              countAdds.add(args[0] + "/" + args[1] + "/" + args[2]);
+              return 1;
+            });
+  }
 
   private IssueRepository issueRepository() {
     return (IssueRepository)
@@ -96,7 +119,11 @@ class IssuesServiceTest {
   }
 
   private static LogsDto.Post.Log error(final String message) {
-    return new LogsDto.Post.Log(T2, "ERROR", "order", message);
+    return error(message, T2);
+  }
+
+  private static LogsDto.Post.Log error(final String message, final Instant time) {
+    return new LogsDto.Post.Log(time, "ERROR", "order", message);
   }
 
   private void save(final LogsDto.Post.Log... logs) {
@@ -142,5 +169,20 @@ class IssuesServiceTest {
     assertTrue(sent.getFirst().reopened());
     save(error(NPE));
     assertEquals(1, issueEvents().size());
+  }
+
+  @Test
+  void 숨긴_이슈가_다시_생기면_재발_시각을_현재_시각으로_남긴다() {
+    save(error(NPE));
+    issues.values().forEach(IssueEntity::hide);
+    save(error(NPE));
+    assertEquals(NOW, issues.values().iterator().next().getReopenedAt());
+  }
+
+  @Test
+  void 이슈_횟수를_10분_칸별로_시각_순서대로_더한다() {
+    save(error(NPE, T4), error(NPE, T1), error(NPE, T3), error(NPE, T2));
+    assertEquals(
+        List.of("1/2026-12-09T00:00:00Z/3", "1/2026-12-09T00:10:00Z/1"), countAdds);
   }
 }

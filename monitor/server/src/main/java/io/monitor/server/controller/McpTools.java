@@ -55,7 +55,7 @@ public class McpTools {
       @McpToolParam(required = false, description = "최대 개수. 1~100, 기본 20") final Integer limit) {
     return issuesService.findRecent(
         new IssuesDto.Get.Req(
-            textOrNull(app), inRange("limit", limit, DEFAULT_ISSUES, MAX_ISSUES)));
+            textOrNull(app), inRange("limit", limit, DEFAULT_ISSUES, MAX_ISSUES), null));
   }
 
   @McpTool(

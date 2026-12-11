@@ -25,6 +25,11 @@ export function navigate(url: string) {
   window.scrollTo(0, 0);
 }
 
+export function replaceUrl(url: string) {
+  window.history.replaceState(null, '', url);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
 export function followLinkWithoutReload(event: MouseEvent) {
   const link = event.target instanceof Element && event.target.closest('a');
   const opensElsewhere =

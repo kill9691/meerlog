@@ -27,6 +27,7 @@ It reads the log files your Spring Boot, Java, Python, Node.js, PHP and JSON-log
 - **One container**: web UI, server and PostgreSQL in a single image. `docker run` and you're done
 - **No app changes**: a small collector tails the log files your apps already write. No SDK, no agent in your app
 - **Many log formats, detected automatically**: Spring Boot, Logback / Log4j2, Python `logging`, PHP Monolog / Laravel and `error_log`, and one-line JSON logs (Spring Boot structured logging, pino, winston, bunyan, Monolog, zap, zerolog, structlog, Serilog …). For anything else, enter the app's log format in the UI, with placeholders or a regular expression
+- **Spot problems on one screen**: **Overview** shows errors in the last hour compared with the hour before, new issues today, connected collectors and apps with problems, plus new, reopened and surging issues. The log volume chart covers the last hour, 24 hours or 7 days, shows ERROR and WARN by default, and a click on a point opens the logs of that time
 - **See every machine at a glance**: the connection map shows each app → collector → Meerlog link and marks the broken ones: a collector that stopped, a missing log file, a failed health check
 - **Errors become issues**: the same exception from the same code location is counted once, across all machines. Java, Python, Node.js and PHP stack traces are understood; other errors are grouped by message
 - **Install collectors from the UI**: fill in a form, copy the generated install code for Docker, Docker Compose, Kubernetes, Linux or Windows

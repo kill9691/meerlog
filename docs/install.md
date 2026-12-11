@@ -222,7 +222,7 @@ How lines are read:
 
 ### Connection map
 
-The top of **Overview** shows every app → collector → Meerlog link.
+**Overview** shows every app → collector → Meerlog link, right below the summary cards. When everything is fine, it folds into one line; open it with **Show**. When a problem appears, it opens on its own.
 
 | Link | Connected | Broken |
 |---|---|---|
@@ -316,6 +316,8 @@ Data stays in the volume. Back up first.
 | Docker | `docker pull ghcr.io/kill9691/meerlog:<tag>` → `docker rm -f meerlog` → run the same `docker run` command with the new tag |
 | Docker Compose | Change the tag → `docker compose pull` → `docker compose up -d` |
 | Kubernetes | `kubectl set image deployment/meerlog meerlog=ghcr.io/kill9691/meerlog:<tag>`. With `latest`: `kubectl rollout restart deployment/meerlog` |
+
+The first start after upgrading to a version with the 24-hour and 7-day Overview charts counts the logs of the last 7 days once. Depending on how many logs you have, the server may take from tens of seconds to a few minutes longer to start (about 5 seconds for about 37,000 logs). Meanwhile collectors keep retrying, so no logs are lost. If you go back to an older version afterwards, the new tables stay and the logs collected during that time are missing from the 7-day chart when you upgrade again.
 
 ## Backup and restore
 

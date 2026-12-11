@@ -1,15 +1,16 @@
 import { clamp } from 'lodash-es';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
-import { useCollectorStates } from '../../api/queries';
 import type { AppState, CollectorState } from '../../api/types';
 import { classes } from '../../components/classes';
 import { Status } from '../../components/feedback/Status';
+import { Button } from '../../components/inputs/Button';
 import { formatAgo, formatFullTime } from '../../format';
 import { t } from '../../i18n';
 import { describeFormats, describeLogFormat } from '../../logFormatStatus';
 import type { MessageKey } from '../../messages/types';
 import styles from './Topology.module.scss';
+import { countOnline, findProblems } from './topologyProblems';
 
 const MIN_NODE_WIDTH = 160;
 const MAX_NODE_WIDTH = 240;
@@ -267,16 +268,62 @@ function useWidth(ref: RefObject<HTMLElement | null>) {
   return width;
 }
 
-export function Topology() {
-  const { data, failed } = useCollectorStates();
+type TopologyProps = {
+  collectors?: CollectorState[];
+  failed: boolean;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+};
+
+function summaryOf(collectors: CollectorState[]) {
+  const collectorText = t('topology.collectorSummary', {
+    online: countOnline(collectors),
+    total: collectors.length,
+  });
+  const { notConnected, problemApps } = findProblems(collectors);
+  if (problemApps > 0) {
+    return `${collectorText} · ${t('topology.problemApps', { count: problemApps })}`;
+  }
+  if (notConnected > 0) {
+    return `${collectorText} · ${t('problems.notConnected', { count: notConnected })}`;
+  }
+  const apps = collectors.flatMap((collector) => collector.apps).length;
+  return `${collectorText} · ${t('topology.healthyApps', { count: apps })}`;
+}
+
+function toggleLabel(open: boolean) {
+  if (open) {
+    return t('topology.collapse');
+  }
+  return t('topology.expand');
+}
+
+export const TOPOLOGY_ID = 'topology';
+const DIAGRAM_ID = 'topology-diagram';
+
+export function Topology({ collectors, failed, open, onToggle }: TopologyProps) {
   useTick();
+  const hasCollectors = collectors !== undefined && collectors.length > 0;
   return (
-    <section className={styles.topology} aria-labelledby="topology-title">
-      <h2 id="topology-title">{t('topology.title')}</h2>
-      <Status failed={failed} loading={!data} empty={data?.length === 0}>
+    <section id={TOPOLOGY_ID} className={styles.topology} aria-labelledby="topology-title">
+      <div className={styles.head}>
+        <h2 id="topology-title">{t('topology.title')}</h2>
+        {hasCollectors && <span className={styles.summary}>{summaryOf(collectors)}</span>}
+        {hasCollectors && (
+          <Button
+            variant="ghost"
+            aria-expanded={open}
+            aria-controls={DIAGRAM_ID}
+            onClick={() => onToggle(!open)}
+          >
+            {toggleLabel(open)}
+          </Button>
+        )}
+      </div>
+      <Status failed={failed} loading={!collectors} empty={collectors?.length === 0}>
         {t('topology.empty')} <a href="/collectors/new">{t('collectors.add')}</a>
       </Status>
-      {data && data.length > 0 && <Diagram collectors={data} />}
+      <div id={DIAGRAM_ID}>{hasCollectors && open && <Diagram collectors={collectors} />}</div>
     </section>
   );
 }

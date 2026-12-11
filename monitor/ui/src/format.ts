@@ -77,9 +77,22 @@ export function formatCount(count: number) {
   return formatters().number.format(count);
 }
 
+function pad(value: number) {
+  return String(value).padStart(2, '0');
+}
+
 export function toDateTimeInput(millis: number) {
-  const pad = (value: number) => String(value).padStart(2, '0');
   const date = new Date(millis);
   const day = [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-');
   return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function toDateTimeSecondsInput(millis: number) {
+  return `${toDateTimeInput(millis)}:${pad(new Date(millis).getSeconds())}`;
+}
+
+export function startOfToday() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today.toISOString();
 }

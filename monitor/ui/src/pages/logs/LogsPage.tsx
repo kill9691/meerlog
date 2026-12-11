@@ -1,5 +1,6 @@
 import { type ChangeEvent, type FormEvent, useState } from 'react';
 import { Button } from '../../components/inputs/Button';
+import { FilterChip } from '../../components/inputs/FilterChip';
 import { Select } from '../../components/inputs/Select';
 import { TextInput } from '../../components/inputs/TextInput';
 import { toDateTimeInput } from '../../format';
@@ -11,8 +12,10 @@ import styles from './LogsPage.module.scss';
 
 const DEFAULT_HOURS = '24';
 const CUSTOM = 'custom';
-const MINUTE_MILLIS = 60 * 1000;
+const SECOND_MILLIS = 1000;
+const MINUTE_MILLIS = 60 * SECOND_MILLIS;
 const DAY_MILLIS = 24 * 60 * MINUTE_MILLIS;
+const WITH_SECONDS = /T\d{2}:\d{2}:\d{2}/;
 const LEVELS = ['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE'];
 const PERIODS: [string, MessageKey][] = [
   ['1', 'logs.period.1'],
@@ -23,6 +26,38 @@ const PERIODS: [string, MessageKey][] = [
   [CUSTOM, 'logs.period.custom'],
 ];
 
+function hasSeconds(value: string) {
+  return WITH_SECONDS.test(value);
+}
+
+function inclusiveMillis(value: string) {
+  if (hasSeconds(value)) {
+    return SECOND_MILLIS;
+  }
+  return MINUTE_MILLIS;
+}
+
+function inputStep(usesSeconds: boolean) {
+  if (usesSeconds) {
+    return 1;
+  }
+  return undefined;
+}
+
+function withSeconds(value: string) {
+  if (value === '' || hasSeconds(value)) {
+    return value;
+  }
+  return `${value}:00`;
+}
+
+function withSecondsPeriod(query: Query, usesSeconds: boolean): Query {
+  if (!usesSeconds) {
+    return query;
+  }
+  return { ...query, from: withSeconds(query.from), to: withSeconds(query.to) };
+}
+
 function periodQuery({ hours, from, to }: Query): Query {
   if (hours !== CUSTOM) {
     return { hours };
@@ -32,7 +67,7 @@ function periodQuery({ hours, from, to }: Query): Query {
     period.from = new Date(from).toISOString();
   }
   if (to) {
-    period.to = new Date(Date.parse(to) + MINUTE_MILLIS).toISOString();
+    period.to = new Date(Date.parse(to) + inclusiveMillis(to)).toISOString();
   }
   return period;
 }
@@ -53,10 +88,12 @@ export function LogsPage({ query }: { query: Query }) {
   const { app = '', host = '', level = '', keyword = '', hours = DEFAULT_HOURS } = query;
   const { from = '', to = '' } = query;
   const filters = { app, host, level, keyword, hours, from, to };
-  const isReversed = hours === CUSTOM && from !== '' && to !== '' && from > to;
+  const isReversed =
+    hours === CUSTOM && from !== '' && to !== '' && Date.parse(from) > Date.parse(to);
   const params = { app, host, level, keyword, ...periodQuery(filters) };
   const [draft, setDraft] = useState<Query>(filters);
   const [shownSearch, setShownSearch] = useState(toSearch(filters));
+  const usesSeconds = [from, to, draft.from, draft.to].some(hasSeconds);
 
   if (shownSearch !== toSearch(filters)) {
     setShownSearch(toSearch(filters));
@@ -64,7 +101,7 @@ export function LogsPage({ query }: { query: Query }) {
   }
 
   function searchWith(next: Query) {
-    const submitted = { ...next, keyword: next.keyword.trim() };
+    const submitted = withSecondsPeriod({ ...next, keyword: next.keyword.trim() }, usesSeconds);
     setDraft(submitted);
     navigate(logsLink(submitted));
   }
@@ -126,6 +163,7 @@ export function LogsPage({ query }: { query: Query }) {
             <TextInput
               type="datetime-local"
               name="from"
+              step={inputStep(usesSeconds)}
               value={draft.from}
               onChange={changeDraft}
               aria-label={t('logs.from')}
@@ -134,6 +172,7 @@ export function LogsPage({ query }: { query: Query }) {
             <TextInput
               type="datetime-local"
               name="to"
+              step={inputStep(usesSeconds)}
               value={draft.to}
               onChange={changeDraft}
               aria-label={t('logs.to')}
@@ -142,14 +181,16 @@ export function LogsPage({ query }: { query: Query }) {
         )}
         <Button type="submit">{t('logs.submit')}</Button>
         {app && (
-          <a className={styles.chip} href={logsLink({ ...filters, app: '' })}>
-            {t('logs.appFilter', { app })} <span aria-label={t('logs.clearFilter')}>×</span>
-          </a>
+          <FilterChip
+            label={t('logs.appFilter', { app })}
+            clearHref={logsLink({ ...filters, app: '' })}
+          />
         )}
         {host && (
-          <a className={styles.chip} href={logsLink({ ...filters, host: '' })}>
-            {t('logs.hostFilter', { host })} <span aria-label={t('logs.clearFilter')}>×</span>
-          </a>
+          <FilterChip
+            label={t('logs.hostFilter', { host })}
+            clearHref={logsLink({ ...filters, host: '' })}
+          />
         )}
       </form>
       <LogResults params={params} key={toSearch(params)}>

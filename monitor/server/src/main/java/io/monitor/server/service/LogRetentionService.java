@@ -1,6 +1,11 @@
 package io.monitor.server.service;
 
+import io.monitor.server.repository.IssueCountQueryRepository;
+import io.monitor.server.repository.LogCountQueryRepository;
 import io.monitor.server.repository.LogRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.concurrent.TimeUnit;
@@ -13,14 +18,25 @@ import org.springframework.stereotype.Service;
 public class LogRetentionService {
 
   private static final Logger log = LoggerFactory.getLogger(LogRetentionService.class);
+  private static final Duration ISSUE_COUNT_RETENTION = Duration.ofHours(48);
 
   private final SettingsService settingsService;
   private final LogRepository logRepository;
+  private final LogCountQueryRepository logCountQueryRepository;
+  private final IssueCountQueryRepository issueCountQueryRepository;
+  private final Clock clock;
 
   public LogRetentionService(
-      final SettingsService settingsService, final LogRepository logRepository) {
+      final SettingsService settingsService,
+      final LogRepository logRepository,
+      final LogCountQueryRepository logCountQueryRepository,
+      final IssueCountQueryRepository issueCountQueryRepository,
+      final Clock clock) {
     this.settingsService = settingsService;
     this.logRepository = logRepository;
+    this.logCountQueryRepository = logCountQueryRepository;
+    this.issueCountQueryRepository = issueCountQueryRepository;
+    this.clock = clock;
   }
 
   @Scheduled(fixedRate = 1, timeUnit = TimeUnit.HOURS)
@@ -29,5 +45,14 @@ public class LogRetentionService {
         LocalDate.now(ZoneOffset.UTC).minusDays(settingsService.find().logRetentionDays());
     logRepository.dropPartitionsBefore(oldestKept);
     log.info("보관 기간이 지난 로그를 정리했습니다: {} 이전", oldestKept);
+    final long logCounts =
+        logCountQueryRepository.deleteBefore(oldestKept.atStartOfDay(ZoneOffset.UTC).toInstant());
+    final Instant issueCountsKept = clock.instant().minus(ISSUE_COUNT_RETENTION);
+    final long issueCounts = issueCountQueryRepository.deleteBefore(issueCountsKept);
+    log.info(
+        "보관 기간이 지난 건수를 정리했습니다: 로그 건수 {}행, 이슈 건수 {}행 ({} 이전)",
+        logCounts,
+        issueCounts,
+        issueCountsKept);
   }
 }

@@ -2,6 +2,7 @@ package io.monitor.server.service;
 
 import io.monitor.server.dto.LogsDto;
 import io.monitor.server.entity.LogEntity;
+import io.monitor.server.repository.LogCountQueryRepository;
 import io.monitor.server.repository.LogQueryRepository;
 import io.monitor.server.repository.LogRepository;
 import io.monitor.server.vo.LogsVo;
@@ -19,29 +20,43 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class LogsService {
 
-  private static final List<Integer> SLOT_SECONDS = List.of(1, 5, 10);
+  private static final List<Integer> SLOT_SECONDS = List.of(1, 5, 10, 60, 300, 900, 3600);
   private static final int MAX_SLOTS = 360;
+  private static final int MINUTE_SECONDS = 60;
+  private static final int HOUR_SECONDS = 3600;
   private static final int COLLECT_DELAY_SECONDS = 3;
   private static final Duration RECENT_APPS_PERIOD = Duration.ofDays(1);
 
   private final LogRepository logRepository;
   private final LogQueryRepository logQueryRepository;
+  private final LogCountQueryRepository logCountQueryRepository;
+  private final LogCountService logCountService;
   private final IssuesService issuesService;
   private final TransactionTemplate transactionTemplate;
 
   public LogsService(
       final LogRepository logRepository,
       final LogQueryRepository logQueryRepository,
+      final LogCountQueryRepository logCountQueryRepository,
+      final LogCountService logCountService,
       final IssuesService issuesService,
       final TransactionTemplate transactionTemplate) {
     this.logRepository = logRepository;
     this.logQueryRepository = logQueryRepository;
+    this.logCountQueryRepository = logCountQueryRepository;
+    this.logCountService = logCountService;
     this.issuesService = issuesService;
     this.transactionTemplate = transactionTemplate;
   }
 
+  enum CountSource {
+    LOG,
+    MINUTE,
+    HOUR
+  }
+
   public void save(final LogsDto.Post.Req req) {
-    final LogsDto.Post.Req storable = req.withoutNul();
+    final LogsDto.Post.Req storable = req.toStorable();
     storable.logs().stream()
         .map(log -> LocalDate.ofInstant(log.time(), ZoneOffset.UTC))
         .distinct()
@@ -59,8 +74,7 @@ public class LogsService {
     final long lastSlot = lastSlot(req.to(), slotSeconds);
     final long firstSlot = lastSlot - slots + 1;
     final Map<String, Map<String, long[]>> counts = new TreeMap<>();
-    logQueryRepository
-        .countBySlot(
+    countBySlot(
             Instant.ofEpochSecond(firstSlot * slotSeconds),
             Instant.ofEpochSecond((lastSlot + 1) * slotSeconds),
             slotSeconds)
@@ -73,10 +87,34 @@ public class LogsService {
   }
 
   public List<String> findRecentApps() {
-    return logQueryRepository.findApps(Instant.now().minus(RECENT_APPS_PERIOD));
+    return logCountQueryRepository.findApps(
+        TimeBuckets.floor(Instant.now().minus(RECENT_APPS_PERIOD), LogCountService.HOUR));
   }
 
-  private static int slotSecondsFor(final int seconds) {
+  private List<LogsVo.Get.Counts.Count> countBySlot(
+      final Instant from, final Instant to, final int slotSeconds) {
+    return switch (sourceFor(slotSeconds)) {
+      case LOG -> logQueryRepository.countBySlot(from, to, slotSeconds);
+      case MINUTE ->
+          logCountQueryRepository.countBySlot(
+              from, to, slotSeconds, LogCountQueryRepository.Table.MINUTE);
+      case HOUR ->
+          logCountQueryRepository.countBySlot(
+              from, to, slotSeconds, LogCountQueryRepository.Table.HOUR);
+    };
+  }
+
+  static CountSource sourceFor(final int slotSeconds) {
+    if (slotSeconds < MINUTE_SECONDS) {
+      return CountSource.LOG;
+    }
+    if (slotSeconds < HOUR_SECONDS) {
+      return CountSource.MINUTE;
+    }
+    return CountSource.HOUR;
+  }
+
+  static int slotSecondsFor(final int seconds) {
     return SLOT_SECONDS.stream()
         .filter(slotSeconds -> seconds / slotSeconds <= MAX_SLOTS)
         .findFirst()
@@ -95,8 +133,9 @@ public class LogsService {
 
   private void saveWithIssues(final LogsDto.Post.Req req) {
     final Map<LogsDto.Post.Log, Long> issueIds = issuesService.groupErrors(req);
-    logRepository.saveAll(
+    logRepository.saveAllAndFlush(
         req.logs().stream().map(log -> toEntity(req, log, issueIds.get(log))).toList());
+    logCountService.add(req);
   }
 
   private static LogEntity toEntity(

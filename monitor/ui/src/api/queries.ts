@@ -5,6 +5,7 @@ import type {
   Collector,
   CollectorDetail,
   CollectorState,
+  DashboardSummary,
   Issue,
   Log,
   LogCounts,
@@ -13,18 +14,20 @@ import type {
   Session,
   Settings,
   Token,
+  TrendingIssue,
 } from './types';
 
 const REFRESH_MILLIS = 5000;
-const APPS_REFRESH_MILLIS = 60 * 1000;
 const CACHE_MILLIS = 5 * 60 * 1000;
+const SUMMARY_REFRESH_MILLIS = 10 * 1000;
+const TRENDING_REFRESH_MILLIS = 30 * 1000;
 
 export const KEYS = {
   session: ['session'],
   issues: ['issues'],
   logs: ['logs'],
   logCounts: ['logCounts'],
-  logApps: ['logApps'],
+  dashboardSummary: ['dashboardSummary'],
   tokens: ['tokens'],
   settings: ['settings'],
   collectors: ['collectors'],
@@ -95,11 +98,31 @@ export function useSession() {
   return useApiQuery<Session>({ key: KEYS.session, path: '/session' });
 }
 
-export function useIssues(limit: number) {
+export function useIssues(limit: number, createdFrom = '') {
   return useApiQuery<Issue[]>({
     key: KEYS.issues,
     path: '/issues',
+    params: { limit: String(limit), createdFrom },
+  });
+}
+
+export function useTrendingIssues(limit: number) {
+  return useApiQuery<TrendingIssue[]>({
+    key: KEYS.issues,
+    path: '/issues/trending',
     params: { limit: String(limit) },
+    refreshMillis: TRENDING_REFRESH_MILLIS,
+    keepsPrevious: true,
+  });
+}
+
+export function useDashboardSummary(since: string) {
+  return useApiQuery<DashboardSummary>({
+    key: KEYS.dashboardSummary,
+    path: '/dashboard/summary',
+    params: { since },
+    refreshMillis: SUMMARY_REFRESH_MILLIS,
+    keepsPrevious: true,
   });
 }
 
@@ -122,14 +145,6 @@ export function useLogCounts(params: Params, refreshMillis: number) {
     params,
     refreshMillis,
     keepsPrevious: true,
-  });
-}
-
-export function useLogApps() {
-  return useApiQuery<string[]>({
-    key: KEYS.logApps,
-    path: '/logs/apps',
-    refreshMillis: APPS_REFRESH_MILLIS,
   });
 }
 

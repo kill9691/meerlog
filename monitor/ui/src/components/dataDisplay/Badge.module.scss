@@ -1,0 +1,29 @@
+.badge {
+  --badge-color: var(--muted);
+
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--space-xl);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--badge-color);
+  border-radius: var(--radius-full);
+  color: var(--badge-color);
+  font-size: var(--font-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: var(--space-xl);
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.accent {
+  --badge-color: var(--accent);
+}
+
+.warning {
+  --badge-color: var(--warn);
+}
+
+.error {
+  --badge-color: var(--error);
+}

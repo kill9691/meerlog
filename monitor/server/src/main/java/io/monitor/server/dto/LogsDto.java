@@ -3,6 +3,7 @@ package io.monitor.server.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -39,9 +40,9 @@ public interface LogsDto {
 
     record Req(@NotNull String host, @NotNull String app, @NotNull List<@NotNull @Valid Log> logs) {
 
-      public Req withoutNul() {
+      public Req toStorable() {
         return new Req(
-            removeNul(host), removeNul(app), logs.stream().map(Log::withoutNul).toList());
+            removeNul(host), removeNul(app), logs.stream().map(Log::toStorable).toList());
       }
     }
 
@@ -51,8 +52,12 @@ public interface LogsDto {
         @NotNull String logger,
         @NotNull String message) {
 
-      private Log withoutNul() {
-        return new Log(time, removeNul(level), removeNul(logger), removeNul(message));
+      private Log toStorable() {
+        return new Log(
+            time.truncatedTo(ChronoUnit.MICROS),
+            removeNul(level),
+            removeNul(logger),
+            removeNul(message));
       }
     }
 

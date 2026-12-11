@@ -1,11 +1,3 @@
-.zoom {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-xl);
-}
-
 .chart {
   margin: 0 0 var(--space-3xl);
 }
@@ -21,4 +13,20 @@
 
 .head h2 {
   margin: 0;
+}
+
+.zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.apps {
+  margin-bottom: var(--space-md);
+}
+
+.summary {
+  margin-bottom: var(--space-sm);
 }

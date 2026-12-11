@@ -7,9 +7,13 @@ import io.monitor.server.controller.LogsController;
 import io.monitor.server.controller.collectors.CollectorsHeartbeatController;
 import io.monitor.server.controller.collectors.CollectorsStatusController;
 import io.monitor.server.controller.collectors.logformat.CollectorsLogFormatTestController;
+import io.monitor.server.controller.dashboard.DashboardSummaryController;
+import io.monitor.server.controller.issues.IssuesTrendingController;
 import io.monitor.server.controller.notifications.NotificationsChannelsController;
 import io.monitor.server.dto.LogsDto;
 import io.monitor.server.dto.collectors.CollectorsHeartbeatDto;
+import io.monitor.server.dto.dashboard.DashboardSummaryDto;
+import io.monitor.server.dto.issues.IssuesTrendingDto;
 import io.monitor.server.dto.notifications.NotificationsChannelsDto;
 import io.monitor.server.service.CollectorsService;
 import io.monitor.server.service.LogsService;
@@ -18,8 +22,11 @@ import io.monitor.server.service.TokensService;
 import io.monitor.server.service.collectors.CollectorsHeartbeatService;
 import io.monitor.server.service.collectors.CollectorsStatusService;
 import io.monitor.server.service.collectors.logformat.CollectorsLogFormatTestService;
+import io.monitor.server.service.dashboard.DashboardSummaryService;
+import io.monitor.server.service.issues.IssuesTrendingService;
 import io.monitor.server.service.notifications.NotificationsChannelsService;
 import io.monitor.server.vo.collectors.CollectorsStatusVo;
+import io.monitor.server.vo.issues.IssuesTrendingVo;
 import io.monitor.server.vo.notifications.NotificationsChannelsVo;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,6 +37,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -59,6 +67,7 @@ class SecurityConfigTest {
       "{\"host\":\"node-1\",\"apps\":[{\"name\":\"order\",\"logStatus\":\"OK\","
           + "\"lastLogAt\":\"2026-12-08T08:00:00Z\",\"health\":\"UP\"}]}";
   private static final String TEST_LOGIN = "/session";
+  private static final String SUMMARY = "/dashboard/summary?since=2026-12-10T00:00:00Z";
   private static final String CSRF_COOKIE = "MONITOR_XSRF";
   private static final long COLLECTOR_ID = 7L;
   private static final AtomicLong HEARTBEAT_COLLECTOR_ID = new AtomicLong();
@@ -115,7 +124,13 @@ class SecurityConfigTest {
     "POST,/collectors/log-format/test,READ,403",
     "POST,/collectors/log-format/test,COLLECT,403",
     "POST,/collectors/log-format/test,wrong,401",
-    "POST,/collectors/log-format/test,,401"
+    "POST,/collectors/log-format/test,,401",
+    "GET,/dashboard/summary?since=2026-12-10T00:00:00Z,READ,403",
+    "GET,/dashboard/summary?since=2026-12-10T00:00:00Z,COLLECT,403",
+    "GET,/dashboard/summary?since=2026-12-10T00:00:00Z,,401",
+    "GET,/issues/trending,READ,200",
+    "GET,/issues/trending,COLLECT,403",
+    "GET,/issues/trending,,401"
   })
   void 토큰마다_정해진_경로만_쓸_수_있다(
       final String method, final String path, final String token, final int status)
@@ -159,6 +174,7 @@ class SecurityConfigTest {
             .findFirst()
             .orElseThrow();
     assertEquals(200, send(client, HttpRequest.newBuilder(uri("/collectors/status")).GET()));
+    assertEquals(200, send(client, HttpRequest.newBuilder(uri(SUMMARY)).GET()));
     assertEquals(
         200, send(client, HttpRequest.newBuilder(uri("/notifications/channels")).GET()));
     assertEquals(
@@ -210,7 +226,9 @@ class SecurityConfigTest {
     CollectorsHeartbeatController.class,
     CollectorsStatusController.class,
     CollectorsLogFormatTestController.class,
-    NotificationsChannelsController.class
+    NotificationsChannelsController.class,
+    DashboardSummaryController.class,
+    IssuesTrendingController.class
   })
   static class TestServer {
 
@@ -287,8 +305,29 @@ class SecurityConfigTest {
     }
 
     @Bean
+    DashboardSummaryService dashboardSummaryService() {
+      return new DashboardSummaryService(null, null, null) {
+        @Override
+        public DashboardSummaryDto.Get.Res find(final DashboardSummaryDto.Get.Req req) {
+          return new DashboardSummaryDto.Get.Res(0, 0, Instant.EPOCH, 0);
+        }
+      };
+    }
+
+    @Bean
+    IssuesTrendingService issuesTrendingService() {
+      return new IssuesTrendingService(null, null, null) {
+        @Override
+        public List<IssuesTrendingVo.Get.Issue> findTrending(
+            final IssuesTrendingDto.Get.Req req) {
+          return List.of();
+        }
+      };
+    }
+
+    @Bean
     LogsService logsService() {
-      return new LogsService(null, null, null, null) {
+      return new LogsService(null, null, null, null, null, null) {
         @Override
         public void save(final LogsDto.Post.Req req) {}
       };

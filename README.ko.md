@@ -27,6 +27,7 @@ Spring Boot, 자바, Python, Node.js, PHP, JSON 로그를 쓰는 앱이 이미 �
 - **컨테이너 하나**: 화면, 서버, PostgreSQL이 이미지 하나에. `docker run` 한 번이면 끝
 - **앱 수정 없음**: PC마다 작은 수집기가 앱이 이미 쓰는 로그 파일을 읽음. 앱에 SDK·에이전트 추가 없음
 - **여러 로그 형식 자동 인식**: Spring Boot, Logback·Log4j2, Python `logging`, PHP Monolog·Laravel·`error_log`, 한 줄 JSON 로그(Spring Boot 구조화 로그, pino, winston, bunyan, Monolog, zap, zerolog, structlog, Serilog …). 그 밖의 형식은 화면에서 앱마다 자리표시자나 정규식으로 로그 형식 입력
+- **문제를 한 화면에서**: **현황**에 최근 1시간 에러(직전 1시간 대비), 오늘 새 이슈, 연결된 수집기, 문제 있는 앱과 새·재발·급증 이슈 표시. 로그 추이 그래프는 최근 1시간·24시간·7일, 기본으로 ERROR·WARN만 표시, 점을 누르면 그 시간 로그로 이동
 - **모든 PC를 한눈에**: 연결도에 앱 → 수집기 → Meerlog 연결을 모두 표시, 수집기 멈춤·로그 파일 없음·헬스 체크 실패는 끊김으로 표시
 - **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계. 자바·Python·Node.js·PHP 스택트레이스 인식, 그 밖의 에러는 메시지 기준
 - **화면에서 수집기 설치**: 양식 입력 → Docker, Docker Compose, Kubernetes, Linux, Windows 설치 코드 복사

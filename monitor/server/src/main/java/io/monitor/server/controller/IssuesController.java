@@ -5,6 +5,7 @@ import io.monitor.server.service.IssuesService;
 import io.monitor.server.vo.IssuesVo;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +33,9 @@ public class IssuesController {
   @GetMapping
   public List<IssuesVo.Get.Issue> findRecent(
       @RequestParam(required = false) final String app,
-      @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(1) @Max(MAX_LIMIT) final int limit) {
-    return issuesService.findRecent(new IssuesDto.Get.Req(app, limit));
+      @RequestParam(defaultValue = DEFAULT_LIMIT) @Min(1) @Max(MAX_LIMIT) final int limit,
+      @RequestParam(required = false) final Instant createdFrom) {
+    return issuesService.findRecent(new IssuesDto.Get.Req(app, limit, createdFrom));
   }
 
   @GetMapping("/{id}")

@@ -6,6 +6,8 @@ import io.monitor.server.dto.IssuesDto;
 import io.monitor.server.entity.IssueEntity;
 import io.monitor.server.entity.QIssueEntity;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -24,9 +26,39 @@ public class IssueQueryRepository {
   public List<IssueEntity> findRecent(final IssuesDto.Get.Req req) {
     return jpaQueryFactory
         .selectFrom(issue)
-        .where(issue.hidden.isFalse(), appEquals(req.app()))
+        .where(
+            issue.hidden.isFalse(), appEquals(req.app()), createdFrom(req.createdFrom()))
         .orderBy(issue.lastSeen.desc(), issue.id.desc())
         .limit(req.limit())
+        .fetch();
+  }
+
+  public long countCreatedSince(final Instant since) {
+    return Optional.ofNullable(
+            jpaQueryFactory
+                .select(issue.count())
+                .from(issue)
+                .where(issue.hidden.isFalse(), issue.createdAt.goe(since))
+                .fetchOne())
+        .orElse(0L);
+  }
+
+  public List<Long> findIdsCreatedOrReopenedSince(final Instant since) {
+    return jpaQueryFactory
+        .select(issue.id)
+        .from(issue)
+        .where(
+            issue.hidden.isFalse(), issue.createdAt.goe(since).or(issue.reopenedAt.goe(since)))
+        .fetch();
+  }
+
+  public List<IssueEntity> findVisible(final Collection<Long> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return jpaQueryFactory
+        .selectFrom(issue)
+        .where(issue.hidden.isFalse(), issue.id.in(ids))
         .fetch();
   }
 
@@ -49,5 +81,9 @@ public class IssueQueryRepository {
 
   private static BooleanExpression appEquals(final String app) {
     return Optional.ofNullable(app).map(issue.app::eq).orElse(null);
+  }
+
+  private static BooleanExpression createdFrom(final Instant from) {
+    return Optional.ofNullable(from).map(issue.createdAt::goe).orElse(null);
   }
 }

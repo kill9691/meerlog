@@ -234,7 +234,7 @@ class McpToolsTest {
 
     @Bean
     IssuesService issuesService() {
-      return new IssuesService(null, null, null) {
+      return new IssuesService(null, null, null, null, null) {
         @Override
         public List<IssuesVo.Get.Issue> findRecent(final IssuesDto.Get.Req req) {
           queries++;
@@ -246,7 +246,16 @@ class McpToolsTest {
           queries++;
           return Optional.of(
                   new IssuesVo.Get.Issue(
-                      1, "order", "주문 실패", null, 1, firstSeen, LAST_SEEN, List.of("PC1")))
+                      1,
+                      "order",
+                      "주문 실패",
+                      null,
+                      1,
+                      firstSeen,
+                      LAST_SEEN,
+                      List.of("PC1"),
+                      firstSeen,
+                      null))
               .filter(issue -> issue.id() == id);
         }
       };
@@ -254,7 +263,7 @@ class McpToolsTest {
 
     @Bean
     LogsService logsService() {
-      return new LogsService(null, null, null, null) {
+      return new LogsService(null, null, null, null, null, null) {
         @Override
         public List<LogsVo.Get.Log> findRecent(final LogsDto.Get.Req req) {
           queries++;

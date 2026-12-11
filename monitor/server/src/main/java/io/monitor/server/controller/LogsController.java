@@ -26,7 +26,7 @@ public class LogsController {
   private static final int MAX_LIMIT = 500;
   private static final String DEFAULT_COUNT_SECONDS = "3600";
   private static final int MIN_COUNT_SECONDS = 60;
-  private static final int MAX_COUNT_SECONDS = 3600;
+  private static final int MAX_COUNT_SECONDS = 604800;
 
   private final LogsService logsService;
 

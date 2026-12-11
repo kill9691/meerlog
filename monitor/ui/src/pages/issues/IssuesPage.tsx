@@ -6,17 +6,27 @@ import { useIssues } from '../../api/queries';
 import type { Issue } from '../../api/types';
 import { Notice } from '../../components/feedback/Notice';
 import { Status } from '../../components/feedback/Status';
+import { FilterChip } from '../../components/inputs/FilterChip';
 import { IconButton, TRASH_PATH } from '../../components/inputs/IconButton';
 import { ActionRow, RowLink, RowList } from '../../components/table/RowList';
-import { formatAgo, formatCount, formatFullTime } from '../../format';
+import { formatAgo, formatCount, formatFullTime, formatTime, startOfToday } from '../../format';
 import { t, tNodes, tOrEmpty } from '../../i18n';
+import type { Query } from '../../route';
 import styles from './IssuesPage.module.scss';
 
 const LIMIT = 200;
 const NOT_FOUND = 404;
 
-export function IssuesPage() {
-  const { data, failed } = useIssues(LIMIT);
+function createdFromLabel(createdFrom: string) {
+  if (Date.parse(createdFrom) === Date.parse(startOfToday())) {
+    return t('issues.createdToday');
+  }
+  return t('issues.createdFrom', { time: formatTime(createdFrom) });
+}
+
+export function IssuesPage({ query }: { query: Query }) {
+  const createdFrom = query.createdFrom ?? '';
+  const { data, failed } = useIssues(LIMIT, createdFrom);
   const hideIssue = useHideIssue();
   const [hiddenIssues, setHiddenIssues] = useState<Record<number, Issue>>({});
   const [problem, setProblem] = useState<Problem>('');
@@ -38,6 +48,11 @@ export function IssuesPage() {
   return (
     <>
       <h1>{t('nav.issues')}</h1>
+      {createdFrom && (
+        <div className={styles.filters}>
+          <FilterChip label={createdFromLabel(createdFrom)} clearHref="/issues" />
+        </div>
+      )}
       <Status failed={failed} loading={!issues} empty={issues?.length === 0}>
         {t('issues.empty')}
       </Status>

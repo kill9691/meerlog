@@ -1,0 +1,56 @@
+.card {
+  --stat-color: var(--text);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.action {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+  }
+}
+
+.warning {
+  --stat-color: var(--warn);
+
+  border-color: var(--warn);
+}
+
+.error {
+  --stat-color: var(--error);
+
+  border-color: var(--error);
+}
+
+.title {
+  color: var(--muted);
+  font-size: var(--font-sm);
+}
+
+.value {
+  color: var(--stat-color);
+  font-size: var(--font-2xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.detail {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--font-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
