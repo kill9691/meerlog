@@ -4,6 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Sponsor](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/kill9691)
 
 **컨테이너 하나로 끝나는 셀프호스팅 로그 모니터링. Elasticsearch도, SDK도, SaaS 요금도 필요 없습니다.**
 
@@ -131,6 +132,12 @@ docker compose -f demo-app/docker-compose.yml up -d --build
 | `demo-app/php/` | 테스트 앱: PHP Monolog 글자, Monolog JSON, `error_log` |
 | `demo-app/custom/` | 사용자 로그 형식 테스트 앱. 화면에 입력할 형식: `demo-app/docker-compose.yml` 주석 |
 | `deploy/kubernetes/` | Kubernetes 배포 파일 |
+
+## 후원
+
+Meerlog는 무료 오픈소스입니다. 후원금은 유지보수, 보안 수정, 더 많은 로그 형식 지원, 설치 가이드 개선에 쓰입니다.
+
+[GitHub Sponsors에서 Meerlog 후원하기](https://github.com/sponsors/kill9691)
 
 ## 라이선스
 

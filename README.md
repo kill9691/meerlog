@@ -4,6 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/kill9691/meerlog)](https://github.com/kill9691/meerlog/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Sponsor](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/kill9691)
 
 **Self-hosted log monitoring in a single container. No Elasticsearch. No SDK. No SaaS bills.**
 
@@ -131,6 +132,12 @@ docker compose -f demo-app/docker-compose.yml up -d --build
 | `demo-app/php/` | Demo app: PHP Monolog text, Monolog JSON, `error_log` |
 | `demo-app/custom/` | Demo app for custom log formats. Formats to enter in the UI: comments in `demo-app/docker-compose.yml` |
 | `deploy/kubernetes/` | Kubernetes manifest |
+
+## Sponsor
+
+Meerlog is free and open source. Sponsorships help fund maintenance, security fixes, support for more log formats, and better installation guides.
+
+[Sponsor Meerlog on GitHub Sponsors](https://github.com/sponsors/kill9691)
 
 ## License
 
