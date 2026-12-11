@@ -213,6 +213,26 @@ regex:^(?<time>\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) \[(?<level>\w+)\] \d+#\d+: (
 
 The second one reads an nginx error log.
 
+**Python's built-in HTTP server** (`python3 -m http.server`): use this format
+for its request and error lines.
+
+```text
+{*} - - [{time:dd/MMM/uuuu HH:mm:ss}] {message}
+```
+
+Example log lines:
+
+```text
+127.0.0.1 - - [10/Dec/2026 14:34:24] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [10/Dec/2026 14:34:24] code 404, message File not found
+127.0.0.1 - - [10/Dec/2026 14:34:24] "GET /missing HTTP/1.1" 404 -
+```
+
+The format skips the client address and keeps the remainder as the message,
+including the HTTP status. Because the lines have no level or time zone, they
+use `INFO` and the collector's time zone. Set the collector to the same time
+zone as the Python server.
+
 How lines are read:
 
 - A matching line starts a new log. Other lines (like stack traces) are added to the log before. Lines that come before any matching line are dropped → the app shows **Log format doesn’t match**
