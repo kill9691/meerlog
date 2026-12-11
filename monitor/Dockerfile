@@ -15,9 +15,12 @@ RUN npm run build
 
 FROM gradle:9.9.3-jdk25-resolute@sha256:eac075c62b05b8129307dace8bdfd5da4e7c9c87ef0fc896324ef1608bab8742 AS server
 WORKDIR /src
+ENV GRADLE_RETRY_OPTS="-Dorg.gradle.internal.network.retry.max.attempts=6 -Dorg.gradle.internal.network.retry.initial.backOff=2000"
 COPY server/build.gradle ./
+RUN gradle help --write-verification-metadata sha256 --no-daemon -q $GRADLE_RETRY_OPTS \
+  && rm -rf gradle
 COPY server/src ./src
-RUN gradle bootJar --no-daemon -q
+RUN gradle bootJar --no-daemon -q $GRADLE_RETRY_OPTS
 
 FROM nginx AS downloads
 WORKDIR /downloads
