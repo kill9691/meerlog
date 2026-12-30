@@ -372,19 +372,21 @@ TLS는 기본으로 꺼져 있어 비밀번호와 토큰이 평문으로 오갑�
 
 ### 내장 TLS
 
-`MEERLOG_TLS=on`으로 켜고 443 포트를 공개하세요. Meerlog가 443에서 HTTPS를 서비스하고 80의 HTTP도 그대로 두므로, 같은 PC의 수집기는 `http://localhost`로 계속 접속할 수 있습니다.
+`MEERLOG_TLS=on`으로 켜고 443 포트를 공개하세요. TLS를 켜면 Meerlog는 443에서 전체 앱을 HTTPS로 서비스하고, 80의 HTTP는 같은 PC의 수집기에 필요한 것만 받습니다. 즉 로그 전송(`/api/logs`, `/api/collectors/heartbeat`)과 설치 파일 다운로드만 HTTP로 허용하고, 그 외 API는 403, 화면은 HTTPS로 리다이렉트합니다. 그래서 비밀번호와 관리자 세션은 HTTP로 흐르지 않고, 같은 PC의 수집기는 `http://localhost`를 그대로 씁니다.
 
+- **다른 PC의 HTTP 접속 막기**: 80 포트를 localhost에만 공개(`127.0.0.1:8081:80`)하고, HTTPS(443)만 모두에게 공개하세요. Docker/WSL2 안에서는 컨테이너가 출발지 IP로 같은 PC와 다른 PC를 구분할 수 없으므로, HTTP를 localhost에만 묶는 것이 다른 PC의 HTTP 접속을 실제로 막는 방법입니다. 같은 PC의 수집기는 여전히 `http://localhost:8081`로 접속합니다.
 - **인증서**: `cert.pem`과 `key.pem`을 `/var/lib/postgresql/meerlog-tls/`에 마운트하면 그대로 씁니다. 없으면 처음 시작할 때 자체 서명 인증서를 만들어 데이터 볼륨에 보관합니다(자체 서명은 브라우저가 경고). 서버 호스트명과 맞추려면 `MEERLOG_TLS_CN`을 지정하세요.
 - `COOKIE_SECURE=true`로 두면 세션 쿠키가 HTTPS에서만 전송됩니다.
-- 수집기 설정의 서버 주소도 `https://` 주소로 적으세요.
+- **다른 PC의 수집기**는 `https://` 주소를 쓰고 인증서를 신뢰해야 합니다. 자체 서명 인증서는 기본적으로 신뢰되지 않으므로, CA 인증서를 쓰거나 인증서를 수집기 쪽 Java 신뢰 저장소(`cacerts`)에 등록해야 합니다. 같은 PC의 수집기는 `http://localhost`를 그대로 쓰면 되고 인증서가 필요 없습니다.
+- 화면의 HTTP→HTTPS 리다이렉트는 표준 HTTPS 포트(443)로 보냅니다. HTTPS를 다른 포트로 공개하면 `https://` 주소로 직접 접속하세요.
 
 ```yaml
 services:
   meerlog:
     image: ghcr.io/kill9691/meerlog:<version>
     ports:
-      - "8081:80"
-      - "8443:443"
+      - "127.0.0.1:8081:80"   # HTTP는 이 PC에서만 (같은 PC 수집기·설치 전용)
+      - "443:443"
     environment:
       MEERLOG_TLS: "on"
       COOKIE_SECURE: "true"

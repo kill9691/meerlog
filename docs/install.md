@@ -376,19 +376,21 @@ TLS is off by default, so passwords and tokens travel in plain text. On anything
 
 ### Built-in TLS
 
-Set `MEERLOG_TLS=on` and publish port 443. Meerlog serves HTTPS on 443 and keeps HTTP on 80, so collectors on the same host can still reach `http://localhost`.
+Set `MEERLOG_TLS=on` and publish port 443. With TLS on, Meerlog serves the full app over HTTPS and limits HTTP on port 80 to what a same-host collector needs: it accepts only log ingest (`/api/logs`, `/api/collectors/heartbeat`) and install downloads over HTTP, returns 403 for every other API, and redirects the UI to HTTPS. Passwords and admin sessions never travel over HTTP, while a collector on the same host keeps using `http://localhost`.
 
+- **Keep HTTP off other machines**: publish port 80 on localhost only (`127.0.0.1:8081:80`) and publish HTTPS (443) to everyone. Inside Docker/WSL2 the container can't tell a same-host request from a remote one by IP, so binding HTTP to localhost is what actually blocks other machines from HTTP; the same-host collector still reaches `http://localhost:8081`.
 - **Certificate**: mount your own `cert.pem` and `key.pem` into `/var/lib/postgresql/meerlog-tls/`. If none is there, a self-signed certificate is generated on first start and kept in the data volume (browsers warn on self-signed). Set `MEERLOG_TLS_CN` to the server's hostname so the certificate matches.
 - Set `COOKIE_SECURE=true` so the session cookie is only sent over HTTPS.
-- Use the `https://` address as the server URL in collector settings.
+- **Collectors on other machines** must use the `https://` address and must trust the certificate. A self-signed certificate is **not** trusted by default, so either use a CA-signed certificate or import the certificate into the collector host's Java truststore (`cacerts`). A collector on the same host keeps using `http://localhost` and needs no certificate.
+- The UI's HTTP→HTTPS redirect targets the standard HTTPS port (443). If you publish HTTPS on another port, open the `https://` address directly.
 
 ```yaml
 services:
   meerlog:
     image: ghcr.io/kill9691/meerlog:<version>
     ports:
-      - "8081:80"
-      - "8443:443"
+      - "127.0.0.1:8081:80"   # HTTP on this machine only (same-host collector + installs)
+      - "443:443"
     environment:
       MEERLOG_TLS: "on"
       COOKIE_SECURE: "true"

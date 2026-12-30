@@ -11,7 +11,7 @@ services:
       # MEERLOG_TLS: "on"        # 내장 HTTPS (인증서 없으면 자체 서명 생성)
       # COOKIE_SECURE: "true"    # 세션 쿠키를 HTTPS에서만 전송
     ports:
-      - "8081:80"
+      - "8081:80"              # HTTPS를 켤 때는 "127.0.0.1:8081:80"으로 바꿔 다른 PC의 HTTP 접속을 막는다
       # - "8443:443"           # 내장 HTTPS를 켤 때
       - "127.0.0.1:5432:5432"
     volumes:

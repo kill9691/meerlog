@@ -26,6 +26,49 @@ if [ "$MEERLOG_TLS" = "on" ] || [ "$MEERLOG_TLS" = "1" ]; then
       -addext "subjectAltName=DNS:${MEERLOG_TLS_CN:-meerlog},DNS:localhost"
     chmod 600 "$TLS_DIR/key.pem"
   fi
+  # HTTPS를 켜면 HTTP(80)는 같은 호스트 수집기의 로그 전송·하트비트와 설치 파일 다운로드만 받는다.
+  # 로그인·화면·관리 API는 HTTPS로만 받아, 비밀번호와 관리자 세션이 HTTP로 흐르지 않게 한다.
+  # (컨테이너에서는 출발지 IP로 같은 PC를 가릴 수 없으므로, 다른 PC 차단은 compose에서
+  #  HTTP를 127.0.0.1에만 공개해 처리한다. 이 제한은 그와 별개의 2차 방어선이다.)
+  cat > /etc/nginx/http-server.conf <<'HTTPCONF'
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    # 같은 호스트 수집기의 로그 전송·하트비트만 HTTP로 허용 (토큰 인증, 비밀번호 아님)
+    location = /api/logs {
+        include security-headers.conf;
+        proxy_pass http://127.0.0.1:8082/logs;
+        proxy_set_header Host $host;
+        proxy_connect_timeout 3s;
+        client_max_body_size 20m;
+    }
+    location = /api/collectors/heartbeat {
+        include security-headers.conf;
+        proxy_pass http://127.0.0.1:8082/collectors/heartbeat;
+        proxy_set_header Host $host;
+        proxy_connect_timeout 3s;
+        client_max_body_size 20m;
+    }
+
+    # 오프라인 설치 파일(수집기 jar·JRE)은 HTTP로 받을 수 있어야 한다
+    location /downloads/ {
+        include security-headers.conf;
+        add_header Cache-Control no-cache;
+        try_files $uri =404;
+    }
+
+    # 그 외 API(로그인·계정·세션·관리)는 HTTP로 받지 않는다
+    location /api/ {
+        return 403;
+    }
+
+    # 화면은 HTTPS로 올려보낸다 (로그인 전에 HTTPS로 전환)
+    location / {
+        return 308 https://$host$request_uri;
+    }
+}
+HTTPCONF
   cat > /etc/nginx/tls.d/tls.conf <<TLSCONF
 server {
     listen 443 ssl;

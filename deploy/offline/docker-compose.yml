@@ -7,7 +7,7 @@ services:
     pull_policy: never
     container_name: meerlog
     ports:
-      - "8081:80"
+      - "8081:80"              # HTTPS를 켤 때는 "127.0.0.1:8081:80"으로 바꿔 다른 PC의 HTTP 접속을 막는다
       # HTTPS를 쓰려면 아래 포트와 환경변수 주석을 해제한다
       # - "8443:443"
     environment:
