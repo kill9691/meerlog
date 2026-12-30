@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,7 +17,7 @@ final class LogParser {
   private static final int FORMAT_SWITCH_STARTS = 3;
 
   private final List<LogFormat> formats;
-  private final List<String> pendingLines = new ArrayList<>();
+  private final List<FileTailer.Line> pendingLines = new ArrayList<>();
   private LogFormat format;
   private LogFormat switchCandidate;
   private int switchCandidateStarts;
@@ -30,6 +31,8 @@ final class LogParser {
   private boolean ignoredLineReported;
   private CustomLogFormat custom;
   private int starts;
+  private long lineStart;
+  private long openStart;
   private int dropped;
 
   record Counts(int starts, int dropped) {}
@@ -65,6 +68,22 @@ final class LogParser {
     starts = 0;
     dropped = 0;
     return counts;
+  }
+
+  /** 아직 내보내지 않은 로그가 시작된 파일 위치. 모두 내보냈으면 비어 있다. */
+  OptionalLong unsentFrom() {
+    if (openMessage != null) {
+      return OptionalLong.of(openStart);
+    }
+    if (!pendingLines.isEmpty()) {
+      return OptionalLong.of(pendingLines.getFirst().start());
+    }
+    return OptionalLong.empty();
+  }
+
+  void add(final FileTailer.Line line, final List<LogEvent> completed) {
+    lineStart = line.start();
+    add(line.text(), completed);
   }
 
   void add(final String line, final List<LogEvent> completed) {
@@ -142,12 +161,12 @@ final class LogParser {
   }
 
   private void addPending(final String line) {
-    pendingLines.add(line);
+    pendingLines.add(new FileTailer.Line(line, lineStart));
     pendingChars += line.length() + 1;
   }
 
   private void switchTo(final LogFormat candidate, final List<LogEvent> completed) {
-    final List<String> lines = takePending();
+    final List<FileTailer.Line> lines = takePending();
     fix(candidate);
     replay(candidate, lines, completed);
   }
@@ -157,16 +176,16 @@ final class LogParser {
       return;
     }
     final LogFormat candidate = switchCandidate;
-    final List<String> lines = takePending();
+    final List<FileTailer.Line> lines = takePending();
     if (openMessage == null) {
       replay(candidate, lines, completed);
     } else {
-      lines.forEach(this::appendContinuation);
+      lines.forEach(line -> appendContinuation(line.text()));
     }
   }
 
-  private List<String> takePending() {
-    final List<String> lines = new ArrayList<>(pendingLines);
+  private List<FileTailer.Line> takePending() {
+    final List<FileTailer.Line> lines = new ArrayList<>(pendingLines);
     pendingLines.clear();
     pendingChars = 0;
     switchCandidate = null;
@@ -175,10 +194,15 @@ final class LogParser {
   }
 
   private void replay(
-      final LogFormat candidate, final List<String> lines, final List<LogEvent> completed) {
-    for (final String line : lines) {
-      handle(readSafely(candidate, line), line, completed);
+      final LogFormat candidate,
+      final List<FileTailer.Line> lines,
+      final List<LogEvent> completed) {
+    final long currentLineStart = lineStart;
+    for (final FileTailer.Line line : lines) {
+      lineStart = line.start();
+      handle(readSafely(candidate, line.text()), line.text(), completed);
     }
+    lineStart = currentLineStart;
   }
 
   private void handle(final LogLine read, final String line, final List<LogEvent> completed) {
@@ -223,6 +247,7 @@ final class LogParser {
     time = start.time();
     level = start.level();
     logger = start.logger();
+    openStart = lineStart;
     openMessage = new StringBuilder(start.message());
   }
 

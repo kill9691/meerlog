@@ -35,6 +35,7 @@ class AppLogCollectorTest {
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
   private final AppLogFormats logFormats = new AppLogFormats(ParsedLogs.NOW);
   private final AppStatusTracker tracker = new AppStatusTracker(logFormats);
+  private ReadPositions positions;
   private Path file;
   private AppLog appLog;
 
@@ -44,6 +45,10 @@ class AppLogCollectorTest {
     Files.createDirectories(file.getParent());
     append(JVM_LINE + "before start\n");
     appLog = new AppLog(APP, file);
+    positions =
+        new ReadPositions(
+            new CollectorProperties(
+                "", "", "host", ".", StandardCharsets.UTF_8, "", dir.resolve("state").toString()));
   }
 
   @AfterEach
@@ -104,10 +109,28 @@ class AppLogCollectorTest {
     assertEquals(LogFormatStatus.APPLIED, statusReport().logFormatStatus());
   }
 
+  @Test
+  void 보내지_않은_열린_로그의_시작_위치를_저장한다() throws Exception {
+    logFormats.responded();
+    start();
+    append(JVM_LINE + "sent\n");
+    awaitMessages(List.of("sent"));
+    awaitPolls(1);
+    executor.shutdownNow();
+    append(JVM_LINE + "while down\n\tat a.B.c(B.java:1)\n");
+
+    final FileTailer resumed =
+        FileTailer.resume(file, StandardCharsets.UTF_8, positions.load(appLog).orElseThrow());
+    final List<String> lines = resumed.readLines().stream().map(FileTailer.Line::text).toList();
+
+    assertEquals(List.of(JVM_LINE + "while down", "\tat a.B.c(B.java:1)"), lines);
+  }
+
   private void start() throws IOException {
     final FileTailer tailer = FileTailer.fromEnd(file, StandardCharsets.UTF_8);
     executor.submit(
-        new AppLogCollector(appLog, tailer, new RecordingSender(), tracker, logFormats));
+        new AppLogCollector(
+            appLog, tailer, new RecordingSender(), tracker, logFormats, positions));
   }
 
   private Heartbeat.App statusReport() {
@@ -139,7 +162,7 @@ class AppLogCollectorTest {
     private RecordingSender() {
       super(
           new CollectorProperties(
-              "http://localhost:1", "token", "host", ".", StandardCharsets.UTF_8, ""),
+              "http://localhost:1", "token", "host", ".", StandardCharsets.UTF_8, "", ""),
           RestClient.builder());
     }
 

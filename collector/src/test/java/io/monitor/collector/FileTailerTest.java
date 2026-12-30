@@ -34,10 +34,22 @@ class FileTailerTest {
     return FileTailer.fromEnd(file, StandardCharsets.UTF_8);
   }
 
+  private static List<String> texts(final FileTailer tailer) throws IOException {
+    return tailer.readLines().stream().map(FileTailer.Line::text).toList();
+  }
+
+  private FileTailer resume(final ReadPosition saved) throws IOException {
+    return FileTailer.resume(file, StandardCharsets.UTF_8, ReadPosition.parse(saved.toText()));
+  }
+
+  private static ReadPosition positionOf(final FileTailer tailer) {
+    return tailer.positionAt(tailer.nextLineStart());
+  }
+
   private static List<String> readAll(final FileTailer tailer) throws IOException {
     final List<String> all = new ArrayList<>();
     for (int i = 0; i < 5; i++) {
-      all.addAll(tailer.readLines());
+      all.addAll(texts(tailer));
     }
     return all;
   }
@@ -75,13 +87,13 @@ class FileTailerTest {
     append("a\n");
     final FileTailer tailer = tailer();
     append("b\n");
-    assertEquals(List.of("b"), tailer.readLines());
+    assertEquals(List.of("b"), texts(tailer));
     assertEquals(0, tailer.closedFiles());
     Files.move(file, dir.resolve("app.log.1"));
     append("c\n");
-    assertEquals(List.of(), tailer.readLines());
+    assertEquals(List.of(), texts(tailer));
     assertEquals(1, tailer.closedFiles());
-    assertEquals(List.of("c"), tailer.readLines());
+    assertEquals(List.of("c"), texts(tailer));
   }
 
   @Test
@@ -110,5 +122,54 @@ class FileTailerTest {
     Files.move(file, dir.resolve("app.log.1"));
     append("새 파일" + System.lineSeparator());
     assertEquals(List.of("새 파일"), readAll(tailer));
+  }
+
+  @Test
+  void 저장한_위치부터_이어서_읽고_쓰는_중이던_줄은_통째로_읽는다() throws IOException {
+    append("예전\n");
+    final FileTailer tailer = tailer();
+    append("읽음\r\n쓰는 중");
+    assertEquals(List.of("읽음"), readAll(tailer));
+
+    final ReadPosition saved = positionOf(tailer);
+    append("인 줄\n꺼진 동안\n");
+
+    final FileTailer resumed = resume(saved);
+    assertEquals(List.of("쓰는 중인 줄", "꺼진 동안"), readAll(resumed));
+    append("이후\n");
+    assertEquals(List.of("이후"), readAll(resumed));
+  }
+
+  @Test
+  void 큰_파일도_이어서_읽고_그_뒤_교체도_알아챈다() throws IOException {
+    append("예전 로그\n".repeat(50_000));
+    final ReadPosition saved = positionOf(tailer());
+    append("꺼진 동안\n");
+    final FileTailer resumed = resume(saved);
+    assertEquals(List.of("꺼진 동안"), readAll(resumed));
+    Files.move(file, dir.resolve("app.log.1"));
+    append("새 파일\n");
+    assertEquals(List.of("새 파일"), readAll(resumed));
+  }
+
+  @Test
+  void 꺼진_동안_파일이_교체되면_새_파일을_처음부터_읽는다() throws IOException {
+    append("옛 파일\n");
+    final ReadPosition saved = positionOf(tailer());
+    Files.move(file, dir.resolve("app.log.1"));
+    append("새 파일이 옛 파일보다 크다\n");
+    assertEquals(List.of("새 파일이 옛 파일보다 크다"), readAll(resume(saved)));
+
+    Files.writeString(file, "x\n");
+    assertEquals(List.of("x"), readAll(resume(saved)));
+  }
+
+  @Test
+  void 줄의_시작_위치를_알려준다() throws IOException {
+    final FileTailer tailer = tailer();
+    append("ab\r\n가\nc");
+    assertEquals(
+        List.of(new FileTailer.Line("ab", 0), new FileTailer.Line("가", 4)), tailer.readLines());
+    assertEquals(8, tailer.nextLineStart());
   }
 }

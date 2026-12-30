@@ -202,7 +202,10 @@ Kubernetes:
 
 - 앱 로그 폴더 바로 아래의 `*.log`, `*.json`, `*.jsonl` 파일. 날짜·번호 붙은 옛 파일 제외
   - 폴더에는 로그 파일만: 설정·상태용 JSON 파일도 로그로 읽음
-- **수집기가 켜져 있는 동안 새로 쓰인 줄만**
+- **수집기를 처음 켠 뒤에 쓰인 줄만**. 멈췄거나 재부팅한 뒤에는 읽던 위치부터 이어서 수집
+  - 멈춘 사이 로그 파일이 교체되면 새 파일은 처음부터 읽고, 옛 파일의 남은 줄은 건너뜀
+  - 전송 중에 강제 종료되면 마지막 로그 몇 건이 두 번 들어올 수 있음
+  - 이전 버전으로 설치한 수집기는 새 설치 코드를 한 번 실행한 뒤부터 적용
 - 로그 형식: 파일마다 자동 인식
 
 | 형식 | 예 |
@@ -439,9 +442,9 @@ kubectl exec deployment/meerlog -- psql -U monitor -c "DELETE FROM account"
 
 | 방법 | 명령 |
 |---|---|
-| Docker | `docker rm -f meerlog-collector` |
-| Docker Compose | 수집기 `docker-compose.yml`이 있는 폴더에서 `docker compose down` |
-| Kubernetes | `kubectl delete daemonset/meerlog-collector secret/meerlog-collector` |
+| Docker | `docker rm -f meerlog-collector && docker volume rm meerlog-collector-state` |
+| Docker Compose | 수집기 `docker-compose.yml`이 있는 폴더에서 `docker compose down -v` |
+| Kubernetes | `kubectl delete daemonset/meerlog-collector secret/meerlog-collector` 후 노드마다 `/var/lib/meerlog-collector` 삭제 |
 | Linux | `systemctl disable --now meerlog-collector && rm -rf /opt/meerlog-collector /etc/systemd/system/meerlog-collector.service && systemctl daemon-reload` |
 | Windows | 아래 참고 |
 

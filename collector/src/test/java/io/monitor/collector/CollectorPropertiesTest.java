@@ -33,6 +33,6 @@ class CollectorPropertiesTest {
 
   private static CollectorProperties properties(final String healthUrls) {
     return new CollectorProperties(
-        "http://server", "", "host", "logs", StandardCharsets.UTF_8, healthUrls);
+        "http://server", "", "host", "logs", StandardCharsets.UTF_8, healthUrls, "");
   }
 }
