@@ -7,7 +7,9 @@ if [ -n "$SERVER_URL" ]; then
 fi
 
 if [ -z "$DB_URL" ]; then
-  POSTGRES_USER=monitor POSTGRES_PASSWORD=monitor POSTGRES_DB=monitor docker-entrypoint.sh postgres &
+  # 내장 DB는 이 컨테이너 안에서만 쓴다
+  POSTGRES_USER=monitor POSTGRES_PASSWORD=monitor POSTGRES_DB=monitor \
+    docker-entrypoint.sh postgres -c listen_addresses=localhost &
   postgres=$!
 fi
 gosu www-data java -jar /app.jar &
