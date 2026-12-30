@@ -4,6 +4,7 @@
 
 - [Requirements](#requirements)
 - [1. Install the server](#1-install-the-server)
+  - [Offline install (no internet)](#offline-install-no-internet)
 - [2. Create the admin account](#2-create-the-admin-account)
 - [3. Install collectors](#3-install-collectors)
 - [4. Notifications](#4-notifications)
@@ -22,7 +23,7 @@
 | Server | x64, Docker / Podman / Kubernetes |
 | Machines running your apps | x64 Linux or Windows, with or without Docker, or Kubernetes nodes |
 | Apps | Write log files in a supported format → [What gets collected](#what-gets-collected) |
-| Network | Collectors must reach the server over HTTP. Docker / Kubernetes collectors pull their image from `ghcr.io` |
+| Network | Collectors must reach the server over HTTP. Docker / Kubernetes collectors pull their image from `ghcr.io`. No internet → [offline install](#offline-install-no-internet) |
 
 ## 1. Install the server
 
@@ -101,6 +102,53 @@ spec:
 ```
 
 - Allow request bodies of at least **20 MB** in your Ingress controller → collectors send logs in batches. How to set this depends on the controller
+
+### Offline install (no internet)
+
+Bring in two files: the image and `docker-compose.yml`. There is no script to run. The image holds the web UI, the server, PostgreSQL and the collectors for Linux, Windows and Docker. Docker with Compose must already be installed on the server.
+
+Replace `<version>` with a [release](https://github.com/kill9691/meerlog/releases) newer than 0.5.0.
+
+1. On a PC with internet, download `meerlog-<version>-linux-x64.tar.gz` and `docker-compose.yml` from the release page, and copy both to one folder on the server (USB drive, internal file share)
+2. In that folder on the server:
+
+```bash
+docker load -i meerlog-<version>-linux-x64.tar.gz
+docker compose up -d
+```
+
+3. [Create the admin account](#2-create-the-admin-account), then [add collectors](#3-install-collectors) in the UI:
+
+| Method | What it needs |
+|---|---|
+| Linux, Windows | Nothing else. The install code downloads the collector and Java from your Meerlog server |
+| Docker, Docker Compose, Kubernetes | The same image. `COLLECTOR_IMAGE` in `docker-compose.yml` puts it in the install code. On other machines, run the same `docker load` first (Kubernetes: load it on every node or push it to your registry) |
+
+- Docker or Docker Compose collector on the same machine as the server: use `http://172.17.0.1:8081` (Docker's default bridge address) as the server URL
+- [Notifications](#4-notifications) need internet access, so they don't work offline
+- Upgrade: bring in both new files, [back up](#backup-and-restore) with your version tag instead of `latest`, then `docker load` and `docker compose up -d`. Keep any changes you made to `docker-compose.yml`
+
+Docker inside WSL2 on Windows:
+
+- Collect logs of apps running on Windows with the **Windows** method on that PC, and `http://localhost:8081` as the server URL
+- Other machines can't reach WSL2 directly. Forward the port in PowerShell as administrator, and allow TCP 8081 in Windows Firewall. The WSL2 address can change after a restart, so run it again then:
+
+```powershell
+$ip = (wsl hostname -I).Trim().Split(' ')[0]
+netsh interface portproxy add v4tov4 listenport=8081 listenaddress=0.0.0.0 connectport=8081 connectaddress=$ip
+```
+
+- **Keep WSL2 running**: WSL2 doesn't start with Windows, and [stops when nothing on Windows is using it, even with systemd services running](https://learn.microsoft.com/en-us/windows/wsl/systemd). Meerlog stops with it. In WSL2, run `systemctl enable docker`. Then, in PowerShell as administrator, signed in as the Windows user who installed the distribution, register a task that keeps it open. Get the `<distro>` name from `wsl -l -v`:
+
+```powershell
+$cred = Get-Credential "$env:USERDOMAIN\$env:USERNAME"
+$action = New-ScheduledTaskAction -Execute 'wsl.exe' -Argument '-d <distro> -- sleep infinity'
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 10 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName 'meerlog-wsl' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $settings -User $cred.UserName -Password $cred.GetNetworkCredential().Password
+Start-ScheduledTask -TaskName 'meerlog-wsl'
+```
+
+- Reboot once and check that Meerlog comes back without anyone signing in
 
 ## 2. Create the admin account
 
@@ -311,7 +359,7 @@ Set as environment variables on the server container.
 | `LOG_RETENTION_DAYS` | `30` | Days to keep logs. The value set in the UI takes precedence |
 | `DB_URL` | (built-in PostgreSQL) | Use an external PostgreSQL, e.g. `jdbc:postgresql://db:5432/meerlog` |
 | `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | External PostgreSQL credentials |
-| `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<server version>` | Collector image used in Docker / Kubernetes install codes. Change it if you copy the image to a private registry |
+| `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<server version>` | Collector image used in Docker / Kubernetes install codes. Change it if you copy the image to a private registry. The server image works here too |
 
 External PostgreSQL:
 

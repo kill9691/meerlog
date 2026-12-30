@@ -64,7 +64,7 @@ Spring Boot, 자바, Python, Node.js, PHP, JSON 로그를 쓰는 앱이 이미 �
 
 ## 빠른 시작
 
-필요: x64, Docker / Podman / Kubernetes. 자세한 설치: [docs/install.ko.md](docs/install.ko.md)
+필요: x64, Docker / Podman / Kubernetes. 자세한 설치: [docs/install.ko.md](docs/install.ko.md). 인터넷이 없으면 → [오프라인 설치](docs/install.ko.md#오프라인-설치-인터넷-없음)
 
 ### Docker
 

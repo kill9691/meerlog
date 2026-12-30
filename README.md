@@ -64,7 +64,7 @@ app → log files → collector ── HTTP ──▶ Meerlog (UI + server + Pos
 
 ## Quick start
 
-Requirements: x64, Docker / Podman / Kubernetes. Full guide: [docs/install.md](docs/install.md)
+Requirements: x64, Docker / Podman / Kubernetes. Full guide: [docs/install.md](docs/install.md). No internet? → [offline install](docs/install.md#offline-install-no-internet)
 
 ### Docker
 
