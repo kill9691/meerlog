@@ -79,6 +79,14 @@ jobs:
             fi
           done
 
+      - name: Save image file for offline install
+        run: |
+          set -o pipefail
+          mkdir release-files
+          cd release-files
+          docker save "$IMAGE:$VERSION" | gzip > "meerlog-$VERSION-linux-x64.tar.gz"
+          sha256sum "meerlog-$VERSION-linux-x64.tar.gz" > "meerlog-$VERSION-linux-x64.tar.gz.sha256"
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -87,4 +95,4 @@ jobs:
           if [ "$PRERELEASE" = "true" ]; then
             FLAGS="$FLAGS --prerelease"
           fi
-          gh release create "$GITHUB_REF_NAME" $FLAGS
+          gh release create "$GITHUB_REF_NAME" release-files/* $FLAGS

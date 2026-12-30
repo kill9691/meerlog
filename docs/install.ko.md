@@ -4,6 +4,7 @@
 
 - [준비물](#준비물)
 - [1. 서버 설치](#1-서버-설치)
+  - [오프라인 설치 (인터넷 없음)](#오프라인-설치-인터넷-없음)
 - [2. 관리자 계정 만들기](#2-관리자-계정-만들기)
 - [3. 수집기 설치](#3-수집기-설치)
 - [4. 알림](#4-알림)
@@ -22,7 +23,7 @@
 | 서버 | x64, Docker / Podman / Kubernetes |
 | 앱이 도는 PC | x64 Linux 또는 Windows (Docker 있어도 없어도 됨), 또는 Kubernetes 노드 |
 | 앱 | 지원 형식으로 로그 파일을 쓰는 앱 → [수집 대상](#수집-대상) |
-| 네트워크 | 수집기에서 서버로 HTTP 접속 가능. Docker / Kubernetes 수집기는 `ghcr.io`에서 이미지를 받음 |
+| 네트워크 | 수집기에서 서버로 HTTP 접속 가능. Docker / Kubernetes 수집기는 `ghcr.io`에서 이미지를 받음. 인터넷이 없으면 → [오프라인 설치](#오프라인-설치-인터넷-없음) |
 
 ## 1. 서버 설치
 
@@ -101,6 +102,60 @@ spec:
 ```
 
 - Ingress 컨트롤러에서 요청 본문을 **20MB 이상** 허용 → 수집기가 로그를 묶어서 보냄. 설정 방법은 컨트롤러마다 다름
+
+### 오프라인 설치 (인터넷 없음)
+
+이미지 파일 하나만 반입하면 됩니다. 화면, 서버, PostgreSQL, Linux·Windows·Docker용 수집기가 모두 들어 있습니다. Docker는 서버에 미리 설치되어 있어야 합니다.
+
+`<버전>`은 0.5.0보다 새로운 [릴리스](https://github.com/kill9691/meerlog/releases) 버전으로 바꾸세요.
+
+1. 인터넷 되는 PC에서 릴리스 페이지의 `meerlog-<버전>-linux-x64.tar.gz`를 받아 서버로 옮김 (USB, 사내 파일 공유)
+2. 서버에서 불러온 뒤 실행:
+
+```bash
+docker load -i meerlog-<버전>-linux-x64.tar.gz
+docker run -d --name meerlog \
+  -p 8081:80 \
+  -v meerlog-data:/var/lib/postgresql \
+  -e COLLECTOR_IMAGE=ghcr.io/kill9691/meerlog:<버전> \
+  --stop-timeout 60 \
+  --restart unless-stopped \
+  ghcr.io/kill9691/meerlog:<버전>
+```
+
+3. [관리자 계정을 만든 뒤](#2-관리자-계정-만들기) 화면에서 [수집기 추가](#3-수집기-설치):
+
+| 방법 | 필요한 것 |
+|---|---|
+| Linux, Windows | 없음. 설치 코드가 수집기와 Java를 Meerlog 서버에서 받음 |
+| Docker, Docker Compose, Kubernetes | 같은 이미지. 위의 `COLLECTOR_IMAGE` 덕분에 설치 코드에 자동으로 들어감. 다른 PC에서는 먼저 같은 `docker load` 실행 (Kubernetes: 노드마다 불러오거나 사내 레지스트리에 올림) |
+
+- 항상 버전 태그 사용. 파일에 `latest`는 없어서 Docker가 인터넷에서 받으려고 함
+- 서버와 같은 PC의 Docker 수집기: 서버 주소에 `http://172.17.0.1:8081` (Docker 기본 브리지 주소) 입력. Docker Compose 수집기는 그 PC의 IP 주소 입력
+- [알림](#4-알림)은 인터넷이 필요해서 오프라인에서는 동작하지 않음
+- 업데이트: 새 파일 반입 → [백업](#백업과-복원) → `docker load` → `docker rm -f meerlog` → 새 버전으로 `docker run`
+
+Windows의 WSL2 안에서 Docker를 쓸 때:
+
+- Windows에서 도는 앱의 로그는 그 PC에서 **Windows** 방식으로 수집하고, 서버 주소에 `http://localhost:8081` 입력
+- 다른 PC에서는 WSL2에 바로 접속할 수 없음. 관리자 PowerShell에서 포트를 연결하고 Windows 방화벽에서 TCP 8081 허용. 재시작하면 WSL2 주소가 바뀔 수 있어 그때 다시 실행:
+
+```powershell
+$ip = (wsl hostname -I).Trim().Split(' ')[0]
+netsh interface portproxy add v4tov4 listenport=8081 listenaddress=0.0.0.0 connectport=8081 connectaddress=$ip
+```
+
+- **WSL2를 계속 켜 두기**: WSL2는 Windows와 함께 켜지지 않고, [Windows에서 쓰는 프로그램이 없으면 systemd 서비스가 돌고 있어도 꺼짐](https://learn.microsoft.com/en-us/windows/wsl/systemd). 그러면 Meerlog도 함께 멈춤. WSL2 안에서 `systemctl enable docker`를 실행한 뒤, 배포판을 설치한 Windows 사용자로 로그인해 관리자 PowerShell에서 계속 켜 두는 작업을 등록. `<배포판>` 이름은 `wsl -l -v`로 확인:
+
+```powershell
+$cred = Get-Credential "$env:USERDOMAIN\$env:USERNAME"
+$action = New-ScheduledTaskAction -Execute 'wsl.exe' -Argument '-d <배포판> -- sleep infinity'
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 10 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName 'meerlog-wsl' -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $settings -User $cred.UserName -Password $cred.GetNetworkCredential().Password
+Start-ScheduledTask -TaskName 'meerlog-wsl'
+```
+
+- 한 번 재부팅해서 아무도 로그인하지 않아도 Meerlog가 다시 뜨는지 확인
 
 ## 2. 관리자 계정 만들기
 
@@ -307,7 +362,7 @@ Slack, Discord, Google Chat, Telegram으로 알림을 보냅니다. **설정** �
 | `LOG_RETENTION_DAYS` | `30` | 로그 보관 기간(일). 화면에서 정한 값 우선 |
 | `DB_URL` | (내부 PostgreSQL) | 외부 PostgreSQL 사용. 예: `jdbc:postgresql://db:5432/meerlog` |
 | `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | 외부 PostgreSQL 계정 |
-| `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<서버 버전>` | Docker / Kubernetes 설치 코드에 쓰는 수집기 이미지. 사설 레지스트리로 옮겨 쓰면 변경 |
+| `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<서버 버전>` | Docker / Kubernetes 설치 코드에 쓰는 수집기 이미지. 사설 레지스트리로 옮겨 쓰면 변경. 서버 이미지를 넣어도 됨 |
 
 외부 PostgreSQL:
 
