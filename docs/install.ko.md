@@ -353,6 +353,9 @@ Slack, Discord, Google Chat, Telegram으로 알림을 보냅니다. **설정** �
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|
 | `LOG_RETENTION_DAYS` | `30` | 로그 보관 기간(일). 화면에서 정한 값 우선 |
+| `PASSWORD_MAX_AGE_DAYS` | `90` | 이 일수가 지나면 다음 로그인 때 새 비밀번호로 바꿔야 함 |
+| `MEERLOG_TLS` | (꺼짐) | `on`이면 443 포트에 내장 HTTPS를 켬 → [HTTPS](#https) |
+| `COOKIE_SECURE` | `false` | 세션 쿠키를 HTTPS에서만 전송. `MEERLOG_TLS`와 함께 `true` |
 | `DB_URL` | (내부 PostgreSQL) | 외부 PostgreSQL 사용. 예: `jdbc:postgresql://db:5432/meerlog` |
 | `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | 외부 PostgreSQL 계정 |
 | `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<서버 버전>` | Docker / Kubernetes 설치 코드에 쓰는 수집기 이미지. 사설 레지스트리로 옮겨 쓰면 변경. 서버 이미지를 넣어도 됨 |

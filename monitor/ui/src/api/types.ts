@@ -1,4 +1,4 @@
-export type Session = { accountExists: boolean; loggedIn: boolean };
+export type Session = { accountExists: boolean; loggedIn: boolean; passwordExpired: boolean };
 
 export type Credentials = { username: string; password: string };
 

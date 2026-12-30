@@ -209,7 +209,7 @@ class McpToolsTest {
 
     @Bean
     SessionService sessionService() {
-      return new SessionService(null, null);
+      return new SessionService(null, null, null, null);
     }
 
     @Bean

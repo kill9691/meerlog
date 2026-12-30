@@ -36,9 +36,14 @@ export const en = {
   'account.currentPassword': 'Current password',
   'account.newPassword': 'New password',
   'account.newPasswordConfirmation': 'Confirm new password',
-  'account.passwordTooShort': 'Use at least 8 characters.',
+  'account.passwordTooShort': 'Use at least 10 characters.',
   'account.passwordTooLong': 'That password is too long. Use up to 72 bytes (72 Latin letters).',
+  'account.passwordNeedsVariety': 'Include letters, numbers and a special character.',
   'account.passwordMismatch': 'Passwords don’t match.',
+
+  'passwordExpired.title': 'Update your password',
+  'passwordExpired.hint': 'Your password has expired. Set a new one to keep using Meerlog.',
+  'passwordExpired.submit': 'Set new password',
 
   'login.title': 'Log in',
   'login.submit': 'Log in',

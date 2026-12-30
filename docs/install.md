@@ -357,6 +357,9 @@ Set as environment variables on the server container.
 | Variable | Default | Description |
 |---|---|---|
 | `LOG_RETENTION_DAYS` | `30` | Days to keep logs. The value set in the UI takes precedence |
+| `PASSWORD_MAX_AGE_DAYS` | `90` | After this many days the admin must set a new password on the next login |
+| `MEERLOG_TLS` | (off) | `on` turns on built-in HTTPS on port 443 → [HTTPS](#https) |
+| `COOKIE_SECURE` | `false` | Send the session cookie only over HTTPS. Set `true` with `MEERLOG_TLS` |
 | `DB_URL` | (built-in PostgreSQL) | Use an external PostgreSQL, e.g. `jdbc:postgresql://db:5432/meerlog` |
 | `DB_USER` / `DB_PASSWORD` | `monitor` / `monitor` | External PostgreSQL credentials |
 | `COLLECTOR_IMAGE` | `ghcr.io/kill9691/meerlog-collector:<server version>` | Collector image used in Docker / Kubernetes install codes. Change it if you copy the image to a private registry. The server image works here too |

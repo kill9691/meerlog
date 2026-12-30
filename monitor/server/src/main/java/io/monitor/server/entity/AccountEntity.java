@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -27,4 +28,5 @@ public class AccountEntity {
   private String username;
   private String passwordHash;
   private UUID sessionKey;
+  private Instant passwordChangedAt;
 }
