@@ -23,6 +23,7 @@ You will get a reply within 7 days. Once a fix is released, the advisory will be
 
 These are by design for now and are listed in the [README](README.md#known-limitations). Reports about them are welcome only if you find a way to make them worse than described.
 
-- No built-in TLS: run Meerlog on an internal network or behind an HTTPS reverse proxy
-- No login attempt limit
+- TLS is off by default: on an untrusted network, turn on built-in TLS (`MEERLOG_TLS=on`) or run behind an HTTPS reverse proxy
 - Until an account exists, the first visitor becomes the admin: create the admin account right after install
+
+Login attempts are rate-limited per client IP, and responses carry `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`.

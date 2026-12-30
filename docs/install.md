@@ -369,7 +369,34 @@ External PostgreSQL:
 
 ## HTTPS
 
-Meerlog has no built-in TLS: passwords and tokens travel in plain text. Outside a trusted internal network, put an HTTPS reverse proxy (or a TLS Ingress) in front.
+TLS is off by default, so passwords and tokens travel in plain text. On anything but a trusted internal network, use one of these.
+
+### Built-in TLS
+
+Set `MEERLOG_TLS=on` and publish port 443. Meerlog serves HTTPS on 443 and keeps HTTP on 80, so collectors on the same host can still reach `http://localhost`.
+
+- **Certificate**: mount your own `cert.pem` and `key.pem` into `/var/lib/postgresql/meerlog-tls/`. If none is there, a self-signed certificate is generated on first start and kept in the data volume (browsers warn on self-signed). Set `MEERLOG_TLS_CN` to the server's hostname so the certificate matches.
+- Set `COOKIE_SECURE=true` so the session cookie is only sent over HTTPS.
+- Use the `https://` address as the server URL in collector settings.
+
+```yaml
+services:
+  meerlog:
+    image: ghcr.io/kill9691/meerlog:<version>
+    ports:
+      - "8081:80"
+      - "8443:443"
+    environment:
+      MEERLOG_TLS: "on"
+      COOKIE_SECURE: "true"
+      # MEERLOG_TLS_CN: meerlog.example.com
+    volumes:
+      - meerlog-data:/var/lib/postgresql
+```
+
+### Reverse proxy
+
+Or put an HTTPS reverse proxy (or a TLS Ingress) in front.
 
 - Forward every path to port 80 of the container
 - Allow request bodies of at least 20 MB

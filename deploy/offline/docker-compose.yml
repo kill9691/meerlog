@@ -8,9 +8,13 @@ services:
     container_name: meerlog
     ports:
       - "8081:80"
+      # HTTPS를 쓰려면 아래 포트와 환경변수 주석을 해제한다
+      # - "8443:443"
     environment:
       LOG_RETENTION_DAYS: 30
       COLLECTOR_IMAGE: ghcr.io/kill9691/meerlog:<version>
+      # MEERLOG_TLS: "on"        # 내장 HTTPS (인증서 없으면 자체 서명 생성)
+      # COOKIE_SECURE: "true"    # 세션 쿠키를 HTTPS에서만 전송
     volumes:
       - meerlog-data:/var/lib/postgresql
     stop_grace_period: 60s

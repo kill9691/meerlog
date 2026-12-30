@@ -365,7 +365,34 @@ Slack, Discord, Google Chat, Telegram으로 알림을 보냅니다. **설정** �
 
 ## HTTPS
 
-Meerlog에는 TLS가 없어 비밀번호와 토큰이 평문으로 오갑니다. 믿을 수 있는 내부망이 아니면 앞에 HTTPS 리버스 프록시(또는 TLS Ingress)를 두세요.
+TLS는 기본으로 꺼져 있어 비밀번호와 토큰이 평문으로 오갑니다. 믿을 수 있는 내부망이 아니면 아래 중 하나를 쓰세요.
+
+### 내장 TLS
+
+`MEERLOG_TLS=on`으로 켜고 443 포트를 공개하세요. Meerlog가 443에서 HTTPS를 서비스하고 80의 HTTP도 그대로 두므로, 같은 PC의 수집기는 `http://localhost`로 계속 접속할 수 있습니다.
+
+- **인증서**: `cert.pem`과 `key.pem`을 `/var/lib/postgresql/meerlog-tls/`에 마운트하면 그대로 씁니다. 없으면 처음 시작할 때 자체 서명 인증서를 만들어 데이터 볼륨에 보관합니다(자체 서명은 브라우저가 경고). 서버 호스트명과 맞추려면 `MEERLOG_TLS_CN`을 지정하세요.
+- `COOKIE_SECURE=true`로 두면 세션 쿠키가 HTTPS에서만 전송됩니다.
+- 수집기 설정의 서버 주소도 `https://` 주소로 적으세요.
+
+```yaml
+services:
+  meerlog:
+    image: ghcr.io/kill9691/meerlog:<version>
+    ports:
+      - "8081:80"
+      - "8443:443"
+    environment:
+      MEERLOG_TLS: "on"
+      COOKIE_SECURE: "true"
+      # MEERLOG_TLS_CN: meerlog.example.com
+    volumes:
+      - meerlog-data:/var/lib/postgresql
+```
+
+### 리버스 프록시
+
+또는 앞에 HTTPS 리버스 프록시(또는 TLS Ingress)를 두세요.
 
 - 모든 경로를 컨테이너 80번 포트로 전달
 - 요청 본문 20MB 이상 허용

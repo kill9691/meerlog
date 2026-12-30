@@ -38,8 +38,8 @@ ENV PATH=$JAVA_HOME/bin:$PATH
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
 COPY --from=nginx /usr/sbin/nginx /usr/sbin/nginx
 COPY --from=nginx /etc/nginx/mime.types /etc/nginx/mime.types
-COPY nginx.conf /etc/nginx/nginx.conf
-RUN mkdir -p /var/cache/nginx /var/log/nginx && nginx -t && java -version
+COPY nginx.conf app-locations.conf security-headers.conf /etc/nginx/
+RUN mkdir -p /var/cache/nginx /var/log/nginx /etc/nginx/tls.d && nginx -t && java -version
 COPY start.sh /start.sh
 COPY --from=downloads /downloads /usr/share/nginx/html/downloads
 COPY --from=ui /ui/dist /usr/share/nginx/html

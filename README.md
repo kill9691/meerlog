@@ -16,7 +16,7 @@ It reads the log files your Spring Boot, Java, Python, Node.js, PHP and JSON-log
 > [!IMPORTANT]
 > **Known limitations — read before exposing Meerlog to other machines**
 >
-> - **No built-in TLS**: passwords and tokens travel in plain text. Outside a trusted internal network, put an HTTPS reverse proxy in front → [HTTPS](docs/install.md#https)
+> - **TLS is off by default**: passwords and tokens travel in plain text. On an untrusted network, turn on built-in TLS (`MEERLOG_TLS=on`) or put an HTTPS reverse proxy in front → [HTTPS](docs/install.md#https)
 > - **The first visitor becomes the admin**: until an account exists, anyone who opens Meerlog can create the admin account. Create it right after installing, before other people can reach the server
 >
 > More: [all known limitations](#known-limitations)
@@ -98,8 +98,7 @@ Configuration, HTTPS, upgrade, backup: [install guide](docs/install.md)
 
 ## Known limitations
 
-- No built-in TLS, and the first visitor becomes the admin → see [the note at the top](#meerlog)
-- No login attempt limit
+- TLS is off by default, and the first visitor becomes the admin → see [the note at the top](#meerlog)
 - Collector install code: x64 only
 - Log files that already have a date in their name from the start (`app.2026-12-04.log`, Laravel `daily` channel) are not collected
 - A custom log format applies to every log file in the app's folder
