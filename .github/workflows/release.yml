@@ -79,11 +79,12 @@ jobs:
             fi
           done
 
-      - name: Save image file for offline install
+      - name: Prepare offline install files
         run: |
           set -o pipefail
           mkdir release-files
           cd release-files
+          sed -e '/^#/d' -e "s/<version>/$VERSION/" ../deploy/offline/docker-compose.yml > docker-compose.yml
           docker save "$IMAGE:$VERSION" | gzip > "meerlog-$VERSION-linux-x64.tar.gz"
           sha256sum "meerlog-$VERSION-linux-x64.tar.gz" > "meerlog-$VERSION-linux-x64.tar.gz.sha256"
 

@@ -1,0 +1,21 @@
+# 오프라인 설치용. 릴리스에 첨부될 때 <version>이 실제 버전으로 바뀜
+name: meerlog
+
+services:
+  meerlog:
+    image: ghcr.io/kill9691/meerlog:<version>
+    pull_policy: never
+    container_name: meerlog
+    ports:
+      - "8081:80"
+    environment:
+      LOG_RETENTION_DAYS: 30
+      COLLECTOR_IMAGE: ghcr.io/kill9691/meerlog:<version>
+    volumes:
+      - meerlog-data:/var/lib/postgresql
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+volumes:
+  meerlog-data:
+    name: meerlog-data

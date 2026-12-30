@@ -105,22 +105,16 @@ spec:
 
 ### Offline install (no internet)
 
-One image file is all you bring in. It holds the web UI, the server, PostgreSQL and the collectors for Linux, Windows and Docker. Docker itself must already be installed on the server.
+Bring in two files: the image and `docker-compose.yml`. There is no script to run. The image holds the web UI, the server, PostgreSQL and the collectors for Linux, Windows and Docker. Docker with Compose must already be installed on the server.
 
 Replace `<version>` with a [release](https://github.com/kill9691/meerlog/releases) newer than 0.5.0.
 
-1. On a PC with internet, download `meerlog-<version>-linux-x64.tar.gz` from the release page, and copy it to the server (USB drive, internal file share)
-2. On the server, load and start it:
+1. On a PC with internet, download `meerlog-<version>-linux-x64.tar.gz` and `docker-compose.yml` from the release page, and copy both to one folder on the server (USB drive, internal file share)
+2. In that folder on the server:
 
 ```bash
 docker load -i meerlog-<version>-linux-x64.tar.gz
-docker run -d --name meerlog \
-  -p 8081:80 \
-  -v meerlog-data:/var/lib/postgresql \
-  -e COLLECTOR_IMAGE=ghcr.io/kill9691/meerlog:<version> \
-  --stop-timeout 60 \
-  --restart unless-stopped \
-  ghcr.io/kill9691/meerlog:<version>
+docker compose up -d
 ```
 
 3. [Create the admin account](#2-create-the-admin-account), then [add collectors](#3-install-collectors) in the UI:
@@ -128,12 +122,11 @@ docker run -d --name meerlog \
 | Method | What it needs |
 |---|---|
 | Linux, Windows | Nothing else. The install code downloads the collector and Java from your Meerlog server |
-| Docker, Docker Compose, Kubernetes | The same image. `COLLECTOR_IMAGE` above puts it in the install code. On other machines, run the same `docker load` first (Kubernetes: load it on every node or push it to your registry) |
+| Docker, Docker Compose, Kubernetes | The same image. `COLLECTOR_IMAGE` in `docker-compose.yml` puts it in the install code. On other machines, run the same `docker load` first (Kubernetes: load it on every node or push it to your registry) |
 
-- Always use the version tag. `latest` isn't in the file, so Docker would try to download it
-- Docker collector on the same machine as the server: use `http://172.17.0.1:8081` (Docker's default bridge address) as the server URL. Docker Compose collector: use the machine's own IP address
+- Docker or Docker Compose collector on the same machine as the server: use `http://172.17.0.1:8081` (Docker's default bridge address) as the server URL
 - [Notifications](#4-notifications) need internet access, so they don't work offline
-- Upgrade: bring in the new file, [back up](#backup-and-restore), `docker load`, `docker rm -f meerlog`, then `docker run` with the new version
+- Upgrade: bring in both new files, [back up](#backup-and-restore) with your version tag instead of `latest`, then `docker load` and `docker compose up -d`. Keep any changes you made to `docker-compose.yml`
 
 Docker inside WSL2 on Windows:
 

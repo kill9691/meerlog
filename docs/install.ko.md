@@ -105,22 +105,16 @@ spec:
 
 ### 오프라인 설치 (인터넷 없음)
 
-이미지 파일 하나만 반입하면 됩니다. 화면, 서버, PostgreSQL, Linux·Windows·Docker용 수집기가 모두 들어 있습니다. Docker는 서버에 미리 설치되어 있어야 합니다.
+이미지와 `docker-compose.yml` 두 파일만 반입하면 됩니다. 따로 실행할 스크립트는 없습니다. 이미지에 화면, 서버, PostgreSQL, Linux·Windows·Docker용 수집기가 모두 들어 있습니다. Docker와 Docker Compose는 서버에 미리 설치되어 있어야 합니다.
 
 `<버전>`은 0.5.0보다 새로운 [릴리스](https://github.com/kill9691/meerlog/releases) 버전으로 바꾸세요.
 
-1. 인터넷 되는 PC에서 릴리스 페이지의 `meerlog-<버전>-linux-x64.tar.gz`를 받아 서버로 옮김 (USB, 사내 파일 공유)
-2. 서버에서 불러온 뒤 실행:
+1. 인터넷 되는 PC에서 릴리스 페이지의 `meerlog-<버전>-linux-x64.tar.gz`와 `docker-compose.yml`을 받아 서버의 한 폴더로 옮김 (USB, 사내 파일 공유)
+2. 서버의 그 폴더에서 실행:
 
 ```bash
 docker load -i meerlog-<버전>-linux-x64.tar.gz
-docker run -d --name meerlog \
-  -p 8081:80 \
-  -v meerlog-data:/var/lib/postgresql \
-  -e COLLECTOR_IMAGE=ghcr.io/kill9691/meerlog:<버전> \
-  --stop-timeout 60 \
-  --restart unless-stopped \
-  ghcr.io/kill9691/meerlog:<버전>
+docker compose up -d
 ```
 
 3. [관리자 계정을 만든 뒤](#2-관리자-계정-만들기) 화면에서 [수집기 추가](#3-수집기-설치):
@@ -128,12 +122,11 @@ docker run -d --name meerlog \
 | 방법 | 필요한 것 |
 |---|---|
 | Linux, Windows | 없음. 설치 코드가 수집기와 Java를 Meerlog 서버에서 받음 |
-| Docker, Docker Compose, Kubernetes | 같은 이미지. 위의 `COLLECTOR_IMAGE` 덕분에 설치 코드에 자동으로 들어감. 다른 PC에서는 먼저 같은 `docker load` 실행 (Kubernetes: 노드마다 불러오거나 사내 레지스트리에 올림) |
+| Docker, Docker Compose, Kubernetes | 같은 이미지. `docker-compose.yml`의 `COLLECTOR_IMAGE` 덕분에 설치 코드에 자동으로 들어감. 다른 PC에서는 먼저 같은 `docker load` 실행 (Kubernetes: 노드마다 불러오거나 사내 레지스트리에 올림) |
 
-- 항상 버전 태그 사용. 파일에 `latest`는 없어서 Docker가 인터넷에서 받으려고 함
-- 서버와 같은 PC의 Docker 수집기: 서버 주소에 `http://172.17.0.1:8081` (Docker 기본 브리지 주소) 입력. Docker Compose 수집기는 그 PC의 IP 주소 입력
+- 서버와 같은 PC의 Docker, Docker Compose 수집기: 서버 주소에 `http://172.17.0.1:8081` (Docker 기본 브리지 주소) 입력
 - [알림](#4-알림)은 인터넷이 필요해서 오프라인에서는 동작하지 않음
-- 업데이트: 새 파일 반입 → [백업](#백업과-복원) → `docker load` → `docker rm -f meerlog` → 새 버전으로 `docker run`
+- 업데이트: 새 파일 두 개 반입 → [백업](#백업과-복원) (명령의 `latest`는 쓰던 버전으로 변경) → `docker load` → `docker compose up -d`. `docker-compose.yml`을 고쳐 썼다면 새 파일에도 반영
 
 Windows의 WSL2 안에서 Docker를 쓸 때:
 
