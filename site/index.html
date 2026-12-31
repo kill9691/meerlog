@@ -7,7 +7,7 @@
     <title>Meerlog: self-hosted log monitoring in a single container</title>
     <meta
       name="description"
-      content="Self-hosted log monitoring in a single container. Reads the log files your apps already write, groups errors into issues, search, connection map, alerts and read-only MCP. No Elasticsearch, no SDK, no SaaS bills."
+      content="Self-hosted log monitoring in a single container. Reads the log files your apps already write, groups errors into issues, search, connection map, alerts, built-in AI analysis and read-only MCP. No Elasticsearch, no SDK, no SaaS bills."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://kill9691.github.io/meerlog/" />
@@ -45,8 +45,8 @@
         <p class="lead">
           Meerlog reads the log files your apps already write (Java / Spring Boot, Python, Node.js,
           PHP, JSON, or your own format), groups the same error into one issue, and gives you
-          search, a connection map, alerts to Slack, Discord, Google Chat or Telegram, and a
-          read-only MCP endpoint for AI tools.
+          search, a connection map, alerts to Slack, Discord, Google Chat or Telegram, and an AI
+          agent that looks through your logs for the cause.
         </p>
         <div class="actions">
           <a class="button primary" href="#quick-start">Quick start</a>
@@ -169,6 +169,47 @@
           </article>
           <article class="card card-text">
             <div class="card-body">
+              <h3>Built-in AI analysis</h3>
+              <p>
+                Ask what went wrong. An AI agent looks through the stored logs and issues, then
+                writes up the likely cause with the log lines behind it.
+              </p>
+              <p>
+                Connect Ollama or vLLM on your own network, or any OpenAI-compatible API. Off until
+                you connect one.
+                <a href="https://github.com/kill9691/meerlog/blob/main/docs/install.md#5-ai-analysis"
+                  >AI analysis guide</a
+                >
+              </p>
+            </div>
+          </article>
+          <article class="card card-text">
+            <div class="card-body">
+              <h3>Installs without internet</h3>
+              <p>
+                Bring in the image file and <code>docker-compose.yml</code>. The image also holds
+                the collectors for Linux, Windows and Docker.
+              </p>
+              <p>
+                <a
+                  href="https://github.com/kill9691/meerlog/blob/main/docs/install.md#offline-install-no-internet"
+                  >Offline install guide</a
+                >
+              </p>
+            </div>
+          </article>
+          <article class="card card-text">
+            <div class="card-body">
+              <h3>HTTPS and sign-in protection</h3>
+              <p>
+                Turn on built-in HTTPS with <code>MEERLOG_TLS=on</code>, using your own certificate
+                or a generated self-signed one.
+              </p>
+              <p>Repeated sign-in attempts are blocked, and passwords expire after 90 days.</p>
+            </div>
+          </article>
+          <article class="card card-text">
+            <div class="card-body">
               <h3>Alerts and AI tools</h3>
               <p>Send alerts to Slack, Discord, Google Chat or Telegram.</p>
               <p>
@@ -198,7 +239,7 @@
           <li>Run the install code on each machine where your apps write logs.</li>
         </ol>
         <p>
-          Kubernetes, HTTPS, upgrade, backup:
+          Kubernetes, offline install, HTTPS, upgrade, backup:
           <a href="https://github.com/kill9691/meerlog/blob/main/docs/install.md">install guide</a>.
         </p>
       </section>
@@ -207,8 +248,11 @@
         <h2 id="limits-title">Honest limitations</h2>
         <ul>
           <li>
-            <strong>No TLS built in.</strong> Use it on an internal network, or put an HTTPS
-            reverse proxy in front.
+            <strong>TLS is off by default.</strong> On an untrusted network, turn on
+            <a href="https://github.com/kill9691/meerlog/blob/main/docs/install.md#https"
+              >built-in HTTPS</a
+            >
+            or put an HTTPS reverse proxy in front.
           </li>
           <li>
             <strong>The first visitor creates the admin account.</strong> Create it right after
