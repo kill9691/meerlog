@@ -16,3 +16,7 @@ services:
         source: ../demo-app/logs                     # 실제 앱은 앱마다 4줄 추가 (C:/order/logs 형식도 가능)
         target: /logs                                #   source: 앱의 로그 폴더, target: /logs/앱이름
         read_only: true
+      - state:/state                                 # 어디까지 읽었는지 저장
+
+volumes:
+  state: {}

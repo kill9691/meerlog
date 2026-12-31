@@ -202,7 +202,10 @@ Kubernetes:
 
 - `*.log`, `*.json`, `*.jsonl` files directly inside each app's log folder. Rotated files with a date or number are skipped
   - Keep only log files in the folder: other JSON files (settings, state) would be read as logs
-- Only lines written **while the collector is running**
+- Only lines written **after the collector is first started**. After a stop or reboot it continues where it left off
+  - If a log file was rotated while the collector was stopped, the new file is read from the start, but unread lines in the old file are skipped
+  - If the collector is killed while sending, the last few logs may be sent twice
+  - Collectors installed with an older version start doing this after you run the new install code once
 - Log formats, detected per file:
 
 | Format | Example |
@@ -475,9 +478,9 @@ Collector:
 
 | Method | Command |
 |---|---|
-| Docker | `docker rm -f meerlog-collector` |
-| Docker Compose | `docker compose down` in the folder with the collector's `docker-compose.yml` |
-| Kubernetes | `kubectl delete daemonset/meerlog-collector secret/meerlog-collector` |
+| Docker | `docker rm -f meerlog-collector && docker volume rm meerlog-collector-state` |
+| Docker Compose | `docker compose down -v` in the folder with the collector's `docker-compose.yml` |
+| Kubernetes | `kubectl delete daemonset/meerlog-collector secret/meerlog-collector`, then delete `/var/lib/meerlog-collector` on each node |
 | Linux | `systemctl disable --now meerlog-collector && rm -rf /opt/meerlog-collector /etc/systemd/system/meerlog-collector.service && systemctl daemon-reload` |
 | Windows | See below |
 

@@ -4,6 +4,7 @@ import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -15,7 +16,8 @@ record CollectorProperties(
     String host,
     String logDir,
     Charset logCharset,
-    String healthUrls) {
+    String healthUrls,
+    String stateDir) {
 
   private static final Logger log = LoggerFactory.getLogger(CollectorProperties.class);
   private static final String ENTRY_SEPARATOR = ",";
@@ -23,6 +25,13 @@ record CollectorProperties(
 
   Path logDirPath() {
     return Path.of(logDir).toAbsolutePath().normalize();
+  }
+
+  Optional<Path> stateDirPath() {
+    if (stateDir == null || stateDir.isBlank()) {
+      return Optional.empty();
+    }
+    return Optional.of(Path.of(stateDir).toAbsolutePath().normalize());
   }
 
   Map<String, String> healthUrlsByApp() {

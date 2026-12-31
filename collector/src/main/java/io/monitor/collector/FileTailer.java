@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,10 @@ final class FileTailer {
   private final ByteArrayOutputStream partialLine = new ByteArrayOutputStream();
   private FileChannel channel;
   private long closedFiles;
+  private long lineStart;
+  private int lineBytes;
+
+  record Line(String text, long start) {}
 
   private FileTailer(final Path path, final Charset charset) {
     this.path = path;
@@ -49,7 +54,18 @@ final class FileTailer {
     return tailer;
   }
 
-  List<String> readLines() throws IOException {
+  /** 저장한 위치부터 읽는다. 그동안 파일이 교체됐으면 새 파일을 처음부터 읽는다. */
+  static FileTailer resume(final Path path, final Charset charset, final ReadPosition saved)
+      throws IOException {
+    final FileTailer tailer = new FileTailer(path, charset);
+    if (Files.exists(path)) {
+      tailer.channel = tailer.open();
+      tailer.moveTo(saved);
+    }
+    return tailer;
+  }
+
+  List<Line> readLines() throws IOException {
     if (channel == null) {
       if (!Files.exists(path)) {
         return List.of();
@@ -74,6 +90,37 @@ final class FileTailer {
     return closedFiles;
   }
 
+  long nextLineStart() {
+    return lineStart;
+  }
+
+  ReadPosition positionAt(final long offset) {
+    final int headLength = headLength(offset);
+    return new ReadPosition(offset, Sha256.hex(Arrays.copyOf(head.toByteArray(), headLength)));
+  }
+
+  private static int headLength(final long offset) {
+    return (int) Math.min(HEAD_BYTES, offset);
+  }
+
+  private void moveTo(final ReadPosition saved) throws IOException {
+    if (channel.size() < saved.offset()) {
+      return;
+    }
+    final ByteBuffer savedHead = ByteBuffer.allocate(headLength(saved.offset()));
+    int read = 0;
+    while (read >= 0 && savedHead.hasRemaining()) {
+      read = channel.read(savedHead);
+    }
+    if (savedHead.hasRemaining() || !Sha256.hex(savedHead.array()).equals(saved.headHash())) {
+      channel.position(0);
+      return;
+    }
+    head.writeBytes(savedHead.array());
+    channel.position(saved.offset());
+    lineStart = saved.offset();
+  }
+
   private void skipExistingContent() throws IOException {
     boolean hasMore = readChunk();
     if (head.size() == HEAD_BYTES) {
@@ -82,6 +129,7 @@ final class FileTailer {
     while (hasMore) {
       hasMore = readChunk();
     }
+    lineStart = channel.position();
   }
 
   private boolean readChunk() {
@@ -138,18 +186,23 @@ final class FileTailer {
     closedFiles++;
     head.reset();
     partialLine.reset();
+    lineStart = 0;
+    lineBytes = 0;
   }
 
-  private List<String> splitLines() {
-    final List<String> lines = new ArrayList<>();
+  private List<Line> splitLines() {
+    final List<Line> lines = new ArrayList<>();
     while (buffer.hasRemaining()) {
       final byte next = buffer.get();
+      lineBytes++;
       if (next != '\n') {
         partialLine.write(next);
       }
       if (next == '\n' || partialLine.size() >= MAX_LINE_BYTES) {
-        lines.add(withoutCarriageReturn(partialLine.toString(charset)));
+        lines.add(new Line(withoutCarriageReturn(partialLine.toString(charset)), lineStart));
         partialLine.reset();
+        lineStart += lineBytes;
+        lineBytes = 0;
       }
     }
     return lines;

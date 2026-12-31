@@ -226,7 +226,7 @@ class HeartbeatSenderTest {
     final HeartbeatSender sender =
         new HeartbeatSender(
             new CollectorProperties(
-                url, TOKEN, "host", logDir.toString(), StandardCharsets.UTF_8, ""),
+                url, TOKEN, "host", logDir.toString(), StandardCharsets.UTF_8, "", ""),
             new AppStatusTracker(logFormats),
             failing,
             logFormats,
@@ -265,7 +265,7 @@ class HeartbeatSenderTest {
     final String url = "http://localhost:" + server.getAddress().getPort();
     final CollectorProperties properties =
         new CollectorProperties(
-            url, TOKEN, "host", logDir.toString(), StandardCharsets.UTF_8, healthUrls);
+            url, TOKEN, "host", logDir.toString(), StandardCharsets.UTF_8, healthUrls, "");
     return new HeartbeatSender(
         properties, tracker, new HealthChecker(), logFormats, RestClient.builder());
   }

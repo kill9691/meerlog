@@ -118,7 +118,11 @@ services:
     environment:
 ${environment.join('\n')}
     volumes:
-${volumes.join('\n')}`;
+${volumes.join('\n')}
+      - state:/state
+
+volumes:
+  state: {}`;
   return [
     { title: t('install.step.saveCompose'), code: file },
     { title: t('install.step.run'), code: 'docker compose up -d' },
@@ -138,6 +142,7 @@ function createDockerSteps(collector: InstallValues): InstallStep[] {
     ...collector.apps.map(
       ({ name, logDir }) => `--mount "type=bind,source=${logDir},target=/logs/${name},readonly"`,
     ),
+    '--mount "type=volume,source=meerlog-collector-state,target=/state"',
     `"${collector.image}"`,
   ];
   return [
@@ -205,8 +210,14 @@ spec:
               value: '${collector.timeZone}'
 ${healthEnv.join('')}          volumeMounts:
 ${mounts.join('\n')}
+            - name: state
+              mountPath: /state
       volumes:
-${volumes.join('\n')}`;
+${volumes.join('\n')}
+        - name: state
+          hostPath:
+            path: /var/lib/meerlog-collector
+            type: DirectoryOrCreate`;
   return [
     { title: t('install.step.saveKubernetes'), code: file },
     {
@@ -251,6 +262,7 @@ Environment="HOST_NAME=${collector.name}"
 Environment="LOG_CHARSET=${collector.logCharset}"
 Environment="TZ=${collector.timeZone}"
 ${healthEnv.join('')}Environment="LOG_DIR=/opt/meerlog-collector/logs"
+Environment="STATE_DIR=/opt/meerlog-collector/state"
 Environment="LC_ALL=C.UTF-8"
 EnvironmentFile=/opt/meerlog-collector/collector.env
 ExecStart=/opt/meerlog-collector/jre/bin/java -jar /opt/meerlog-collector/collector.jar
@@ -284,6 +296,7 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
     `--collector.server-url=${collector.serverUrl}`,
     `--collector.host=${collector.name}`,
     '--collector.log-dir=C:\\meerlog-collector\\logs',
+    '--collector.state-dir=C:\\meerlog-collector\\state',
     `--collector.log-charset=${collector.logCharset}`,
     ...onlyIf(healthUrls !== '', [`--collector.health-urls=${healthUrls}`]),
     '--logging.file.name=C:\\meerlog-collector\\collector.log',
@@ -320,7 +333,7 @@ function createWindowsSteps(collector: InstallValues): InstallStep[] {
     $owner = (Get-Acl $root).GetOwner([Security.Principal.SecurityIdentifier]).Value
     $isLink = (Get-Item $root -Force).Attributes -band [IO.FileAttributes]::ReparsePoint
     if ($isLink -or $owner -notin 'S-1-5-32-544', 'S-1-5-18') { throw (${notAdminFolder} -f $root) }
-    $unknown = @(Get-ChildItem $root -Force | Where-Object { $_.Name -notmatch '^(jre|logs|collector\.jar|collector\.properties|collector\.log.*)$' -or $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
+    $unknown = @(Get-ChildItem $root -Force | Where-Object { $_.Name -notmatch '^(jre|logs|state|collector\.jar|collector\.properties|collector\.log.*)$' -or $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
     $unknown += @(Get-ChildItem "$root\logs" -Force -Attributes !ReparsePoint -ErrorAction SilentlyContinue)
     if ($unknown) { throw (${unknownFiles} -f ($unknown.FullName -join ', ')) }
   }
@@ -345,6 +358,7 @@ ${links.join('\n')}
       Start-Sleep -Seconds 1
     }
     if (Test-Path $root) { Move-Folder $root $old }
+    if (Test-Path "$old\state") { Copy-Item "$old\state" "$new\state" -Recurse }
     Move-Folder $new $root
     $java = (Get-Item "$root\jre\*\bin\java.exe").FullName
     $action = New-ScheduledTaskAction -Execute $java -Argument '${javaArguments.join(' ')}'
