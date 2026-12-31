@@ -133,7 +133,14 @@ class SecurityConfigTest {
     "GET,/dashboard/summary?since=2026-12-10T00:00:00Z,,401",
     "GET,/issues/trending,READ,200",
     "GET,/issues/trending,COLLECT,403",
-    "GET,/issues/trending,,401"
+    "GET,/issues/trending,,401",
+    "GET,/analyses,READ,403",
+    "GET,/analyses,,401",
+    "POST,/analyses,READ,403",
+    "POST,/analyses,COLLECT,403",
+    "GET,/settings/ai,READ,403",
+    "PUT,/settings/ai,READ,403",
+    "POST,/settings/ai/test,,401"
   })
   void 토큰마다_정해진_경로만_쓸_수_있다(
       final String method, final String path, final String token, final int status)

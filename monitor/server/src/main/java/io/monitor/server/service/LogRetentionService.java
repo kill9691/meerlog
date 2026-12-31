@@ -1,5 +1,6 @@
 package io.monitor.server.service;
 
+import io.monitor.server.repository.AnalysisQueryRepository;
 import io.monitor.server.repository.IssueCountQueryRepository;
 import io.monitor.server.repository.LogCountQueryRepository;
 import io.monitor.server.repository.LogRepository;
@@ -24,6 +25,7 @@ public class LogRetentionService {
   private final LogRepository logRepository;
   private final LogCountQueryRepository logCountQueryRepository;
   private final IssueCountQueryRepository issueCountQueryRepository;
+  private final AnalysisQueryRepository analysisQueryRepository;
   private final Clock clock;
 
   public LogRetentionService(
@@ -31,11 +33,13 @@ public class LogRetentionService {
       final LogRepository logRepository,
       final LogCountQueryRepository logCountQueryRepository,
       final IssueCountQueryRepository issueCountQueryRepository,
+      final AnalysisQueryRepository analysisQueryRepository,
       final Clock clock) {
     this.settingsService = settingsService;
     this.logRepository = logRepository;
     this.logCountQueryRepository = logCountQueryRepository;
     this.issueCountQueryRepository = issueCountQueryRepository;
+    this.analysisQueryRepository = analysisQueryRepository;
     this.clock = clock;
   }
 
@@ -54,5 +58,9 @@ public class LogRetentionService {
         logCounts,
         issueCounts,
         issueCountsKept);
+    // 분석 결과에는 로그 내용이 인용되므로 로그와 함께 지운다
+    final long analyses =
+        analysisQueryRepository.deleteBefore(oldestKept.atStartOfDay(ZoneOffset.UTC).toInstant());
+    log.info("보관 기간이 지난 분석을 정리했습니다: {}건", analyses);
   }
 }

@@ -34,6 +34,8 @@ public class McpTools {
   private static final int MAX_HOURS = SettingsDto.MAX_RETENTION_DAYS * 24;
   private static final int MAX_MINUTES = 60;
   private static final int SECONDS_PER_MINUTE = 60;
+  private static final int SECONDS_PER_HOUR = 3600;
+  private static final int MAX_TREND_HOURS = 168;
   private static final int ISSUE_LOGS = 3;
   private static final Duration ISSUE_LOG_PERIOD = Duration.ofDays(7);
 
@@ -144,6 +146,53 @@ public class McpTools {
         .count(new LogsDto.Get.Counts.Req(seconds, null))
         .countsByAppAndLevel()
         .forEach((app, countsByLevel) -> totals.put(app, sumByLevel(countsByLevel)));
+    return totals;
+  }
+
+  @McpTool(
+      name = "count_logs_by_time",
+      description =
+          "로그 건수의 시간별 추이를 앱별, 레벨별로 조회한다. 언제부터 에러가 늘었는지 볼 때 쓴다. 키는 구간의 시작 시각이고 0건인 구간은 나오지 않는다. 방금 들어온 로그는 빠질 수 있다.",
+      annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false))
+  public Map<String, Map<String, Map<String, Long>>> countLogsByTime(
+      @McpToolParam(required = false, description = "앱 이름. 정확히 일치해야 한다. 생략하면 모든 앱")
+          final String app,
+      @McpToolParam(
+              required = false,
+              description = "최근 몇 시간. 1~168, 기본 24. 24 이하면 1시간 단위, 더 길면 24구간 안팎으로 묶는다")
+          final Integer hours) {
+    final int period = inRange("hours", hours, DEFAULT_HOURS, MAX_TREND_HOURS);
+    final long bucketSeconds = Math.ceilDiv(period, DEFAULT_HOURS) * (long) SECONDS_PER_HOUR;
+    final String onlyApp = textOrNull(app);
+    final LogsDto.Get.Counts.Res counts =
+        logsService.count(new LogsDto.Get.Counts.Req(period * SECONDS_PER_HOUR, null));
+    final Map<String, Map<String, Map<String, Long>>> trends = new TreeMap<>();
+    counts
+        .countsByAppAndLevel()
+        .forEach(
+            (name, countsByLevel) -> {
+              if (onlyApp == null || onlyApp.equals(name)) {
+                final Map<String, Map<String, Long>> trend = new TreeMap<>();
+                countsByLevel.forEach(
+                    (level, slots) ->
+                        trend.put(level, sumByBucket(counts, slots, bucketSeconds)));
+                trends.put(name, trend);
+              }
+            });
+    return trends;
+  }
+
+  private static Map<String, Long> sumByBucket(
+      final LogsDto.Get.Counts.Res counts, final long[] slots, final long bucketSeconds) {
+    final Map<String, Long> totals = new TreeMap<>();
+    for (int slot = 0; slot < slots.length; slot++) {
+      if (slots[slot] > 0) {
+        final long seconds = (counts.firstSlot() + slot) * counts.slotSeconds();
+        final Instant bucketAt =
+            Instant.ofEpochSecond(Math.floorDiv(seconds, bucketSeconds) * bucketSeconds);
+        totals.merge(bucketAt.toString(), slots[slot], Long::sum);
+      }
+    }
     return totals;
   }
 

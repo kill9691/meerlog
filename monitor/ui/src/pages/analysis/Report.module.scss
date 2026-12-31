@@ -1,0 +1,40 @@
+.report {
+  max-width: var(--width-form);
+  overflow-wrap: anywhere;
+}
+
+.report p {
+  margin: 0 0 var(--space-md);
+  white-space: pre-line;
+}
+
+.report ul,
+.report ol {
+  margin: 0 0 var(--space-md);
+  padding-left: var(--space-2xl);
+}
+
+.report li + li {
+  margin-top: var(--space-xs);
+}
+
+.report .nested {
+  margin-left: var(--space-xl);
+  list-style-type: circle;
+}
+
+.report :not(pre) > code {
+  padding: 0 var(--space-xs);
+  background: var(--hover);
+  border-radius: var(--radius-md);
+}
+
+.code {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-md);
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow-wrap: normal;
+}

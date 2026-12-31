@@ -32,6 +32,7 @@ It reads the log files your Spring Boot, Java, Python, Node.js, PHP and JSON-log
 - **See every machine at a glance**: the connection map shows each app → collector → Meerlog link and marks the broken ones: a collector that stopped, a missing log file, a failed health check
 - **Errors become issues**: the same exception from the same code location is counted once, across all machines. Java, Python, Node.js and PHP stack traces are understood; other errors are grouped by message
 - **Install collectors from the UI**: fill in a form, copy the generated install code for Docker, Docker Compose, Kubernetes, Linux or Windows
+- **Built-in AI analysis**: ask why something broke, and an AI agent looks through the stored logs and issues and writes up the cause with evidence. Works with a local Ollama or vLLM (no internet needed) or any OpenAI-compatible API. Off until you connect one → [guide](docs/install.md#5-ai-analysis)
 - **AI ready**: connect AI tools through MCP (`/api/mcp`, read only), or query logs and issues with read tokens
 - **Light, dark, English, Korean**; the UI loads no external fonts or CDNs
 

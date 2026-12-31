@@ -8,6 +8,7 @@ import { AccountForm, type FieldProps } from '../../components/forms/AccountForm
 import { Button } from '../../components/inputs/Button';
 import { TextInput } from '../../components/inputs/TextInput';
 import { t } from '../../i18n';
+import { AiSettings } from './AiSettings';
 import { Notifications } from './Notifications';
 import styles from './SettingsPage.module.scss';
 import { Tokens } from './Tokens';
@@ -35,6 +36,7 @@ export function SettingsPage() {
       {settings && <RetentionForm currentDays={settings.logRetentionDays} />}
       <Tokens />
       <Notifications settings={settings} />
+      <AiSettings />
       <h2>{t('settings.changePassword')}</h2>
       <AccountForm
         fields={PASSWORD_FIELDS}

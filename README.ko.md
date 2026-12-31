@@ -32,6 +32,7 @@ Spring Boot, 자바, Python, Node.js, PHP, JSON 로그를 쓰는 앱이 이미 �
 - **모든 PC를 한눈에**: 연결도에 앱 → 수집기 → Meerlog 연결을 모두 표시, 수집기 멈춤·로그 파일 없음·헬스 체크 실패는 끊김으로 표시
 - **에러는 이슈로**: 같은 코드 위치에서 난 같은 예외는 모든 PC를 통틀어 하나로 집계. 자바·Python·Node.js·PHP 스택트레이스 인식, 그 밖의 에러는 메시지 기준
 - **화면에서 수집기 설치**: 양식 입력 → Docker, Docker Compose, Kubernetes, Linux, Windows 설치 코드 복사
+- **AI 분석 내장**: 무엇이 왜 잘못됐는지 물으면 AI 에이전트가 쌓인 로그와 이슈를 조회해 원인과 근거를 정리. 사내 Ollama·vLLM(인터넷 불필요)이나 OpenAI 호환 API 연결. 연결하기 전에는 꺼져 있음 → [가이드](docs/install.ko.md#5-ai-분석)
 - **AI 도구 연결**: MCP(`/api/mcp`, 읽기 전용)로 AI 도구 연결, 조회용 토큰으로 스크립트 조회
 - **밝은·어두운 화면, 영어·한국어**. 화면은 외부 글꼴·CDN을 쓰지 않음
 

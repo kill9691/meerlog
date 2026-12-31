@@ -83,12 +83,13 @@ class McpToolsTest {
   }
 
   @Test
-  void 도구는_4개이고_모두_읽기_전용이다() throws Exception {
+  void 도구는_5개이고_모두_읽기_전용이다() throws Exception {
     final String body = post("READ", LIST_TOOLS).body();
-    for (final String tool : List.of("list_issues", "get_issue", "search_logs", "count_logs")) {
+    for (final String tool :
+        List.of("list_issues", "get_issue", "search_logs", "count_logs", "count_logs_by_time")) {
       assertTrue(body.contains("\"name\":\"" + tool + "\""), body);
     }
-    assertEquals(4, body.split("\"readOnlyHint\":true", -1).length - 1);
+    assertEquals(5, body.split("\"readOnlyHint\":true", -1).length - 1);
   }
 
   @Test
@@ -132,6 +133,16 @@ class McpToolsTest {
   }
 
   @Test
+  void 시간별_건수는_구간으로_묶고_0건은_뺀다() throws Exception {
+    final String hourly = call("count_logs_by_time", "{\"hours\":24}");
+    assertSuccess(hourly);
+    assertTrue(
+        hourly.contains("{\\\"order\\\":{\\\"ERROR\\\":{\\\"1970-01-01T00:00:00Z\\\":3}}}"),
+        hourly);
+    assertTrue(call("count_logs_by_time", "{\"app\":\"pay\"}").contains("\"text\":\"{}\""));
+  }
+
+  @Test
   void 시간대가_있는_시각을_받는다() throws Exception {
     final String from = Instant.now().minusSeconds(60).toString().substring(0, 19) + "+00:00";
     assertSuccess(call("search_logs", "{\"from\":\"" + from + "\"}"));
@@ -152,6 +163,8 @@ class McpToolsTest {
         "search_logs {'from':'2026-12-04T09:00:00Z','to':'2026-12-04T09:00:00Z'}",
         "count_logs {'minutes':0}",
         "count_logs {'minutes':61}",
+        "count_logs_by_time {'hours':0}",
+        "count_logs_by_time {'hours':169}",
         "get_issue {}"
       })
   void 잘못된_값은_조회하지_않고_오류를_준다(final String toolAndArguments) throws Exception {

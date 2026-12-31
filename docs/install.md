@@ -8,6 +8,7 @@
 - [2. Create the admin account](#2-create-the-admin-account)
 - [3. Install collectors](#3-install-collectors)
 - [4. Notifications](#4-notifications)
+- [5. AI analysis](#5-ai-analysis)
 - [Configuration](#configuration)
 - [HTTPS](#https)
 - [Upgrade](#upgrade)
@@ -126,6 +127,7 @@ docker compose up -d
 
 - Docker or Docker Compose collector on the same machine as the server: use `http://172.17.0.1:8081` (Docker's default bridge address) as the server URL
 - [Notifications](#4-notifications) need internet access, so they don't work offline
+- [AI analysis](#5-ai-analysis) works offline with an AI server on your own network
 - Upgrade: bring in both new files, [back up](#backup-and-restore) with your version tag instead of `latest`, then `docker load` and `docker compose up -d`. Keep any changes you made to `docker-compose.yml`
 
 Docker inside WSL2 on Windows:
@@ -352,6 +354,33 @@ Events, chosen per channel:
 - At most 10 messages per minute per channel. Extra ones are dropped and counted in the next message
 - Collector and app alerts start from the state after a server restart: changes while the server was down aren't sent
 - Webhook URLs and bot tokens are stored in the database as is and are never shown again in the UI or API
+
+## 5. AI analysis
+
+Optional. An AI agent inside Meerlog looks through the stored issues and logs, and writes up what went wrong, the evidence and what to do. Off until you connect an AI.
+
+1. **Settings → AI analysis**: enter the API address, model and API key (if the server needs one) → save → **Test connection**
+2. **AI analysis** menu: type a question, or leave it empty to check the whole period. On an issue page, use **Find the cause with AI**
+
+Any server with an OpenAI-compatible chat completions API works, as long as the model supports tool calling:
+
+| AI | API address | API key |
+|---|---|---|
+| Ollama | `http://<server IP>:11434/v1` | Not needed |
+| vLLM | `http://<server IP>:8000/v1` | Only if you set one |
+| OpenAI | `https://api.openai.com/v1` | Required |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | Required |
+| Anthropic Claude | `https://api.anthropic.com/v1` | Required |
+
+- No internet: run Ollama or vLLM on your own network and bring in the model file. The Meerlog image doesn't contain an AI model
+- Ollama: start it with `OLLAMA_CONTEXT_LENGTH=64000`. The default can be as low as 4K, which is too short for logs. To accept connections from the Meerlog container, also set `OLLAMA_HOST=0.0.0.0` and limit who can reach that port with a firewall
+- vLLM: turn on tool calling with `--enable-auto-tool-choice` and the `--tool-call-parser` for your model
+
+**What is sent**: the log lines and issues the agent looks up go to the address you entered, and nowhere else. Values after names such as `password`, `token` or `api_key` are replaced with `***` first, but other personal data or secrets are not detected. Check your logs before using an external service.
+
+- The agent can only read logs and issues. Each analysis shows what it looked up
+- Analyses run one at a time, and are deleted after the log retention period
+- The API key is stored in the database as is and is never shown again in the UI or API. Changing the API address removes it
 
 ## Configuration
 
