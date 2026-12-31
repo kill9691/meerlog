@@ -21,6 +21,7 @@ import { IssuePage } from './pages/issues/IssuePage';
 import { IssuesPage } from './pages/issues/IssuesPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { LogsPage } from './pages/logs/LogsPage';
+import { PasswordExpiredPage } from './pages/password/PasswordExpiredPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import { useRoute } from './route';
 
@@ -38,7 +39,7 @@ export function App() {
   const [opened, setOpened] = useState(false);
   const queryClient = useQueryClient();
   let pagesMode: 'visible' | 'hidden' = 'hidden';
-  if (session?.loggedIn) {
+  if (session?.loggedIn && !session.passwordExpired) {
     pagesMode = 'visible';
   }
 
@@ -69,6 +70,7 @@ export function App() {
       {session && !session.loggedIn && (
         <LoginPage accountExists={session.accountExists} continues={opened} />
       )}
+      {session?.loggedIn && session.passwordExpired && <PasswordExpiredPage />}
     </>
   );
 }

@@ -26,6 +26,7 @@ public class SecurityConfig {
 
   private static final String SESSION = "/session";
   private static final String ACCOUNT = "/account";
+  private static final String ACCOUNT_PASSWORD = "/account/password";
   private static final String LOGS = "/logs";
   private static final String MCP = "/mcp";
   private static final String COLLECTORS_HEARTBEAT = "/collectors/heartbeat";
@@ -87,6 +88,11 @@ public class SecurityConfig {
                     .hasRole(LoginOrTokenFilter.READ)
                     .requestMatchers(HttpMethod.GET, READABLE)
                     .hasAnyRole(LoginOrTokenFilter.ADMIN, LoginOrTokenFilter.READ)
+                    // 비밀번호가 만료되면 변경과 로그아웃만 허용한다
+                    .requestMatchers(HttpMethod.PUT, ACCOUNT_PASSWORD)
+                    .hasAnyRole(LoginOrTokenFilter.ADMIN, LoginOrTokenFilter.PASSWORD_EXPIRED)
+                    .requestMatchers(HttpMethod.DELETE, SESSION)
+                    .hasAnyRole(LoginOrTokenFilter.ADMIN, LoginOrTokenFilter.PASSWORD_EXPIRED)
                     .anyRequest()
                     .hasRole(LoginOrTokenFilter.ADMIN))
         .build();

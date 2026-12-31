@@ -23,6 +23,8 @@ class LoginOrTokenFilter extends OncePerRequestFilter {
   static final String ADMIN = "ADMIN";
   static final String COLLECT = "COLLECT";
   static final String READ = "READ";
+  // 로그인했지만 비밀번호가 만료된 상태. 비밀번호 변경과 로그아웃만 허용한다.
+  static final String PASSWORD_EXPIRED = "PASSWORD_EXPIRED";
 
   private static final String BEARER = "Bearer ";
   private static final String ROLE_PREFIX = "ROLE_";
@@ -74,8 +76,13 @@ class LoginOrTokenFilter extends OncePerRequestFilter {
 
   private Optional<Authentication> findLoginAuthentication(final HttpServletRequest request) {
     return LoginSession.findSessionKey(request)
-        .filter(sessionService::isValid)
-        .map(key -> authentication(ADMIN, ADMIN));
+        .flatMap(sessionService::statusOf)
+        .map(LoginOrTokenFilter::roleFor)
+        .map(role -> authentication(role, role));
+  }
+
+  private static String roleFor(final SessionService.SessionStatus status) {
+    return status == SessionService.SessionStatus.EXPIRED ? PASSWORD_EXPIRED : ADMIN;
   }
 
   private static Optional<String> findToken(final HttpServletRequest request) {

@@ -6,7 +6,7 @@ public interface SessionDto {
 
   interface Get {
 
-    record Res(boolean accountExists, boolean loggedIn) {}
+    record Res(boolean accountExists, boolean loggedIn, boolean passwordExpired) {}
   }
 
   interface Post {

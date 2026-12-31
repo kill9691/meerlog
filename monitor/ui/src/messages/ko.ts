@@ -36,9 +36,14 @@ export const ko: Translation = {
   'account.currentPassword': '현재 비밀번호',
   'account.newPassword': '새 비밀번호',
   'account.newPasswordConfirmation': '새 비밀번호 확인',
-  'account.passwordTooShort': '비밀번호는 8자 이상으로 정해 주세요.',
+  'account.passwordTooShort': '비밀번호는 10자 이상으로 정해 주세요.',
   'account.passwordTooLong': '비밀번호가 너무 길어요. 영문은 72자, 한글은 24자까지 쓸 수 있어요.',
+  'account.passwordNeedsVariety': '영문·숫자·특수문자를 모두 포함해 주세요.',
   'account.passwordMismatch': '비밀번호 확인이 달라요.',
+
+  'passwordExpired.title': '비밀번호를 바꿔 주세요',
+  'passwordExpired.hint': '비밀번호 사용 기간이 지났어요. 계속 쓰려면 새 비밀번호로 바꿔 주세요.',
+  'passwordExpired.submit': '새 비밀번호로 바꾸기',
 
   'login.title': '로그인',
   'login.submit': '로그인',

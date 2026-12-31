@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,8 @@ class SecurityConfigTest {
   private static final String CSRF_COOKIE = "MONITOR_XSRF";
   private static final long COLLECTOR_ID = 7L;
   private static final AtomicLong HEARTBEAT_COLLECTOR_ID = new AtomicLong();
+  private static final AtomicReference<SessionService.SessionStatus> SESSION_STATUS =
+      new AtomicReference<>(SessionService.SessionStatus.ACTIVE);
 
   private static ConfigurableApplicationContext context;
 
@@ -194,6 +197,20 @@ class SecurityConfigTest {
                 .POST(HttpRequest.BodyPublishers.ofString(HEARTBEAT_BODY))));
   }
 
+  @Test
+  void 비밀번호가_만료되면_관리자_기능이_막힌다() throws Exception {
+    final CookieManager cookies = new CookieManager();
+    final HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
+    SESSION_STATUS.set(SessionService.SessionStatus.EXPIRED);
+    try {
+      assertEquals(200, send(client, HttpRequest.newBuilder(uri(TEST_LOGIN)).GET()));
+      assertEquals(403, send(client, HttpRequest.newBuilder(uri("/collectors/status")).GET()));
+      assertEquals(403, send(client, HttpRequest.newBuilder(uri(SUMMARY)).GET()));
+    } finally {
+      SESSION_STATUS.set(SessionService.SessionStatus.ACTIVE);
+    }
+  }
+
   private static int send(final HttpClient client, final HttpRequest.Builder request)
       throws Exception {
     return client.send(request.build(), HttpResponse.BodyHandlers.discarding()).statusCode();
@@ -234,10 +251,10 @@ class SecurityConfigTest {
 
     @Bean
     SessionService sessionService() {
-      return new SessionService(null, null) {
+      return new SessionService(null, null, null, null) {
         @Override
-        public boolean isValid(final UUID sessionKey) {
-          return true;
+        public Optional<SessionStatus> statusOf(final UUID sessionKey) {
+          return Optional.of(SESSION_STATUS.get());
         }
       };
     }

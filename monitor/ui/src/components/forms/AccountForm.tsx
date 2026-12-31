@@ -9,8 +9,11 @@ import { Actions } from '../layout/Actions';
 import { FormLayout } from '../layout/FormLayout';
 
 const MAX_USERNAME_LENGTH = 50;
-const MIN_PASSWORD_BYTES = 8;
+const MIN_PASSWORD_LENGTH = 10;
 const MAX_PASSWORD_BYTES = 72;
+const HAS_LETTER = /\p{L}/u;
+const HAS_DIGIT = /\p{Nd}/u;
+const HAS_SPECIAL = /[^\p{L}\p{Nd}]/u;
 
 type Values = Record<string, string>;
 
@@ -117,12 +120,18 @@ function findNewPasswordProblem({ newPassword, confirmation }: Values): Problem 
   if (newPassword === undefined) {
     return '';
   }
-  const bytes = new TextEncoder().encode(newPassword).length;
-  if (bytes < MIN_PASSWORD_BYTES) {
+  if ([...newPassword].length < MIN_PASSWORD_LENGTH) {
     return 'account.passwordTooShort';
   }
-  if (bytes > MAX_PASSWORD_BYTES) {
+  if (new TextEncoder().encode(newPassword).length > MAX_PASSWORD_BYTES) {
     return 'account.passwordTooLong';
+  }
+  if (
+    !HAS_LETTER.test(newPassword) ||
+    !HAS_DIGIT.test(newPassword) ||
+    !HAS_SPECIAL.test(newPassword)
+  ) {
+    return 'account.passwordNeedsVariety';
   }
   if (newPassword !== confirmation) {
     return 'account.passwordMismatch';

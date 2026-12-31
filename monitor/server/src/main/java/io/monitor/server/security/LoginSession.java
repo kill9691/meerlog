@@ -22,9 +22,13 @@ public class LoginSession {
   }
 
   public static boolean isLoggedIn() {
+    // 만료 상태도 로그인으로 본다. 비밀번호를 바꿔야 다시 ADMIN이 된다.
     return Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
         .map(Authentication::getName)
-        .filter(LoginOrTokenFilter.ADMIN::equals)
+        .filter(
+            name ->
+                LoginOrTokenFilter.ADMIN.equals(name)
+                    || LoginOrTokenFilter.PASSWORD_EXPIRED.equals(name))
         .isPresent();
   }
 
