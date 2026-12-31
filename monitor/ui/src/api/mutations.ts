@@ -2,6 +2,9 @@ import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-quer
 import { client, notifySessionChange } from './client';
 import { KEYS } from './queries';
 import type {
+  AiSettingsValues,
+  AiTestResult,
+  AnalysisValues,
   Collector,
   CollectorValues,
   Credentials,
@@ -111,6 +114,30 @@ export function useDeleteNotificationChannel() {
 export async function testNotificationChannel(id: number) {
   const response = await client.post<NotificationTestResult>(`/notifications/channels/${id}/test`);
   return response.data;
+}
+
+export function useSaveAiSettings() {
+  return useInvalidating(KEYS.aiSettings, async (values: AiSettingsValues) => {
+    await client.put('/settings/ai', values);
+  });
+}
+
+export async function testAiSettings() {
+  const response = await client.post<AiTestResult>('/settings/ai/test');
+  return response.data;
+}
+
+export function useCreateAnalysis() {
+  return useInvalidating(KEYS.analyses, async (values: AnalysisValues) => {
+    const response = await client.post<{ id: number }>('/analyses', values);
+    return response.data;
+  });
+}
+
+export function useDeleteAnalysis() {
+  return useInvalidating(KEYS.analyses, async (id: number) => {
+    await client.delete(`/analyses/${id}`);
+  });
 }
 
 export async function testLogFormat(test: LogFormatTest) {

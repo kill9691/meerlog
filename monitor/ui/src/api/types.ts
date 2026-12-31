@@ -61,6 +61,39 @@ export type Settings = { logRetentionDays: number; publicUrl: string | null };
 
 export type SettingsChange = { logRetentionDays?: number; publicUrl?: string };
 
+export type AiSettings = { baseUrl: string | null; model: string | null; hasApiKey: boolean };
+
+export type AiSettingsValues = { baseUrl: string; model: string; apiKey: string | null };
+
+export type AiTestResult = { success: boolean; detail: string | null };
+
+export type AnalysisStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED';
+
+export type AnalysisSummary = {
+  id: number;
+  issueId: number | null;
+  question: string | null;
+  hours: number;
+  status: AnalysisStatus;
+  createdAt: string;
+};
+
+export type Analysis = AnalysisSummary & {
+  finishedAt: string | null;
+  model: string | null;
+  steps: string[];
+  result: string | null;
+  problem: string | null;
+};
+
+export type AnalysisValues = {
+  issueId: number | null;
+  question: string | null;
+  hours: number;
+  language: string;
+  timeZone: string;
+};
+
 export type MessengerType = 'SLACK' | 'DISCORD' | 'GOOGLE_CHAT' | 'TELEGRAM';
 
 export type NotificationLanguage = 'en' | 'ko';

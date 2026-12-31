@@ -1,0 +1,22 @@
+@use '../../styles/media';
+
+.row {
+  grid-template-columns: 80px 1fr auto;
+  align-items: center;
+  gap: var(--space-md);
+
+  @include media.narrow {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @include media.narrow {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

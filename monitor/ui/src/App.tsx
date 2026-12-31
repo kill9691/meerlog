@@ -14,6 +14,8 @@ import { Main } from './components/layout/Main';
 import { TabLink } from './components/navigation/Tab';
 import { t, useLanguage } from './i18n';
 import type { MessageKey } from './messages/types';
+import { AnalysesPage } from './pages/analysis/AnalysesPage';
+import { AnalysisPage } from './pages/analysis/AnalysisPage';
 import { CollectorPage } from './pages/collectors/CollectorPage';
 import { CollectorsPage } from './pages/collectors/CollectorsPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
@@ -29,6 +31,7 @@ const MENU: [string, MessageKey][] = [
   ['dashboard', 'nav.dashboard'],
   ['issues', 'nav.issues'],
   ['logs', 'nav.logs'],
+  ['analysis', 'nav.analysis'],
   ['collectors', 'nav.collectors'],
   ['settings', 'nav.settings'],
 ];
@@ -140,6 +143,12 @@ function CurrentPage() {
   }
   if (page === 'settings') {
     return <SettingsPage />;
+  }
+  if (page === 'analysis' && id) {
+    return <AnalysisPage id={id} key={id} />;
+  }
+  if (page === 'analysis') {
+    return <AnalysesPage />;
   }
   if (page === 'collectors' && id) {
     return <CollectorPage id={id} key={id} />;

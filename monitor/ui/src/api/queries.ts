@@ -2,6 +2,9 @@ import { type QueryKey, useQuery } from '@tanstack/react-query';
 import { omitBy } from 'lodash-es';
 import { client, isLoggedOut, statusOf } from './client';
 import type {
+  AiSettings,
+  Analysis,
+  AnalysisSummary,
   Collector,
   CollectorDetail,
   CollectorState,
@@ -19,6 +22,7 @@ import type {
 
 const REFRESH_MILLIS = 5000;
 const CACHE_MILLIS = 5 * 60 * 1000;
+const ANALYSIS_REFRESH_MILLIS = 2000;
 const SUMMARY_REFRESH_MILLIS = 10 * 1000;
 const TRENDING_REFRESH_MILLIS = 30 * 1000;
 
@@ -32,6 +36,8 @@ export const KEYS = {
   settings: ['settings'],
   collectors: ['collectors'],
   notificationChannels: ['notificationChannels'],
+  aiSettings: ['aiSettings'],
+  analyses: ['analyses'],
 } as const;
 
 type QueryOptions = {
@@ -176,5 +182,25 @@ export function useNotificationChannels() {
   return useApiQuery<NotificationChannel[]>({
     key: KEYS.notificationChannels,
     path: '/notifications/channels',
+  });
+}
+
+export function useAiSettings() {
+  return useApiQuery<AiSettings>({ key: KEYS.aiSettings, path: '/settings/ai' });
+}
+
+export function useAnalyses(limit: number, issueId = '') {
+  return useApiQuery<AnalysisSummary[]>({
+    key: KEYS.analyses,
+    path: '/analyses',
+    params: { limit: String(limit), issueId },
+  });
+}
+
+export function useAnalysis(id: string) {
+  return useApiQuery<Analysis>({
+    key: KEYS.analyses,
+    path: `/analyses/${id}`,
+    refreshMillis: ANALYSIS_REFRESH_MILLIS,
   });
 }

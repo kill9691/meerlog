@@ -9,6 +9,7 @@ export const en = {
   'nav.dashboard': 'Overview',
   'nav.issues': 'Issues',
   'nav.logs': 'Logs',
+  'nav.analysis': 'AI analysis',
   'nav.collectors': 'Collectors',
   'nav.settings': 'Settings',
   'auth.logOut': 'Log out',
@@ -440,4 +441,81 @@ export const en = {
   'notifications.rules.chatId': 'Enter a chat ID like -1001234567890 or @channelname.',
   'notifications.rules.publicUrl':
     'Enter an address starting with http:// or https://, without spaces.',
+
+  'analysis.hint':
+    'AI looks through your stored logs and issues and explains what went wrong and why. It can only read logs.',
+  'analysis.notConfigured': 'Connect an AI first.',
+  'analysis.openSettings': 'Connect an AI in Settings',
+  'analysis.question': 'Question (optional)',
+  'analysis.questionPlaceholder':
+    'e.g. Why did payments fail last night? Leave empty for a full check.',
+  'analysis.period': 'Time range',
+  'analysis.start': 'Start analysis',
+  'analysis.startIssue': 'Find the cause with AI',
+  'analysis.sendsLogs': 'The logs needed for the analysis are sent to {server}.',
+  'analysis.history': 'Past analyses',
+  'analysis.empty': 'No analyses yet.',
+  'analysis.back': '← Analyses',
+  'analysis.notFound':
+    'This analysis doesn’t exist. It was deleted or is past the log retention period.',
+  'analysis.checkTitle': 'Check: {period}',
+  'analysis.issueTitle': 'Cause of issue #{id}',
+  'analysis.status.QUEUED': 'Waiting',
+  'analysis.status.RUNNING': 'Analyzing',
+  'analysis.status.DONE': 'Done',
+  'analysis.status.FAILED': 'Failed',
+  'analysis.running':
+    'Looking through the logs. You can leave this page; the analysis keeps going.',
+  'analysis.queued': 'Starts when the analyses ahead of it finish.',
+  'analysis.openIssue': 'View issue',
+  'analysis.model': 'Analyzed by {model}. AI can be wrong, so check the logs it cites.',
+  'analysis.steps': {
+    one: '{count} lookup by the AI',
+    other: '{count} lookups by the AI',
+  },
+  'analysis.step.list_issues': 'Issue list',
+  'analysis.step.get_issue': 'Issue detail',
+  'analysis.step.search_logs': 'Log search',
+  'analysis.step.count_logs': 'Recent counts',
+  'analysis.step.count_logs_by_time': 'Counts over time',
+  'analysis.delete': 'Delete this analysis',
+  'analysis.stop': 'Stop and delete',
+  'analysis.deleteQuestion': 'Delete this analysis? This can’t be undone.',
+  'analysis.tooMany': 'Too many analyses are waiting. Try again when some have finished.',
+  'analysis.again': 'Analyze again',
+
+  'ai.title': 'AI analysis',
+  'ai.hint':
+    'Connect any AI with an OpenAI-compatible API. Without internet access, use Ollama or vLLM on your own network.',
+  'ai.caution':
+    'Log contents are sent to this address during an analysis. Before using an external AI service, make sure your logs contain no personal data or passwords.',
+  'ai.baseUrl': 'API address',
+  'ai.baseUrlHint':
+    'Usually ends with /v1. If Meerlog runs in Docker, localhost is the Meerlog container, so enter the machine’s IP. Save it empty to turn AI analysis off.',
+  'ai.model': 'Model',
+  'ai.modelHint':
+    'The model must support tool calling. With Ollama, raise the context length to 64K or more.',
+  'ai.apiKey': 'API key (optional)',
+  'ai.apiKeySaved': 'A key is saved. Leave empty to keep it. Changing the address removes it.',
+  'ai.saved': 'Saved.',
+  'ai.test': 'Test connection',
+  'ai.testing': 'Testing…',
+  'ai.testOk': 'Connected. You’re ready to analyze.',
+  'ai.rules.url': 'Enter an address like http://10.0.0.5:11434/v1.',
+  'ai.problem.timeout': 'The AI server didn’t answer in time.',
+  'ai.problem.connection': 'Can’t reach the AI server. Check the address and firewall.',
+  'ai.problem.key': 'The API key is wrong or lacks permission.',
+  'ai.problem.notFound': 'The address or model name is wrong.',
+  'ai.problem.badRequest':
+    'The AI server rejected the request. Check that the model supports tool calling and has enough context length.',
+  'ai.problem.busy':
+    'The AI service is busy or its usage limit was reached. Try again in a moment.',
+  'ai.problem.http': 'The AI server answered with an error ({detail}).',
+  'ai.problem.invalid':
+    'Couldn’t read the AI server’s answer. Check that the address is an OpenAI-compatible API.',
+  'ai.problem.noAnswer':
+    'The AI didn’t write an answer. Try a larger model or a shorter time range.',
+  'ai.problem.interrupted': 'Meerlog restarted, so the analysis stopped. Please run it again.',
+  'ai.problem.notConfigured': 'AI is turned off. Connect it again in Settings.',
+  'ai.problem.internal': 'Something went wrong during the analysis. Check the Meerlog server log.',
 } as const satisfies Record<string, Message>;

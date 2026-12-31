@@ -5,6 +5,7 @@ import { Status } from '../../components/feedback/Status';
 import { BackLink } from '../../components/navigation/BackLink';
 import { formatFullTime } from '../../format';
 import { t } from '../../i18n';
+import { IssueAnalyses } from '../analysis/IssueAnalyses';
 import styles from './IssuePage.module.scss';
 
 const LIMIT = 50;
@@ -54,6 +55,7 @@ export function IssuePage({ id }: { id: string }) {
               </div>
             )}
           </dl>
+          <IssueAnalyses issueId={issue.id} />
           <h2>{t('issue.recentLogs')}</h2>
           <IssueLogs id={id} firstSeen={issue.firstSeen} />
         </>

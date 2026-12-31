@@ -8,6 +8,7 @@
 - [2. 관리자 계정 만들기](#2-관리자-계정-만들기)
 - [3. 수집기 설치](#3-수집기-설치)
 - [4. 알림](#4-알림)
+- [5. AI 분석](#5-ai-분석)
 - [설정](#설정)
 - [HTTPS](#https)
 - [업데이트](#업데이트)
@@ -126,6 +127,7 @@ docker compose up -d
 
 - 서버와 같은 PC의 Docker, Docker Compose 수집기: 서버 주소에 `http://172.17.0.1:8081` (Docker 기본 브리지 주소) 입력
 - [알림](#4-알림)은 인터넷이 필요해서 오프라인에서는 동작하지 않음
+- [AI 분석](#5-ai-분석)은 사내망에 AI 서버가 있으면 인터넷 없이도 동작
 - 업데이트: 새 파일 두 개 반입 → [백업](#백업과-복원) (명령의 `latest`는 쓰던 버전으로 변경) → `docker load` → `docker compose up -d`. `docker-compose.yml`을 고쳐 썼다면 새 파일에도 반영
 
 Windows의 WSL2 안에서 Docker를 쓸 때:
@@ -348,6 +350,33 @@ Slack, Discord, Google Chat, Telegram으로 알림을 보냅니다. **설정** �
 - 채널마다 1분에 최대 10건. 넘치면 버리고 다음 메시지에 건수 표시
 - 수집기·앱 알림: 서버 재시작 후 상태부터 비교 → 서버가 꺼져 있던 동안의 변화는 안 보냄
 - 웹훅 URL·봇 토큰: DB에 원문 저장, 화면·API에 다시 표시하지 않음
+
+## 5. AI 분석
+
+선택 사항. Meerlog 안의 AI 에이전트가 쌓인 이슈와 로그를 조회해 무엇이 잘못됐는지, 근거와 조치 방법을 정리. AI를 연결하기 전에는 꺼져 있음
+
+1. **설정 → AI 분석**: API 주소, 모델, API 키(필요한 서버만) 입력 → 저장 → **연결 테스트**
+2. **AI 분석** 메뉴: 궁금한 점 입력, 비워 두면 기간 전체 점검. 이슈 화면에서는 **AI로 원인 분석**
+
+OpenAI 호환 chat completions API가 있고 모델이 도구 호출(tool calling)을 지원하면 연결 가능:
+
+| AI | API 주소 | API 키 |
+|---|---|---|
+| Ollama | `http://<서버 IP>:11434/v1` | 필요 없음 |
+| vLLM | `http://<서버 IP>:8000/v1` | 설정한 경우만 |
+| OpenAI | `https://api.openai.com/v1` | 필요 |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | 필요 |
+| Anthropic Claude | `https://api.anthropic.com/v1` | 필요 |
+
+- 인터넷이 없는 곳: 사내망에 Ollama나 vLLM을 띄우고 모델 파일을 반입. Meerlog 이미지에는 AI 모델이 들어 있지 않음
+- Ollama: `OLLAMA_CONTEXT_LENGTH=64000`으로 실행. 기본값은 4K까지 작아질 수 있어 로그를 읽기에 부족. Meerlog 컨테이너에서 접속하려면 `OLLAMA_HOST=0.0.0.0`도 설정하고, 방화벽으로 그 포트에 접속할 수 있는 곳을 제한
+- vLLM: `--enable-auto-tool-choice`와 모델에 맞는 `--tool-call-parser`로 도구 호출 켜기
+
+**전송되는 내용**: 에이전트가 조회한 로그와 이슈가 입력한 주소로만 전송됨. `password`, `token`, `api_key` 같은 이름 뒤의 값은 `***`로 가린 뒤 보내지만, 그 밖의 개인정보나 비밀 값은 찾지 못함. 외부 서비스를 쓰기 전에 로그 내용 확인
+
+- 에이전트는 로그와 이슈를 읽기만 함. 무엇을 조회했는지 분석마다 표시
+- 분석은 한 번에 하나씩 실행, 로그 보관 기간이 지나면 삭제
+- API 키는 DB에 그대로 저장되고 화면과 API에는 다시 나오지 않음. API 주소를 바꾸면 지워짐
 
 ## 설정
 
